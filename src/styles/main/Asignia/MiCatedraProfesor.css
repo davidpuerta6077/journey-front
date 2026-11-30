@@ -1,0 +1,115 @@
+/* Mi cátedra · vista pública del profesor. Prefijo mc-. Dos bloques: Mi perfil y Programación.
+   Identidad .estilo-hub: esquinas rectas, bordes completos, sin bordes de un solo lado; el
+   destacado usa el borde completo en degradado de marca (truco padding-box / border-box). */
+
+.mc-cabecera { margin-bottom: 4px; }
+
+.mc-bloque {
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 20px 22px; margin: 0 0 20px;
+  background: var(--bg-surface, #fff); border: 1px solid var(--border-soft);
+}
+.mc-bloque-titulo { margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--hub-titulo, #2d4375); letter-spacing: -0.01em; }
+
+/* ── Perfil: identidad a la izquierda, carga a la derecha ── */
+.mc-perfil-cab {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px 28px; align-items: center;
+  padding: 16px 18px; border: 1px solid var(--border-soft); background: var(--bg-surface-alt, #f8fafc);
+}
+.mc-perfil-id { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.mc-perfil-datos { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.mc-perfil-nombre { font-size: 1.05rem; color: var(--text-primary); }
+.mc-perfil-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; }
+.mc-perfil-chips li {
+  padding: 2px 10px; font-size: 0.78rem; font-weight: 600; color: var(--hub-titulo, #2d4375);
+  border: 1px solid #c9d3fb; background: #f5f7ff;
+}
+.mc-perfil-carga { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mc-perfil-carga .asignia-carga { max-width: none; min-width: 0; }
+
+/* ── Tres tarjetas iguales: misma altura, acción abajo ── */
+.mc-tarjetas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.mc-tarjeta {
+  display: flex; flex-direction: column; gap: 12px; min-width: 0;
+  padding: 16px 18px; border: 1px solid var(--border-soft); background: var(--bg-surface, #fff);
+  transition: box-shadow 0.2s ease-out;
+}
+.mc-tarjeta:hover { box-shadow: 0 6px 18px rgba(45, 67, 117, 0.08); }
+.mc-tarjeta-destacada {
+  border: 1px solid transparent;
+  background: linear-gradient(var(--bg-surface, #fff), var(--bg-surface, #fff)) padding-box,
+              linear-gradient(to right top, #5b7cfa, #9b6cff) border-box;
+}
+.mc-tarjeta-cab { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.mc-tarjeta-cab h4 { margin: 0; font-size: 0.98rem; font-weight: 600; color: var(--text-primary); }
+.mc-tarjeta-icono {
+  display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px;
+  border: 1px solid #c9d3fb; background: #f5f7ff;
+}
+.mc-tarjeta-num { font-family: 'Space Grotesk', sans-serif; font-size: 1.5rem; line-height: 1; color: var(--hub-titulo, #2d4375); font-variant-numeric: tabular-nums; }
+.mc-tarjeta-cuerpo { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+.mc-tarjeta-texto { margin: 0; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.45; }
+.mc-tarjeta-accion { align-self: flex-start; margin-top: auto; }
+/* Botón de habilidades: el más visible de la vista (ancho completo, más alto y con texto mayor). */
+.mc-tarjeta-destacada .mc-tarjeta-accion { align-self: stretch; min-height: 48px; font-size: 0.98rem; font-weight: 600; }
+.mc-tarjeta-destacada .mc-tarjeta-accion:hover { box-shadow: 0 8px 20px rgba(45, 67, 117, 0.28); }
+.mc-tarjeta-destacada .mc-tarjeta-accion:focus-visible { outline: 3px solid #9b6cff; outline-offset: 2px; }
+/* Panel abierto (activo): degradado de marca violeta; cerrado: el azul oscuro del botón principal. */
+button.btn-primary.mc-accion-activa { background: linear-gradient(to right top, #5b7cfa, #9b6cff); }
+button.btn-primary.mc-accion-activa > svg:first-child { background: rgba(255, 255, 255, 0.18); }
+button.btn-primary.mc-accion-activa:hover:not(:disabled) { background: linear-gradient(to right top, #4c6cf0, #8a5cf0); }
+.mc-tarjeta:has(.mc-accion-activa) { box-shadow: 0 6px 18px rgba(91, 124, 250, 0.18); }
+
+.mc-tarjeta-estado { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.95rem; font-weight: 600; }
+.mc-estado-ok { color: #15803d; }
+.mc-estado-pend { color: #b45309; }
+.mc-estado-neutro { color: var(--text-secondary); font-weight: 500; }
+.mc-loader { width: 16px; height: 16px; }
+
+.mc-hab-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mc-hab-chips li {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; font-size: 0.78rem;
+  border: 1px solid #c9d3fb; background: #f5f7ff; color: var(--text-primary);
+}
+.mc-hab-chips li strong { font-weight: 600; color: var(--hub-titulo, #2d4375); font-variant-numeric: tabular-nums; }
+.mc-hab-chips li.mc-hab-mas { font-weight: 600; color: var(--hub-titulo, #2d4375); background: none; border-style: dashed; }
+
+.mc-perfil-panel { padding: 16px 18px; border: 1px solid var(--border-soft); background: var(--bg-surface-alt, #f8fafc); }
+
+/* ── Programación ── */
+.mc-prog-cab { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
+.mc-prog-cab .asignia-ayuda { margin: 4px 0 0; }
+.mc-prog-cifra {
+  display: flex; flex-direction: column; gap: 4px; min-width: 220px;
+  padding: 10px 16px; border: 1px solid var(--border-soft); background: var(--bg-surface-alt, #f8fafc);
+}
+.mc-prog-vacia {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  padding: 32px 16px; border: 1px dashed #94a3b8; color: var(--text-secondary);
+}
+.mc-prog-vacia p { margin: 0; }
+.mc-prog-vacia strong { color: var(--text-primary); font-size: 1rem; }
+
+/* ── Modo oscuro ── */
+:root[data-theme="dark"] .mc-perfil-chips li,
+:root[data-theme="dark"] .mc-tarjeta-icono,
+:root[data-theme="dark"] .mc-hab-chips li { border-color: #3a4573; background: #1e2540; color: #c7d2fe; }
+:root[data-theme="dark"] .mc-hab-chips li strong,
+:root[data-theme="dark"] .mc-tarjeta-num,
+:root[data-theme="dark"] .mc-bloque-titulo { color: #b9cdf7; }
+:root[data-theme="dark"] .mc-hab-chips li.mc-hab-mas { background: none; }
+:root[data-theme="dark"] .mc-estado-ok { color: #4ade80; }
+:root[data-theme="dark"] .mc-estado-pend { color: #fbbf24; }
+:root[data-theme="dark"] .mc-tarjeta:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+
+@media (max-width: 900px) {
+  .mc-tarjetas { grid-template-columns: 1fr; }
+  .mc-perfil-cab { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .mc-bloque { padding: 16px; }
+  .mc-prog-cifra { min-width: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-tarjeta { transition: none; }
+}

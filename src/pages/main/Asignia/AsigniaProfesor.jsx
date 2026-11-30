@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Search, CheckCircle2, XCircle, Send, LogOut, ClipboardList, X, CalendarDays, Home, ClipboardCheck, ListChecks } from 'lucide-react'
+import { Search, CheckCircle2, XCircle, Send, LogOut, ClipboardList, X, CalendarDays, Home, ClipboardCheck, ListChecks, Award, Clock } from 'lucide-react'
 import { AvatarProfesor, PerfilAplica, MisHabilidades, Ayuda, BarraCarga } from './PerfilProfesor'
 import { tutorVirtualProfesor } from '../../../services/asignia/tutorVirtualProfesor'
 import { solicitarTutor } from '../../../services/asignia/solicitarTutor'
@@ -14,6 +14,7 @@ import { postularse } from '../../../services/asignia/postularse'
 import '../../../styles/main/Sync/SyncMatriculas.css'
 import '../../../styles/main/Sync/SyncUsuariosP.css'
 import '../../../styles/main/Asignia/Asignia.css'
+import '../../../styles/main/Asignia/MiCatedraProfesor.css'
 
 // Colores y textos de estado: los mismos de toda Asignia (asigniaUtil.js).
 const B = TONOS
@@ -33,9 +34,6 @@ function TutorVirtual({ ident }) {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => { tutorVirtualProfesor(ident).then(setEstado).catch(() => setEstado(false)) }, [ident])
-  if (estado === null) return <span className="asignia-dato">Consultando…</span>
-  if (estado?.certificado) return <span className="asignia-ok-texto"><CheckCircle2 size={16} aria-hidden="true" /> Certificado</span>
-  if (!estado) return <span className="asignia-dato">No pudimos consultar tu certificado.</span>
 
   const solicitar = async () => {
     setEnviando(true)
@@ -47,23 +45,33 @@ function TutorVirtual({ ident }) {
     setEnviando(false)
   }
 
+  // Estado visible: certificado · matrícula pendiente/matriculado · sin certificado (con botón).
+  let cuerpo
+  if (estado === null) cuerpo = <p className="mc-tarjeta-estado"><span className="loader mc-loader" aria-hidden="true"></span> Consultando tu certificado…</p>
+  else if (estado === false) cuerpo = <p className="mc-tarjeta-estado mc-estado-neutro">No pudimos consultar tu certificado. Intenta más tarde.</p>
+  else if (estado.certificado) cuerpo = <p className="mc-tarjeta-estado mc-estado-ok"><CheckCircle2 size={18} aria-hidden="true" /> Certificado</p>
+  else if (estado.solicitud) {
+    const matriculado = estado.solicitud.estado === 'matriculado'
+    cuerpo = (
+      <p className={`mc-tarjeta-estado ${matriculado ? 'mc-estado-ok' : 'mc-estado-pend'}`}>
+        {matriculado ? <CheckCircle2 size={18} aria-hidden="true" /> : <Clock size={18} aria-hidden="true" />}
+        {matriculado ? 'Matriculado en el curso' : 'Matrícula solicitada, pendiente'}
+      </p>
+    )
+  } else cuerpo = <p className="mc-tarjeta-estado mc-estado-neutro">{estado.disponible ? 'Aún no tienes el certificado.' : 'No pudimos confirmar tu certificado.'}</p>
+
+  const puedePedir = estado && !estado.certificado && !estado.solicitud
   return (
-    <div className="asignia-celda" role="status">
-      {estado.solicitud ? (
-        <span>
-          Matrícula{' '}
-          <span className={`badge asignia-badge ${estado.solicitud.estado === 'matriculado' ? 'badge-synced' : 'badge-novedad'}`}>
-            {estado.solicitud.estado === 'matriculado' ? 'Matriculado' : 'Pendiente'}
-          </span>
-        </span>
-      ) : (
-        <>
-          <span className="asignia-dato">{estado.disponible ? 'Aún no tienes el certificado.' : 'No pudimos confirmar tu certificado.'}</span>
-          <button className="btn-secondary asignia-btn-fila" onClick={solicitar} disabled={enviando}><Send size={15} /> {enviando ? 'Enviando...' : 'Solicitar matrícula'}</button>
-        </>
+    <>
+      <div className="mc-tarjeta-cuerpo" role="status">
+        {cuerpo}
+        <p className="mc-tarjeta-texto">Curso de Moodle que certifica tu formación como tutor en entornos virtuales.</p>
+        {error && <span className="public-form-error" role="alert">{error}</span>}
+      </div>
+      {puedePedir && (
+        <button className="btn-secondary mc-tarjeta-accion" onClick={solicitar} disabled={enviando}><Send size={15} /> {enviando ? 'Enviando...' : 'Solicitar matrícula'}</button>
       )}
-      {error && <span className="public-form-error" role="alert">{error}</span>}
-    </div>
+    </>
   )
 }
 
@@ -476,6 +484,7 @@ export default function AsigniaProfesor() {
   const [validandoSesion, setValidandoSesion] = useState(() => Boolean(identGuardado()))
   const [disponibles, setDisponibles] = useState(null)
   const [vista, setVista] = useState(null)
+  const [vistaPerfil, setVistaPerfil] = useState(null) // null | 'habilidades' | 'calificacion'
   const [f, setF] = useState(SIN_FILTROS)
   const [error, setError] = useState('')
   const [ok, setOk] = useState('')
@@ -523,15 +532,16 @@ export default function AsigniaProfesor() {
   // Al entrar: "Por responder" si hay pendientes, si no "Disponibles".
   const vistaActual = vista || (listas?.responder.length ? 'responder' : 'disponibles')
   // Inicio = las pestañas por estado (listado de cursos); Mi horario y Mis postulaciones son vistas aparte.
-  const esInicio = !['horario', 'postulaciones', 'calificacion', 'habilidades'].includes(vistaActual)
+  const esInicio = !['horario', 'postulaciones'].includes(vistaActual)
 
   const salir = () => {
     localStorage.removeItem(IDENT_KEY)
-    setIdent(null); setDatos(null); setDisponibles(null); setVista(null); setF(SIN_FILTROS); setError(''); setOk('')
+    setIdent(null); setDatos(null); setDisponibles(null); setVista(null); setVistaPerfil(null); setF(SIN_FILTROS); setError(''); setOk('')
   }
   const hecho = (msg) => { setError(''); setOk(msg); recargar() }
   const fallo = (msg) => { setOk(''); setError(msg) }
   const cambiarVista = (v) => { setVista(v); setOk(''); setError('') }
+  const abrirPerfil = (v) => setVistaPerfil(x => (x === v ? null : v))
 
   if (validandoSesion) {
     return <div className="asignia-publica estilo-hub"><div className="loading-box"><span className="loader"></span>Cargando tu sesión...</div></div>
@@ -570,60 +580,121 @@ export default function AsigniaProfesor() {
   return (
     <div className="asignia-publica estilo-hub">
       <div className="asignia-publica-contenido">
-        <div className="sync-page-header">
+        <div className="sync-page-header mc-cabecera">
           <div>
             <h2>Mi cátedra</h2>
             <p className="asignia-sub">{DESCRIPCION}</p>
-            <p className="asignia-sub">{datos.periodo ? `Programación académica ${datos.periodo}` : 'Aún no hay programación publicada.'}</p>
           </div>
           <div className="asignia-header-acciones">
-            <div className="asignia-usuario" aria-label="Usuario">
-              <AvatarProfesor url={datos.perfil?.url_imagen_perfil} nombre={datos.nombre} tamano={64} ampliable />
-              <span>
-                <strong>{datos.nombre || 'Profesor'}</strong>
-                <span className="asignia-dato">{ident.correo.toLowerCase()}</span>
-                {datos.perfil?.celular && <span className="asignia-dato">{datos.perfil.celular}</span>}
-              </span>
-            </div>
             <button className="btn-secondary" onClick={salir}><LogOut size={15} /> Salir</button>
           </div>
         </div>
 
-        <section className="asignia-banda" aria-label="Tu perfil este semestre">
-          <div>
-            <span className="asignia-banda-etq">Tu carga
-              {' '}<Ayuda texto="Horas semanales de tus cursos aceptados y por responder. Tu nivel académico define el rango de horas que puedes tener." /></span>
-            <BarraCarga horas={datos.perfil?.horas || 0} cursos={listas.aceptados.length + listas.responder.length} nivel={datos.perfil?.nivel} alerta={datos.perfil?.alerta} />
+        <section className="mc-bloque mc-perfil" aria-labelledby="mc-perfil-titulo">
+          <h3 id="mc-perfil-titulo" className="mc-bloque-titulo">Mi perfil</h3>
+          <div className="mc-perfil-cab">
+            <div className="mc-perfil-id">
+              <AvatarProfesor url={datos.perfil?.url_imagen_perfil} nombre={datos.nombre} tamano={72} ampliable />
+              <div className="mc-perfil-datos">
+                <strong className="mc-perfil-nombre">{datos.nombre || 'Profesor'}</strong>
+                <span className="asignia-dato">{ident.correo.toLowerCase()}{datos.perfil?.celular ? ` · ${datos.perfil.celular}` : ''}</span>
+                <ul className="mc-perfil-chips" aria-label="Datos del perfil">
+                  <li>{datos.perfil?.nivel ? `${datos.perfil.nivel.nombre} · ${datos.perfil.nivel.min_horas}–${datos.perfil.nivel.max_horas} h` : 'Sin nivel académico'}</li>
+                  <li>{datos.perfil?.anios_experiencia != null ? `${datos.perfil.anios_experiencia} año${datos.perfil.anios_experiencia === 1 ? '' : 's'} de experiencia` : 'Experiencia sin registrar'}</li>
+                </ul>
+              </div>
+            </div>
+            <div className="mc-perfil-carga">
+              <span className="asignia-banda-etq">Tu carga{datos.periodo ? ` ${datos.periodo}` : ''}
+                {' '}<Ayuda texto="Horas semanales de tus cursos aceptados y por responder. Tu nivel académico define el rango de horas que puedes tener." /></span>
+              <BarraCarga horas={datos.perfil?.horas || 0} cursos={listas.aceptados.length + listas.responder.length} nivel={datos.perfil?.nivel} alerta={datos.perfil?.alerta} />
+            </div>
           </div>
-          <div>
-            <span className="asignia-banda-etq">Si te aprueban lo pendiente
-              {' '}<Ayuda texto="Suma las horas semanales de tus cursos aceptados, los que están por responder y las postulaciones en revisión." /></span>
-            <span className="asignia-banda-num">{fmtH(totalPosible)}</span>
-            <span className="asignia-dato">{fmtH(horasDe(listas.aceptados) + horasDe(listas.responder))} asignadas + {fmtH(horasDe(listas.revision))} en revisión</span>
+
+          <div className="mc-tarjetas">
+            <article className="mc-tarjeta mc-tarjeta-destacada" aria-labelledby="mc-t-hab">
+              <header className="mc-tarjeta-cab">
+                <span className="mc-tarjeta-icono" aria-hidden="true"><ListChecks size={20} /></span>
+                <h4 id="mc-t-hab">Mis habilidades</h4>
+                <span className="mc-tarjeta-num">{datos.perfil?.habilidades?.length || 0}</span>
+              </header>
+              <div className="mc-tarjeta-cuerpo">
+                {datos.perfil?.habilidades?.length ? (
+                  <ul className="mc-hab-chips" aria-label="Tus habilidades principales">
+                    {[...datos.perfil.habilidades].sort((a, b) => (b.nivel || 0) - (a.nivel || 0)).slice(0, 4).map(h => (
+                      <li key={h.id}>{h.nombre}<strong>{h.nivel ?? '—'}</strong></li>
+                    ))}
+                    {datos.perfil.habilidades.length > 4 && <li className="mc-hab-mas">+{datos.perfil.habilidades.length - 4}</li>}
+                  </ul>
+                ) : <p className="mc-tarjeta-texto">Aún no marcas habilidades. Con ellas se calculan los cursos que aplican a tu perfil.</p>}
+              </div>
+              <button className={`btn-primary mc-tarjeta-accion${vistaPerfil === 'habilidades' ? ' mc-accion-activa' : ''}`} onClick={() => abrirPerfil('habilidades')} aria-expanded={vistaPerfil === 'habilidades'}>
+                {vistaPerfil === 'habilidades' ? <X size={17} /> : <ListChecks size={17} />} {vistaPerfil === 'habilidades' ? 'Cerrar mis habilidades' : 'Editar mis habilidades'}
+              </button>
+            </article>
+
+            <article className="mc-tarjeta" aria-labelledby="mc-t-tutor">
+              <header className="mc-tarjeta-cab">
+                <span className="mc-tarjeta-icono" aria-hidden="true"><Award size={20} /></span>
+                <h4 id="mc-t-tutor">Tutor Virtual</h4>
+              </header>
+              <TutorVirtual ident={ident} />
+            </article>
+
+            <article className="mc-tarjeta" aria-labelledby="mc-t-seg">
+              <header className="mc-tarjeta-cab">
+                <span className="mc-tarjeta-icono" aria-hidden="true"><ClipboardCheck size={20} /></span>
+                <h4 id="mc-t-seg">Mi seguimiento</h4>
+              </header>
+              <div className="mc-tarjeta-cuerpo">
+                <p className="mc-tarjeta-texto">Seguimiento VISOR de tus cursos por periodo, de 0 a 100.</p>
+              </div>
+              <button className={`${vistaPerfil === 'calificacion' ? 'btn-primary mc-accion-activa' : 'btn-secondary'} mc-tarjeta-accion`} onClick={() => abrirPerfil('calificacion')} aria-expanded={vistaPerfil === 'calificacion'}>
+                {vistaPerfil === 'calificacion' ? <X size={15} /> : <ClipboardCheck size={15} />} {vistaPerfil === 'calificacion' ? 'Cerrar seguimiento' : 'Ver mi seguimiento'}
+              </button>
+            </article>
           </div>
-          <div>
-            <span className="asignia-banda-etq">Tus habilidades</span>
-            <span className="asignia-banda-num">{datos.perfil?.habilidades?.length || 0}</span>
-            <button type="button" className="asignia-enlace" onClick={() => cambiarVista('habilidades')}>Editar habilidades y niveles</button>
-          </div>
-          <div>
-            <span className="asignia-banda-etq">Tutor Virtual
-              {' '}<Ayuda texto="Tutor Virtual es el curso de Moodle que certifica tu formación como tutor en entornos virtuales. Si no lo tienes, pide aquí tu matrícula y el administrador te inscribe." /></span>
-            <TutorVirtual ident={ident} />
-          </div>
+
+          {vistaPerfil && (
+            <div className="mc-perfil-panel">
+              {vistaPerfil === 'habilidades' && <MisHabilidades ident={ident} perfil={datos.perfil} onGuardado={recargar} />}
+              {vistaPerfil === 'calificacion' && <MiCalificacion ident={ident} />}
+            </div>
+          )}
         </section>
 
+        <section className="mc-bloque mc-programacion" aria-labelledby="mc-prog-titulo">
+          <div className="mc-prog-cab">
+            <div>
+              <h3 id="mc-prog-titulo" className="mc-bloque-titulo">{datos.periodo ? `Programación ${datos.periodo}` : 'Programación y postulaciones'}</h3>
+              <p className="asignia-ayuda">Acepta tus cursos asignados, consulta los disponibles y sigue tus postulaciones.</p>
+            </div>
+            {datos.periodo && (
+              <div className="mc-prog-cifra">
+                <span className="asignia-banda-etq">Si te aprueban lo pendiente
+                  {' '}<Ayuda texto="Suma las horas semanales de tus cursos aceptados, los que están por responder y las postulaciones en revisión." /></span>
+                <span className="asignia-banda-num">{fmtH(totalPosible)}</span>
+                <span className="asignia-dato">{fmtH(horasDe(listas.aceptados) + horasDe(listas.responder))} asignadas + {fmtH(horasDe(listas.revision))} en revisión</span>
+              </div>
+            )}
+          </div>
+
+        {!datos.periodo && (
+          <div className="mc-prog-vacia" role="status">
+            <CalendarDays size={28} aria-hidden="true" />
+            <p><strong>{datos.programacion_oculta ? 'La programación se está actualizando.' : 'Aún no hay programación publicada.'}</strong></p>
+            <p className="asignia-ayuda">{datos.programacion_oculta ? 'Vuelve pronto: cuando esté lista verás aquí tus cursos.' : 'Cuando la publiquen verás aquí tus cursos.'} Mientras tanto puedes mantener al día tus habilidades.</p>
+          </div>
+        )}
+
         {datos.periodo && (
-          <nav className="section-nav" aria-label="Navegación del profesor">
+          <nav className="section-nav" aria-label="Programación del profesor">
             {[
-              { v: 'inicio', label: 'Inicio', icono: <Home size={16} />, activo: esInicio, ir: () => cambiarVista(null) },
-              { v: 'horario', label: 'Mi horario', icono: <CalendarDays size={16} />, activo: vistaActual === 'horario', ir: () => cambiarVista('horario') },
-              { v: 'postulaciones', label: `Mis postulaciones (${datos.postulaciones.length})`, icono: <ClipboardList size={16} />, activo: vistaActual === 'postulaciones', ir: () => cambiarVista('postulaciones') },
-              { v: 'calificacion', label: 'Mi seguimiento', icono: <ClipboardCheck size={16} />, activo: vistaActual === 'calificacion', ir: () => cambiarVista('calificacion'), ayuda: 'Seguimiento VISOR de tus cursos por periodo, de 0 a 100.' },
-              { v: 'habilidades', label: `Mis habilidades (${datos.perfil?.habilidades?.length || 0})`, icono: <ListChecks size={16} />, activo: vistaActual === 'habilidades', ir: () => cambiarVista('habilidades'), ayuda: 'Marca tus habilidades y su nivel de 1 a 10: con ellas se calculan los cursos que aplican a tu perfil.' },
+              { v: 'inicio', label: 'Inicio', icono: <Home size={16} />, activo: esInicio, ir: () => cambiarVista(null), ayuda: 'Tus cursos por estado: por responder, aceptados, en revisión, disponibles y rechazados.' },
+              { v: 'horario', label: 'Mi horario', icono: <CalendarDays size={16} />, activo: vistaActual === 'horario', ir: () => cambiarVista('horario'), ayuda: 'Tu horario semanal con los cursos que tienes y las postulaciones en revisión.' },
+              { v: 'postulaciones', label: `Mis postulaciones (${datos.postulaciones.length})`, icono: <ClipboardList size={16} />, activo: vistaActual === 'postulaciones', ir: () => cambiarVista('postulaciones'), ayuda: 'Todas tus postulaciones del periodo y en qué estado van.' },
             ].map(n => (
-              <button key={n.v} type="button" className={`section-nav-tab${n.activo ? ' active' : ''}`} aria-current={n.activo ? 'page' : undefined} onClick={n.ir}
-                title={n.ayuda || ({ inicio: 'Tus cursos por estado: por responder, aceptados, en revisión, disponibles y rechazados.', horario: 'Tu horario semanal con los cursos que tienes y las postulaciones en revisión.', postulaciones: 'Todas tus postulaciones del periodo y en qué estado van.' })[n.v]}>
+              <button key={n.v} type="button" className={`section-nav-tab${n.activo ? ' active' : ''}`} aria-current={n.activo ? 'page' : undefined} onClick={n.ir} title={n.ayuda}>
                 {n.icono} {n.label}
               </button>
             ))}
@@ -648,9 +719,7 @@ export default function AsigniaProfesor() {
             {ok && <div className="asignia-ok" role="status">{ok}</div>}
 
             {vistaActual === 'horario' && <MiHorario ident={ident} nombre={datos.nombre} />}
-            {vistaActual === 'calificacion' && <MiCalificacion ident={ident} />}
-            {vistaActual === 'habilidades' && <MisHabilidades ident={ident} perfil={datos.perfil} onGuardado={recargar} />}
-            {!['horario', 'calificacion', 'habilidades'].includes(vistaActual) && (
+            {vistaActual !== 'horario' && (
               <Filtros f={f} setF={setF} cursos={todosLosCursos} total={filasVista.length}
                 ocultarCruces={vistaActual === 'disponibles' ? { valor: sinCruces, set: setSinCruces } : null} />
             )}
@@ -696,6 +765,7 @@ export default function AsigniaProfesor() {
             )}
           </>
         )}
+        </section>
       </div>
     </div>
   )

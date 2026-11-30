@@ -13,6 +13,10 @@ import { DIAS_SEMANA, FRANJAS, franjaDe, horasDistintas } from './asigniaUtil'
 import '../../../styles/main/Asignia/AsigniaCalendario.css'
 
 const SIN_FILTROS = { q: '', profesor: '', programa: '', asignatura: '', aula: '', modalidad: '', dia: '', franja: '', horas: '' }
+// Qué cuenta como cruce: tipos y, para el de grupo, qué campos forman la cohorte.
+const TIPOS = [['profesor', 'Profesor'], ['aula', 'Aula'], ['grupo', 'Grupo']]
+const CAMPOS = [['sede', 'Sede'], ['programa', 'Programa'], ['plan', 'Plan'], ['nivel', 'Nivel'], ['jornada', 'Jornada']]
+const alternar = (lista, v) => (lista.includes(v) ? lista.filter(x => x !== v) : [...lista, v])
 const opciones = (lista, valor, etiqueta = valor) => {
   const m = new Map()
   for (const s of lista) { const v = valor(s); if (v && !m.has(v)) m.set(v, etiqueta(s)) }
@@ -29,6 +33,8 @@ export default function AsigniaCalendario({ periodo }) {
   const [error, setError] = useState('')
   const [f, setF] = useState(SIN_FILTROS)
   const [colorPor, setColorPor] = useState('estado')
+  const [tipos, setTipos] = useState(TIPOS.map(([v]) => v))
+  const [campos, setCampos] = useState(CAMPOS.map(([v]) => v))
   const [lunes, setLunes] = useState(null)
   const [modo, setModo] = useState(() => (window.matchMedia('(max-width: 768px)').matches ? 'dia' : 'semana'))
   const [diaNum, setDiaNum] = useState(() => Math.min(diaSemana(hoy), 6))
@@ -37,11 +43,13 @@ export default function AsigniaCalendario({ periodo }) {
   const refs = useRef(new Map())
   const registrar = useCallback((id, el) => { if (el) refs.current.set(id, el); else refs.current.delete(id) }, [])
 
+  // La clave incluye qué se cruza: al cambiarlo se recalculan los cruces en el API.
+  const claveGeneral = `${periodo}|${tipos}|${campos}`
   useEffect(() => {
-    obtenerCalendario({ periodo })
-      .then(data => setRespGeneral({ clave: periodo, data }))
-      .catch(e => { setError(e.message); setRespGeneral({ clave: periodo, data: false }) })
-  }, [periodo])
+    obtenerCalendario({ periodo, tipos, campos })
+      .then(data => setRespGeneral({ clave: claveGeneral, data }))
+      .catch(e => { setError(e.message); setRespGeneral({ clave: claveGeneral, data: false }) })
+  }, [claveGeneral]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const documento = f.profesor
   const claveProfesor = documento ? `${periodo}|${documento}` : null
@@ -52,7 +60,8 @@ export default function AsigniaCalendario({ periodo }) {
       .catch(e => setError(e.message))
   }, [claveProfesor, periodo, documento])
 
-  const general = respGeneral.clave === periodo ? respGeneral.data : null
+  // Mientras se recalculan los cruces (mismo periodo) se sigue mostrando la respuesta anterior.
+  const general = respGeneral.clave?.startsWith(`${periodo}|`) ? respGeneral.data : null
   const deProfesor = claveProfesor && respProfesor.clave === claveProfesor ? respProfesor.data : null
 
   // Al enfocar un bloque (desde el panel de cruces) se lleva a la vista y recibe el foco.
@@ -158,6 +167,32 @@ export default function AsigniaCalendario({ periodo }) {
             <option value="profesor">Profesor</option>
           </select>
         </label>
+      </div>
+
+      <div className="cal-cruzar">
+        <span className="cal-cruzar-titulo" id="cal-cruzar-tipos">Cruzar por</span>
+        <div className="cal-chips" role="group" aria-labelledby="cal-cruzar-tipos">
+          {TIPOS.map(([v, t]) => (
+            <label key={v} className="cal-check">
+              <input type="checkbox" checked={tipos.includes(v)} onChange={() => setTipos(x => alternar(x, v))} /> {t}
+            </label>
+          ))}
+        </div>
+        {tipos.includes('grupo') && (
+          <>
+            <span className="cal-cruzar-titulo" id="cal-cruzar-campos">Grupo = misma</span>
+            <div className="cal-chips" role="group" aria-labelledby="cal-cruzar-campos">
+              {CAMPOS.map(([v, t]) => (
+                <label key={v} className="cal-check">
+                  <input type="checkbox" checked={campos.includes(v)} onChange={() => setCampos(x => alternar(x, v))} /> {t}
+                </label>
+              ))}
+            </div>
+          </>
+        )}
+        {(!tipos.length || (tipos.length === 1 && tipos[0] === 'grupo' && !campos.length)) && (
+          <span className="cal-cruzar-aviso">No se buscan cruces: elige al menos un criterio.</span>
+        )}
       </div>
 
       {error && general && <div className="public-form-error" role="alert">{error}</div>}
