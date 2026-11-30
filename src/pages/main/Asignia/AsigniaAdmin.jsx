@@ -509,7 +509,7 @@ function CursoModal({ curso, periodoPorDefecto, profesores, onClose, onGuardado 
         }
       }
       const r = curso ? await actualizarCurso(curso.id, datos) : await crearCurso(datos)
-      toastExito(curso ? 'Curso actualizado' : 'Curso creado')
+      toastExito(curso ? 'Programación actualizada' : 'Programación creada')
       onGuardado(r.periodo)
       onClose()
     } catch (err) { alertError(err.message) }
@@ -523,7 +523,7 @@ function CursoModal({ curso, periodoPorDefecto, profesores, onClose, onGuardado 
     <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && !guardando && onClose()}>
       <form className="modal-box asignia-modal asignia-modal-post" role="dialog" aria-modal="true" aria-labelledby="asignia-curso-titulo" onSubmit={guardar}>
         <div className="modal-header">
-          <h3 id="asignia-curso-titulo">{curso ? 'Editar curso' : 'Nuevo curso'}</h3>
+          <h3 id="asignia-curso-titulo">{curso ? 'Editar programación' : 'Nueva programación'}</h3>
           <button type="button" className="modal-close" onClick={onClose} disabled={guardando} aria-label="Cerrar">✕</button>
         </div>
         <div className="modal-form">
@@ -1056,7 +1056,7 @@ export default function AsigniaAdmin() {
               <button className="btn-secondary" onClick={() => setProfNuevo(true)}><UserPlus size={15} /> Nuevo profesor</button>
             </>
           ) : (
-            <button className="btn-secondary" onClick={() => setCursoEdit('nuevo')}><Plus size={15} /> Nuevo curso</button>
+            <button className="btn-secondary" onClick={() => setCursoEdit('nuevo')}><Plus size={15} /> Nueva programación</button>
           ))}
           {puedeCargar && !esCal && !esCursos && (
             <button className="btn-primary" onClick={() => setCargaAbierta(tab)}>
@@ -1109,7 +1109,7 @@ export default function AsigniaAdmin() {
         <div className="loading-box"><span className="loader"></span>Cargando...</div>
       ) : !data.periodo ? (
         <div className="asignia-vacio">
-          <p>Aún no hay programación cargada. Usa "Cargar programación" para subir el Excel del semestre ("Formato guía" trae un ejemplo){puedeCargar ? ' o "Nuevo curso" para crearlos uno por uno.' : '.'}</p>
+          <p>Aún no hay programación cargada. Usa "Cargar programación" para subir el Excel del semestre ("Formato guía" trae un ejemplo){puedeCargar ? ' o "Nueva programación" para crearla curso por curso.' : '.'}</p>
         </div>
       ) : (
         <>
@@ -1264,7 +1264,7 @@ export default function AsigniaAdmin() {
                         {puedeCargar && (
                           <>
                             <button className="btn-icon asignia-accion asignia-tip" onClick={() => setCursoEdit(c)}
-                              data-tip="Editar curso" aria-label={`Editar ${c.codigo} ${c.curso}`}><Pencil size={15} /></button>
+                              data-tip="Editar programación" aria-label={`Editar ${c.codigo} ${c.curso}`}><Pencil size={15} /></button>
                             <button className="btn-icon asignia-accion asignia-btn-peligro asignia-tip" onClick={() => borrar(c)}
                               data-tip="Borrar curso de la programación" aria-label={`Borrar ${c.codigo} ${c.curso}`}><Trash2 size={15} /></button>
                           </>
