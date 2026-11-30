@@ -229,13 +229,16 @@ function ListaSimple({ titulo, singular, items, crear, renombrar, borrar, onCamb
   const [nuevo, setNuevo] = useState('')
   const [editando, setEditando] = useState(null) // { id, nombre }
   const [ocupado, setOcupado] = useState(false)
+  // Devuelve true si salió bien: solo entonces se limpia el campo (si falla, se conserva lo escrito).
   const correr = async (fn, ok) => {
     setOcupado(true)
-    try { await fn(); toastExito(ok); onCambio() } catch (e) { alertError(e.message) }
+    let exito = false
+    try { await fn(); toastExito(ok); onCambio(); exito = true } catch (e) { alertError(e.message) }
     setOcupado(false)
+    return exito
   }
-  const agregar = (e) => { e.preventDefault(); if (nuevo.trim()) correr(() => crear(nuevo.trim()), `${singular} agregado`).then(() => setNuevo('')) }
-  const guardar = (e) => { e.preventDefault(); if (editando.nombre.trim()) correr(() => renombrar(editando.id, editando.nombre.trim()), `${singular} renombrado`).then(() => setEditando(null)) }
+  const agregar = async (e) => { e.preventDefault(); if (nuevo.trim() && await correr(() => crear(nuevo.trim()), `${singular} agregado`)) setNuevo('') }
+  const guardar = async (e) => { e.preventDefault(); if (editando.nombre.trim() && await correr(() => renombrar(editando.id, editando.nombre.trim()), `${singular} renombrado`)) setEditando(null) }
   const quitar = async (it) => {
     if (it.cursos) return alertError(`No se puede borrar: ${it.cursos} curso(s) usan "${it.nombre}". Cámbialos primero.`)
     const ok = await confirmAccion({ title: `¿Borrar "${it.nombre}"?`, text: 'Dejará de aparecer en el desplegable.', icon: 'warning', confirmButtonText: 'Sí, borrar' })
@@ -426,7 +429,7 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, accion, onAcc
     <>
       {modalCurso}
       {accion === 'cargar' && <CargaCursosModal onClose={onAccionCerrada} onCargado={recargar} />}
-      {listasAbiertas && <ProgramasAreasModal programas={programas} areas={areas} onCambio={cargarListas} onClose={() => setListasAbiertas(false)} />}
+      {listasAbiertas && <ProgramasAreasModal programas={programas} areas={areas} onCambio={recargar} onClose={() => setListasAbiertas(false)} />}
     </>
   )
 
