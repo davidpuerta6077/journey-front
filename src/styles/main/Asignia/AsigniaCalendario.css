@@ -152,6 +152,33 @@
 }
 
 /* Configuración (semestre, semanas especiales, días no laborables) */
+/* Interruptor accesible (role="switch") */
+.cal-interruptor-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 24px; align-items: center; }
+.cal-interruptor-titulo { margin: 0 0 4px; font-weight: 600; color: var(--text-primary); }
+.cal-interruptor-fila .asignia-ayuda { margin: 0; max-width: 75ch; }
+.cal-interruptor {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 6px;
+  font: inherit; font-size: 0.88rem; font-weight: 600; color: var(--text-secondary);
+  background: none; border: 0; cursor: pointer;
+}
+.cal-interruptor:disabled { opacity: 0.6; cursor: not-allowed; }
+.cal-interruptor:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.cal-interruptor-pista {
+  position: relative; display: inline-block; width: 48px; height: 26px;
+  border: 1px solid var(--border-soft); background: var(--bg-surface-alt, #e2e8f0); transition: background-color 0.2s ease-out;
+}
+.cal-interruptor-bola {
+  position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+  background: #fff; border: 1px solid var(--border-soft); transition: transform 0.2s ease-out;
+}
+.cal-interruptor.encendido { color: var(--hub-titulo, #2d4375); }
+.cal-interruptor.encendido .cal-interruptor-pista { background: #2d4375; border-color: #2d4375; }
+.cal-interruptor.encendido .cal-interruptor-bola { transform: translateX(22px); border-color: #2d4375; }
+:root[data-theme="dark"] .cal-interruptor.encendido { color: #b9cdf7; }
+:root[data-theme="dark"] .cal-interruptor.encendido .cal-interruptor-pista { background: #5b7cfa; border-color: #5b7cfa; }
+@media (prefers-reduced-motion: reduce) { .cal-interruptor-pista, .cal-interruptor-bola { transition: none; } }
+@media (max-width: 768px) { .cal-interruptor-fila { grid-template-columns: 1fr; } }
+
 .cal-config { display: flex; flex-direction: column; gap: 16px; }
 .cal-config-bloque { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--bg-surface); border: 1px solid var(--border-soft); }
 .cal-config-bloque h3 { margin: 0; font-size: 1.05rem; color: var(--hub-titulo, #2d4375); }
