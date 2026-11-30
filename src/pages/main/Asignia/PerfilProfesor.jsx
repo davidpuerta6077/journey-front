@@ -261,7 +261,7 @@ export function RequerimientosChecks({ catalogo, valor, onChange, id }) {
   const [q, setQ] = useState('')
   const [abierto, setAbierto] = useState(false)
   const activos = catalogo.filter(r => r.activo)
-  if (!activos.length) return <p className="asignia-ayuda">Aún no hay requerimientos en el catálogo. Créalos en Configuración.</p>
+  if (!activos.length) return <p className="asignia-ayuda">Aún no hay habilidades: se crean en la pestaña Cursos.</p>
   const elegidos = activos.filter(r => valor.includes(r.id))
   const busca = sinTildes(q.trim())
   const opciones = activos.filter(r => !valor.includes(r.id) && (!busca || sinTildes(r.nombre).includes(busca)))

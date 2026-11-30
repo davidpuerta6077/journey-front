@@ -14,7 +14,7 @@ import { borrarNoLaborable } from '../../../services/asignia/borrarNoLaborable'
 import { generarFestivos } from '../../../services/asignia/generarFestivos'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import { fechaLarga, fechaCorta, hoyBogota } from './calendario/calendarioUtil'
-import { Requerimientos, NivelesAcademicos } from './CatalogosMiCatedra'
+import { NivelesAcademicos } from './CatalogosMiCatedra'
 import '../../../styles/main/Asignia/AsigniaCalendario.css'
 
 const SEMANA_VACIA = { id: null, nombre: '', fecha_inicio: '', fecha_fin: '', sin_clase: true }
@@ -317,7 +317,6 @@ export default function AsigniaConfiguracion({ periodo: periodoInicial, puedeEdi
   return (
     <div className="cal-config">
       {!puedeEditar && <p className="asignia-aviso">Solo quien tiene el permiso de configuración (o gestión completa) de Mi cátedra puede cambiar esta configuración.</p>}
-      <Requerimientos puedeEditar={puedeEditar} onCambio={onCatalogos} />
       <NivelesAcademicos puedeEditar={puedeEditar} onCambio={onCatalogos} />
       <PeriodoActivo key={`${info.configurado}${ver}`} info={info} puedeEditar={puedeEditar} onGuardado={recargar} />
       <Semestre key={`${periodo}${data.semestre?.fecha_inicio}${data.semestre?.fecha_fin}`} periodo={periodo} periodos={info.periodos} onPeriodo={setElegido} semestre={data.semestre} puedeEditar={puedeEditar} onGuardado={recargar} />
