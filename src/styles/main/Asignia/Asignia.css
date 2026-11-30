@@ -153,7 +153,11 @@ button.asignia-accion.asignia-btn-peligro:hover { background: #fef2f2; border-co
 .asignia-form-ancho { grid-column: span 2; }
 .asignia-btn-solo { align-self: flex-start; }
 .asignia-horario-edit { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.asignia-horario-fila { display: grid; grid-template-columns: 140px minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; width: 100%; align-items: center; }
+.asignia-horario-fila { display: grid; grid-template-columns: 150px 120px 120px minmax(0, 1fr) auto; gap: 8px; width: 100%; align-items: center; }
+.asignia-horario-fila select:disabled { opacity: 0.6; cursor: not-allowed; }
+.asignia-hora-original { grid-column: 1 / -1; font-size: 0.78rem; }
+/* Formulario de programación: más ancho para que la rejilla de 4 columnas respire. */
+.asignia-modal-curso { width: 1040px; }
 .asignia-modal select { font: inherit; font-size: 0.88rem; padding: 8px 10px; color: var(--text-primary); border: 1px solid var(--border-soft); background: var(--bg-surface-alt); }
 .asignia-modal input:disabled { opacity: 0.6; cursor: not-allowed; }
 @media (max-width: 700px) {
