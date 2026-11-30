@@ -19,7 +19,7 @@ import { listarRequerimientos } from '../../../services/asignia/listarRequerimie
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import '../../../styles/main/Asignia/CursosCatalogo.css'
 
-export const FORMATO_CURSOS = '/formatos/asignia/formato-cursos-asignia.xlsx'
+const FORMATO_CURSOS = '/formatos/asignia/formato-cursos-asignia.xlsx'
 const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
 const HAB_VISIBLES = 3
 const MAX_SUGERENCIAS = 8
@@ -374,8 +374,8 @@ function CargaCursosModal({ onClose, onCargado }) {
 
 // Pestaña "Cursos": catálogo de cursos con sus códigos, habilidades y años mínimos.
 // Es la única fuente de habilidades de Mi cátedra (coincidencias con los profesores).
-// accion: 'nuevo' | 'cargar' | null (botones del encabezado de Mi cátedra).
-export default function CursosCatalogo({ puedeEditar, puedeConfig, accion, onAccionCerrada }) {
+// onCambio: avisa a Mi cátedra para refrescar las habilidades de los otros formularios.
+export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
   const [cursos, setCursos] = useState(null)
   const [programas, setProgramas] = useState([])
   const [areas, setAreas] = useState([])
@@ -387,6 +387,7 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, accion, onAcc
   const [perPage, setPerPage] = useState(10)
   const [editando, setEditando] = useState(null)
   const [listasAbiertas, setListasAbiertas] = useState(false)
+  const [accion, setAccion] = useState(null) // 'nuevo' | 'cargar'
 
   const cargarListas = useCallback(() => Promise.all([listarProgramas(), listarAreas()])
     .then(([p, a]) => { setProgramas(p); setAreas(a) }).catch(e => alertError(e.message)), [])
@@ -394,7 +395,7 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, accion, onAcc
     .then(([c, h]) => { setCursos(c); setHabilidades(h) })
     .catch(e => { setCursos([]); alertError(e.message) }), [])
   useEffect(() => { cargar(); cargarListas() }, [cargar, cargarListas])
-  const recargar = () => { cargar(); cargarListas() }
+  const recargar = () => { cargar(); cargarListas(); onCambio?.() }
 
   const filtrados = useMemo(() => {
     const q = sinTildes(busqueda)
@@ -423,20 +424,40 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, accion, onAcc
 
   const modalCurso = (editando || accion === 'nuevo') && (
     <CursoCatalogoModal curso={editando} programas={programas} areas={areas} habilidades={habilidades}
-      onClose={() => { setEditando(null); onAccionCerrada() }} onGuardado={recargar} />
+      onClose={() => { setEditando(null); setAccion(null) }} onGuardado={recargar} />
   )
   const modales = (
     <>
       {modalCurso}
-      {accion === 'cargar' && <CargaCursosModal onClose={onAccionCerrada} onCargado={recargar} />}
+      {accion === 'cargar' && <CargaCursosModal onClose={() => setAccion(null)} onCargado={recargar} />}
       {listasAbiertas && <ProgramasAreasModal programas={programas} areas={areas} onCambio={recargar} onClose={() => setListasAbiertas(false)} />}
     </>
   )
 
   if (cursos === null) return <div className="loading-box"><span className="loader"></span>Cargando cursos...</div>
 
+  const acciones = (
+    <div className="cat-acciones">
+      <a className="btn-secondary" href={FORMATO_CURSOS} download><Download size={15} /> Formato guía</a>
+      {puedeConfig && <button className="btn-secondary" onClick={() => setListasAbiertas(true)}><Layers size={15} /> Programas y áreas</button>}
+      {puedeEditar && (
+        <>
+          <button className="btn-secondary" onClick={() => setAccion('cargar')}><Upload size={15} /> Cargar cursos</button>
+          <button className="btn-primary" onClick={() => setAccion('nuevo')}><Plus size={15} /> Nuevo curso</button>
+        </>
+      )}
+    </div>
+  )
+
   return (
     <div className="cat-pagina">
+      <div className="cat-barra">
+        <div>
+          <h3 className="cat-titulo">Catálogo de cursos</h3>
+          <p className="asignia-ayuda">Código, programa, área y habilidades de cada curso. Las habilidades de aquí son las que se comparan con las de los profesores.</p>
+        </div>
+        {acciones}
+      </div>
       <div className="filters-bar cat-filtros">
         <div className="filter-input-wrapper cat-buscar">
           <Search size={15} className="filter-icon" />
@@ -453,7 +474,6 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, accion, onAcc
         </select>
         {conFiltro && <button className="btn-secondary" onClick={() => { setBusqueda(''); setPrograma(''); setArea(''); setPage(1) }}><X size={14} /> Limpiar</button>}
         <div className="cat-filtros-fin">
-          {puedeConfig && <button className="btn-secondary" onClick={() => setListasAbiertas(true)}><Layers size={15} /> Programas y áreas</button>}
           <ExportMenu title="Mi cátedra cursos" columns={COLUMNAS_EXPORT} rows={filtrados} allRows={cursos} />
           <span className="results-count">{filtrados.length} curso{filtrados.length !== 1 ? 's' : ''}</span>
         </div>
@@ -461,7 +481,13 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, accion, onAcc
 
       {!cursos.length ? (
         <div className="asignia-vacio">
-          <p>Aún no hay cursos en el catálogo. Usa "Cargar cursos" para subir el Excel ("Formato guía" trae un ejemplo){puedeEditar ? ' o "Nuevo curso" para crearlos uno por uno.' : '.'} Las habilidades de los cursos son las que se comparan con las de los profesores.</p>
+          <p>Aún no hay cursos en el catálogo. Sube el Excel con "Cargar cursos" ("Formato guía" trae un ejemplo){puedeEditar ? ' o crea uno con "Nuevo curso".' : '.'}</p>
+          {puedeEditar && (
+            <div className="cat-vacio-acciones">
+              <button className="btn-secondary" onClick={() => setAccion('cargar')}><Upload size={15} /> Cargar cursos</button>
+              <button className="btn-primary" onClick={() => setAccion('nuevo')}><Plus size={15} /> Nuevo curso</button>
+            </div>
+          )}
         </div>
       ) : (
         <>

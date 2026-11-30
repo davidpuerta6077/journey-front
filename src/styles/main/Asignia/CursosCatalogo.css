@@ -3,6 +3,13 @@
 
 .cat-pagina { display: flex; flex-direction: column; gap: 4px; }
 
+/* Encabezado propio de la pestaña: título + acciones (crear, cargar, listas). */
+.cat-barra { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 12px; }
+.cat-titulo { margin: 0 0 2px; font-size: 1.1rem; font-weight: 600; color: var(--hub-titulo, #2d4375); }
+.cat-barra .asignia-ayuda { margin: 0; max-width: 70ch; }
+.cat-acciones, .cat-vacio-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cat-vacio-acciones { justify-content: center; margin-top: 12px; }
+
 /* Barra de filtros: buscador + 2 selects a la izquierda, herramientas a la derecha. */
 .cat-filtros { align-items: center; }
 .cat-buscar { flex: 1 1 320px; }
@@ -79,6 +86,8 @@
 .cat-lista-uso { font-size: 0.78rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 768px) {
+  .cat-acciones { width: 100%; }
+  .cat-acciones > * { flex: 1 1 auto; justify-content: center; }
   .cat-filtros-fin { margin-left: 0; width: 100%; justify-content: space-between; flex-wrap: wrap; }
   .cat-filtros .filter-select { flex: 1 1 100%; }
   .cat-form-grid, .cat-listas { grid-template-columns: 1fr; }

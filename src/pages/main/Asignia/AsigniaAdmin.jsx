@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Upload, Link2, Search, Users, Lock, LockOpen, UserMinus, CheckCircle2, XCircle, Download, CalendarDays, GraduationCap, UserPlus, Pencil, Trash2, Save, Plus, X, Table2, Settings, Inbox, RefreshCw, BookOpen } from 'lucide-react'
 import AsigniaCalendario from './AsigniaCalendario'
 import AsigniaConfiguracion from './AsigniaConfiguracion'
-import CursosCatalogo, { FORMATO_CURSOS } from './CursosCatalogo'
+import CursosCatalogo from './CursosCatalogo'
 import { simularCruces } from '../../../services/asignia/simularCruces'
 import { TIPO_CRUCE } from './calendario/calendarioUtil'
 import Paginacion from '../../../components/Paginacion'
@@ -875,7 +875,6 @@ export default function AsigniaAdmin() {
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(10)
   const [cargaAbierta, setCargaAbierta] = useState(null) // 'programacion' | 'profesores'
-  const [accionCursos, setAccionCursos] = useState(null) // 'nuevo' | 'cargar' (pestaña Cursos)
   const [postCurso, setPostCurso] = useState(null)
   const [cursoEdit, setCursoEdit] = useState(null) // null | 'nuevo' | curso
   const [profNuevo, setProfNuevo] = useState(false)
@@ -1004,13 +1003,7 @@ export default function AsigniaAdmin() {
         </div>
         <div className="asignia-header-acciones">
           <button className="btn-secondary" onClick={copiarEnlace} title={ENLACE_PROFESORES}><Link2 size={15} /> Copiar enlace para profesores</button>
-          {!esCal && <a className="btn-secondary" href={esCursos ? FORMATO_CURSOS : esProf ? FORMATO_PROFESORES : FORMATO_PROGRAMACION} download><Download size={15} /> Formato guía</a>}
-          {puedeCargar && esCursos && (
-            <>
-              <button className="btn-secondary" onClick={() => setAccionCursos('nuevo')}><Plus size={15} /> Nuevo curso</button>
-              <button className="btn-primary" onClick={() => setAccionCursos('cargar')}><Upload size={15} /> Cargar cursos</button>
-            </>
-          )}
+          {!esCal && !esCursos && <a className="btn-secondary" href={esProf ? FORMATO_PROFESORES : FORMATO_PROGRAMACION} download><Download size={15} /> Formato guía</a>}
           {puedeCargar && !esCal && !esCursos && (esProf ? (
             <>
               {data?.periodo && <button className="btn-secondary" onClick={traerProfesores}><RefreshCw size={15} /> Traer de la programación</button>}
@@ -1054,8 +1047,7 @@ export default function AsigniaAdmin() {
       </nav>
 
       {esCursos ? (
-        <CursosCatalogo puedeEditar={puedeCargar} puedeConfig={puedeConfig} accion={accionCursos}
-          onAccionCerrada={() => { setAccionCursos(null); cargarCatalogos() }} />
+        <CursosCatalogo puedeEditar={puedeCargar} puedeConfig={puedeConfig} onCambio={cargarCatalogos} />
       ) : tab === 'tutor' ? (
         <SolicitudesTutor puedeDecidir={puedeDecidir} />
       ) : tab === 'configuracion' ? (
