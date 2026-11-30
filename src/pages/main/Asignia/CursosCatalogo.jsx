@@ -348,9 +348,10 @@ function CargaCursosModal({ onClose, onCargado }) {
         ) : (
           <div className="modal-form">
             <p className="asignia-ayuda">
-              Sube el Excel (.xlsx) con las columnas Programa, Área, Curso, Habilidades o aptitudes (separadas por "·") y Código de
-              asignatura (si tiene dos, sepáralos con "/"). Años mínimos y Observación son opcionales. Si un curso ya existe con el
-              mismo programa y los mismos códigos, se actualiza; ningún curso se borra. Programa y Área deben existir en "Programas y áreas".
+              Sube el Excel (.xlsx) con las columnas Programa, Área, Curso, Habilidades o aptitudes y Código de asignatura; Años
+              mínimos y Observación son opcionales. Separa las habilidades con punto y coma (;). Va una fila por código: si un curso
+              tiene dos códigos, repite la fila con el otro y quedan como un solo curso con las mismas habilidades. Si el curso ya
+              existe se actualiza; ningún curso se borra. Programa y Área deben existir en "Programas y áreas".
             </p>
             <a className="asignia-enlace-formato" href={FORMATO_CURSOS} download><Download size={15} /> Descargar formato guía</a>
             <div className="modal-field">
