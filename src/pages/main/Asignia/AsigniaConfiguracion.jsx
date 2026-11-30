@@ -3,6 +3,7 @@ import { Save, Plus, Pencil, Trash2, X, Wand2 } from 'lucide-react'
 import { obtenerSemestre } from '../../../services/asignia/obtenerSemestre'
 import { obtenerPeriodos } from '../../../services/asignia/obtenerPeriodos'
 import { guardarPeriodoActivo } from '../../../services/asignia/guardarPeriodoActivo'
+import { guardarProgramacionVisible } from '../../../services/asignia/guardarProgramacionVisible'
 import { guardarSemestre } from '../../../services/asignia/guardarSemestre'
 import { crearSemanaEspecial } from '../../../services/asignia/crearSemanaEspecial'
 import { actualizarSemanaEspecial } from '../../../services/asignia/actualizarSemanaEspecial'
@@ -28,6 +29,38 @@ function useConsulta(clave, fn) {
     fn().then(data => setResp({ clave, data })).catch(e => { alertError(e.message); setResp({ clave, data: false }) })
   }, [clave]) // eslint-disable-line react-hooks/exhaustive-deps
   return resp.clave === clave ? resp.data : null
+}
+
+// Interruptor: ocultar la programación a los profesores (p. ej. mientras se está cargando).
+// Oculta, el profesor ve su perfil pero no cursos, y no puede aceptar ni postularse.
+function VisibilidadProgramacion({ visible, puedeEditar, onGuardado }) {
+  const [guardando, setGuardando] = useState(false)
+  const cambiar = async () => {
+    setGuardando(true)
+    try {
+      await guardarProgramacionVisible(!visible)
+      toastExito(!visible ? 'Programación visible para los profesores' : 'Programación oculta para los profesores')
+      onGuardado()
+    } catch (err) { alertError(err.message) }
+    setGuardando(false)
+  }
+  return (
+    <section className="cal-config-bloque" aria-labelledby="vis-prog-titulo">
+      <h3 id="vis-prog-titulo">Visibilidad para los profesores</h3>
+      <div className="cal-interruptor-fila">
+        <div>
+          <p className="cal-interruptor-titulo" id="vis-prog-label">Programación visible para los profesores</p>
+          <p className="asignia-ayuda">Apágalo mientras subes o corriges la programación. Los profesores siguen viendo su perfil, habilidades y Tutor Virtual, pero no sus cursos: verán "La programación se está actualizando" y no podrán aceptar, rechazar ni postularse.</p>
+        </div>
+        <button type="button" role="switch" aria-checked={visible} aria-labelledby="vis-prog-label"
+          className={`cal-interruptor${visible ? ' encendido' : ''}`} onClick={cambiar} disabled={!puedeEditar || guardando}>
+          <span className="cal-interruptor-pista" aria-hidden="true"><span className="cal-interruptor-bola" /></span>
+          <span className="cal-interruptor-texto">{visible ? 'Visible' : 'Oculta'}</span>
+        </button>
+      </div>
+      {!visible && <p className="asignia-aviso">La programación está oculta: los profesores no ven sus cursos en este momento.</p>}
+    </section>
+  )
 }
 
 // Periodo activo: el que ve el profesor en su enlace y con el que abren las vistas del líder.
@@ -318,6 +351,7 @@ export default function AsigniaConfiguracion({ periodo: periodoInicial, puedeEdi
     <div className="cal-config">
       {!puedeEditar && <p className="asignia-aviso">Solo quien tiene el permiso de configuración (o gestión completa) de Mi cátedra puede cambiar esta configuración.</p>}
       <NivelesAcademicos puedeEditar={puedeEditar} onCambio={onCatalogos} />
+      <VisibilidadProgramacion visible={info.programacion_visible !== false} puedeEditar={puedeEditar} onGuardado={recargar} />
       <PeriodoActivo key={`${info.configurado}${ver}`} info={info} puedeEditar={puedeEditar} onGuardado={recargar} />
       <Semestre key={`${periodo}${data.semestre?.fecha_inicio}${data.semestre?.fecha_fin}`} periodo={periodo} periodos={info.periodos} onPeriodo={setElegido} semestre={data.semestre} puedeEditar={puedeEditar} onGuardado={recargar} />
       <Semanas periodo={periodo} semestre={data.semestre} semanas={data.semanas} puedeEditar={puedeEditar} onCambio={recargar} />
