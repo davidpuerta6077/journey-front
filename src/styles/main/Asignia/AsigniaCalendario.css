@@ -27,6 +27,15 @@
 }
 .cal-segmentado button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
+/* Criterios de cruce (botones conmutables, uno o varios). */
+.cal-cruzar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.cal-cruzar-titulo { font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); }
+.cal-chips { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.cal-check { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; font-size: 0.85rem; color: var(--text-primary); cursor: pointer; }
+.cal-check input { width: 16px; height: 16px; margin: 0; accent-color: #2d4375; cursor: pointer; }
+:root[data-theme="dark"] .cal-check input { accent-color: #b9cdf7; }
+.cal-cruzar-aviso { font-size: 0.85rem; color: var(--text-muted); }
+
 /* Barra de semana */
 .cal-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .cal-barra-semana { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
