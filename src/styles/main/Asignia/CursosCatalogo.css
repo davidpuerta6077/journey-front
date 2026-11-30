@@ -69,6 +69,11 @@
 .cat-hab-nueva { font-weight: 600; color: var(--hub-titulo, #2d4375); }
 :root[data-theme="dark"] .cat-hab-nueva { color: #b9cdf7; }
 
+/* Modal de habilidades: una sola lista con buscador. */
+.cat-modal-hab { width: 620px; }
+.cat-modal-hab .cat-lista-items { max-height: 420px; }
+.cat-lista-items li.cat-lista-vacia { display: block; min-height: 0; padding: 12px 6px; border-bottom: 0; }
+
 /* Modal programas y áreas: dos columnas iguales. */
 .cat-listas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .cat-lista { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border-soft); min-width: 0; }

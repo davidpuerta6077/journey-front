@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Search, Pencil, Trash2, Save, Plus, X, Upload, Download, Layers, Check } from 'lucide-react'
+import { Search, Pencil, Trash2, Save, Plus, X, Upload, Download, Layers, Check, Sparkles } from 'lucide-react'
 import Paginacion from '../../../components/Paginacion'
 import ExportMenu from '../../../components/ExportMenu'
 import { listarCatalogoCursos } from '../../../services/asignia/listarCatalogoCursos'
@@ -16,6 +16,10 @@ import { crearArea } from '../../../services/asignia/crearArea'
 import { actualizarArea } from '../../../services/asignia/actualizarArea'
 import { borrarArea } from '../../../services/asignia/borrarArea'
 import { listarRequerimientos } from '../../../services/asignia/listarRequerimientos'
+import { listarHabilidades } from '../../../services/asignia/listarHabilidades'
+import { crearHabilidad } from '../../../services/asignia/crearHabilidad'
+import { actualizarHabilidad } from '../../../services/asignia/actualizarHabilidad'
+import { borrarHabilidad } from '../../../services/asignia/borrarHabilidad'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import '../../../styles/main/Asignia/CursosCatalogo.css'
 
@@ -224,11 +228,16 @@ function CursoCatalogoModal({ curso, programas, areas, habilidades, onClose, onG
   )
 }
 
-// Una de las dos listas (programas o áreas): agregar, renombrar en línea y borrar.
-function ListaSimple({ titulo, singular, items, crear, renombrar, borrar, onCambio }) {
+// Lista editable (programas, áreas o habilidades): agregar, renombrar en línea y borrar.
+// f = sustantivo femenino (área, habilidad); buscable = buscador para listas largas.
+function ListaSimple({ titulo, singular, items, crear, renombrar, borrar, onCambio, f = false, buscable = false, textoBorrar = 'Dejará de aparecer en el desplegable.' }) {
   const [nuevo, setNuevo] = useState('')
   const [editando, setEditando] = useState(null) // { id, nombre }
   const [ocupado, setOcupado] = useState(false)
+  const [q, setQ] = useState('')
+  const o = f ? 'a' : 'o'
+  const busca = sinTildes(q)
+  const visibles = busca ? items.filter(it => sinTildes(it.nombre).includes(busca)) : items
   // Devuelve true si salió bien: solo entonces se limpia el campo (si falla, se conserva lo escrito).
   const correr = async (fn, ok) => {
     setOcupado(true)
@@ -237,24 +246,33 @@ function ListaSimple({ titulo, singular, items, crear, renombrar, borrar, onCamb
     setOcupado(false)
     return exito
   }
-  const agregar = async (e) => { e.preventDefault(); if (nuevo.trim() && await correr(() => crear(nuevo.trim()), `${singular} agregado`)) setNuevo('') }
-  const guardar = async (e) => { e.preventDefault(); if (editando.nombre.trim() && await correr(() => renombrar(editando.id, editando.nombre.trim()), `${singular} renombrado`)) setEditando(null) }
+  const agregar = async (e) => { e.preventDefault(); if (nuevo.trim() && await correr(() => crear(nuevo.trim()), `${singular} agregad${o}`)) setNuevo('') }
+  const guardar = async (e) => { e.preventDefault(); if (editando.nombre.trim() && await correr(() => renombrar(editando.id, editando.nombre.trim()), `${singular} renombrad${o}`)) setEditando(null) }
   const quitar = async (it) => {
     if (it.cursos) return alertError(`No se puede borrar: ${it.cursos} curso(s) usan "${it.nombre}". Cámbialos primero.`)
-    const ok = await confirmAccion({ title: `¿Borrar "${it.nombre}"?`, text: 'Dejará de aparecer en el desplegable.', icon: 'warning', confirmButtonText: 'Sí, borrar' })
-    if (ok) correr(() => borrar(it.id), `${singular} borrado`)
+    const deProfes = it.profesores ? ` ${it.profesores} profesor(es) la tienen marcada y la perderán.` : ''
+    const ok = await confirmAccion({ title: `¿Borrar "${it.nombre}"?`, text: `${textoBorrar}${deProfes}`, icon: 'warning', confirmButtonText: 'Sí, borrar' })
+    if (ok) correr(() => borrar(it.id), `${singular} borrad${o}`)
   }
   const idLista = `cat-lista-${titulo.toLowerCase().replace(/\W+/g, '')}`
   return (
     <section className="cat-lista" aria-labelledby={idLista}>
       <h4 id={idLista} className="modal-section-title">{titulo} <span className="asignia-dato">({items.length})</span></h4>
       <form className="cat-lista-agregar" onSubmit={agregar}>
-        <input type="text" maxLength={150} placeholder={`Nuevo ${singular.toLowerCase()}`} aria-label={`Nombre del nuevo ${singular.toLowerCase()}`}
+        <input type="text" maxLength={150} placeholder={`Nuev${o} ${singular.toLowerCase()}`} aria-label={`Nombre de${f ? ' la nueva' : 'l nuevo'} ${singular.toLowerCase()}`}
           value={nuevo} onChange={(e) => setNuevo(e.target.value)} disabled={ocupado} />
         <button type="submit" className="btn-secondary" disabled={!nuevo.trim() || ocupado}><Plus size={15} /> Agregar</button>
       </form>
+      {buscable && (
+        <div className="filter-input-wrapper">
+          <Search size={15} className="filter-icon" />
+          <input className="filter-input" type="search" placeholder={`Buscar en ${items.length} ${titulo.toLowerCase()}...`}
+            aria-label={`Buscar ${titulo.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+      )}
       <ul className="cat-lista-items">
-        {items.map(it => (
+        {visibles.length === 0 && <li className="asignia-dato cat-lista-vacia">{busca ? 'Ninguna coincide con la búsqueda.' : 'Aún no hay ninguna.'}</li>}
+        {visibles.map(it => (
           <li key={it.id}>
             {editando?.id === it.id ? (
               <form className="cat-lista-editar" onSubmit={guardar}>
@@ -266,7 +284,9 @@ function ListaSimple({ titulo, singular, items, crear, renombrar, borrar, onCamb
             ) : (
               <>
                 <span className="cat-lista-nombre">{it.nombre}</span>
-                <span className="asignia-dato cat-lista-uso">{it.cursos} curso{it.cursos === 1 ? '' : 's'}</span>
+                <span className="asignia-dato cat-lista-uso">
+                  {it.cursos} curso{it.cursos === 1 ? '' : 's'}{it.profesores != null && ` · ${it.profesores} profesor${it.profesores === 1 ? '' : 'es'}`}
+                </span>
                 <span className="asignia-acciones">
                   <button type="button" className="btn-icon asignia-accion asignia-tip" data-tip="Renombrar" aria-label={`Renombrar ${it.nombre}`}
                     onClick={() => setEditando({ id: it.id, nombre: it.nombre })}><Pencil size={15} /></button>
@@ -279,6 +299,35 @@ function ListaSimple({ titulo, singular, items, crear, renombrar, borrar, onCamb
         ))}
       </ul>
     </section>
+  )
+}
+
+// Habilidades del catálogo: se crean aquí para luego asociarlas a los cursos (o desde el curso).
+function HabilidadesModal({ onCambio, onClose }) {
+  const [lista, setLista] = useState(null)
+  const cargar = useCallback(() => listarHabilidades().then(setLista).catch((e) => { setLista([]); alertError(e.message) }), [])
+  useEffect(() => { cargar() }, [cargar])
+  const cambio = () => { cargar(); onCambio() }
+  return (
+    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal-box asignia-modal cat-modal-hab" role="dialog" aria-modal="true" aria-labelledby="cat-hab-titulo">
+        <div className="modal-header">
+          <h3 id="cat-hab-titulo">Habilidades</h3>
+          <button className="modal-close" onClick={onClose} aria-label="Cerrar">✕</button>
+        </div>
+        <div className="modal-form">
+          <p className="asignia-ayuda">Crea aquí las habilidades y luego asócialas a los cursos desde "Editar curso". Son las mismas que marcan los profesores. Una habilidad que usa algún curso no se puede borrar.</p>
+          {lista === null ? <div className="loading-box"><span className="loader"></span>Cargando habilidades...</div> : (
+            <ListaSimple titulo="Habilidades" singular="Habilidad" f buscable items={lista} onCambio={cambio}
+              crear={crearHabilidad} renombrar={actualizarHabilidad} borrar={borrarHabilidad}
+              textoBorrar="Dejará de aparecer para los cursos y los profesores." />
+          )}
+        </div>
+        <div className="modal-actions">
+          <button className="btn-primary" onClick={onClose}>Cerrar</button>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -295,7 +344,7 @@ function ProgramasAreasModal({ programas, areas, onCambio, onClose }) {
           <div className="cat-listas">
             <ListaSimple titulo="Programas" singular="Programa" items={programas} onCambio={onCambio}
               crear={crearPrograma} renombrar={actualizarPrograma} borrar={borrarPrograma} />
-            <ListaSimple titulo="Áreas" singular="Área" items={areas} onCambio={onCambio}
+            <ListaSimple titulo="Áreas" singular="Área" f items={areas} onCambio={onCambio}
               crear={crearArea} renombrar={actualizarArea} borrar={borrarArea} />
           </div>
         </div>
@@ -388,6 +437,7 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
   const [perPage, setPerPage] = useState(10)
   const [editando, setEditando] = useState(null)
   const [listasAbiertas, setListasAbiertas] = useState(false)
+  const [habAbiertas, setHabAbiertas] = useState(false)
   const [accion, setAccion] = useState(null) // 'nuevo' | 'cargar'
 
   const cargarListas = useCallback(() => Promise.all([listarProgramas(), listarAreas()])
@@ -431,6 +481,7 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
     <>
       {modalCurso}
       {accion === 'cargar' && <CargaCursosModal onClose={() => setAccion(null)} onCargado={recargar} />}
+      {habAbiertas && <HabilidadesModal onCambio={recargar} onClose={() => setHabAbiertas(false)} />}
       {listasAbiertas && <ProgramasAreasModal programas={programas} areas={areas} onCambio={recargar} onClose={() => setListasAbiertas(false)} />}
     </>
   )
@@ -441,6 +492,7 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
     <div className="cat-acciones">
       <a className="btn-secondary" href={FORMATO_CURSOS} download><Download size={15} /> Formato guía</a>
       {puedeConfig && <button className="btn-secondary" onClick={() => setListasAbiertas(true)}><Layers size={15} /> Programas y áreas</button>}
+      {puedeEditar && <button className="btn-secondary" onClick={() => setHabAbiertas(true)}><Sparkles size={15} /> Habilidades</button>}
       {puedeEditar && (
         <>
           <button className="btn-secondary" onClick={() => setAccion('cargar')}><Upload size={15} /> Cargar cursos</button>
