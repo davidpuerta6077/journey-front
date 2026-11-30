@@ -14,7 +14,7 @@ import { borrarNoLaborable } from '../../../services/asignia/borrarNoLaborable'
 import { generarFestivos } from '../../../services/asignia/generarFestivos'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import { fechaLarga, fechaCorta, hoyBogota } from './calendario/calendarioUtil'
-import { Requerimientos, NivelesAcademicos } from './CatalogosMiCatedra'
+import { NivelesAcademicos } from './CatalogosMiCatedra'
 import '../../../styles/main/Asignia/AsigniaCalendario.css'
 
 const SEMANA_VACIA = { id: null, nombre: '', fecha_inicio: '', fecha_fin: '', sin_clase: true }
@@ -303,8 +303,11 @@ export default function AsigniaConfiguracion({ periodo: periodoInicial, puedeEdi
   const info = useConsulta(`periodos#${ver}`, () => obtenerPeriodos())
   // Periodo cuyas fechas se configuran: el elegido aquí o, por defecto, el periodo activo.
   const [elegido, setElegido] = useState('')
-  const periodo = elegido || info?.activo || periodoInicial
-  const data = useConsulta(`${periodo}#${ver}`, () => obtenerSemestre(periodo))
+  // Sin programación cargada no hay periodo activo: se usa el semestre actual (AAAA-1 ene–jun, AAAA-2 jul–dic).
+  const hoy = hoyBogota()
+  const periodoHoy = `${hoy.slice(0, 4)}-${Number(hoy.slice(5, 7)) <= 6 ? 1 : 2}`
+  const periodo = elegido || info?.activo || periodoInicial || periodoHoy
+  const data = useConsulta(info ? `${periodo}#${ver}` : null, () => obtenerSemestre(periodo))
   const recargar = () => setVer(v => v + 1)
 
   if (data === null || info === null) return <div className="loading-box"><span className="loader"></span>Cargando configuración...</div>
@@ -314,7 +317,6 @@ export default function AsigniaConfiguracion({ periodo: periodoInicial, puedeEdi
   return (
     <div className="cal-config">
       {!puedeEditar && <p className="asignia-aviso">Solo quien tiene el permiso de configuración (o gestión completa) de Mi cátedra puede cambiar esta configuración.</p>}
-      <Requerimientos puedeEditar={puedeEditar} onCambio={onCatalogos} />
       <NivelesAcademicos puedeEditar={puedeEditar} onCambio={onCatalogos} />
       <PeriodoActivo key={`${info.configurado}${ver}`} info={info} puedeEditar={puedeEditar} onGuardado={recargar} />
       <Semestre key={`${periodo}${data.semestre?.fecha_inicio}${data.semestre?.fecha_fin}`} periodo={periodo} periodos={info.periodos} onPeriodo={setElegido} semestre={data.semestre} puedeEditar={puedeEditar} onGuardado={recargar} />
