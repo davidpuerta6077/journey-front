@@ -630,6 +630,14 @@ export default function AsigniaProfesor() {
           </nav>
         )}
 
+        {/* Sin programación publicada el profesor igual mantiene sus habilidades al día. */}
+        {!datos.periodo && (
+          <>
+            <p className="asignia-aviso">Aún no hay programación publicada: cuando la haya verás aquí tus cursos. Mientras tanto puedes mantener al día tus habilidades y su nivel.</p>
+            <MisHabilidades ident={ident} perfil={datos.perfil} onGuardado={recargar} />
+          </>
+        )}
+
         {datos.periodo && (
           <>
             {esInicio && (
