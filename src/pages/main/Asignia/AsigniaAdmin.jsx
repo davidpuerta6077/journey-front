@@ -425,6 +425,17 @@ function PostulacionesModal({ cursoId, onClose, onCambio, puedeDecidir }) {
 }
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
+// Horas elegibles de una franja: cada 30 min de 06:00 a 22:00.
+const HORAS_FRANJA = Array.from({ length: 33 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
+const hh = (h, m) => `${String(Number(h)).padStart(2, '0')}:${m || '00'}`
+// "08:00 - 10:00" o "7:30-9:00" -> { ini: '08:00', fin: '10:00' }; texto ilegible -> vacíos.
+function partirHora(txt) {
+  const m = String(txt || '').match(/(\d{1,2})(?::(\d{2}))?\s*-\s*(\d{1,2})(?::(\d{2}))?/)
+  return m ? { ini: hh(m[1], m[2]), fin: hh(m[3], m[4]) } : { ini: '', fin: '' }
+}
+const conHoras = (h) => ({ ...h, ...partirHora(h.hora) })
+// Opciones con la hora guardada aunque no esté en la lista (ej. 07:15).
+const opcionesHora = (extra) => (extra && !HORAS_FRANJA.includes(extra) ? [...HORAS_FRANJA, extra].sort() : HORAS_FRANJA)
 const CAMPOS_CURSO = [
   ['sede', 'Sede'], ['programa', 'Programa'], ['plan', 'Plan'], ['nivel', 'Nivel'],
   ['codigo', 'Código *'], ['grupo', 'Grupo'], ['curso', 'Curso *'], ['agrupamiento', 'Agrupamiento'],
@@ -441,7 +452,7 @@ function CursoModal({ curso, periodoPorDefecto, profesores, onClose, onGuardado 
     profesor_nombre: curso?.profesor_nombre || '', profesor_documento: curso?.profesor_documento || '',
     profesor_correo: curso?.profesor_correo || '', vinculacion: curso?.vinculacion || '',
   }))
-  const [horario, setHorario] = useState(() => (curso?.horario?.length ? curso.horario : [{ dia: '', hora: '', aula: '' }]))
+  const [horario, setHorario] = useState(() => (curso?.horario?.length ? curso.horario.map(conHoras) : [{ dia: '', hora: '', aula: '', ini: '', fin: '' }]))
   const [guardando, setGuardando] = useState(false)
   // Curso y código salen del catálogo de la pestaña Cursos. catId: curso elegido del catálogo;
   // 'actual' = el curso que se edita no está en el catálogo (se conserva tal cual).
@@ -471,7 +482,12 @@ function CursoModal({ curso, periodoPorDefecto, profesores, onClose, onGuardado 
     setForm(f => ({ ...f, curso: c.nombre, codigo: c.codigos.length === 1 ? c.codigos[0] : (c.codigos.includes(f.codigo) ? f.codigo : ''), programa: f.programa || c.programa }))
   }
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
-  const setH = (i, k) => (e) => setHorario(h => h.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))
+  const setH = (i, k) => (e) => setHorario(h => h.map((x, j) => {
+    if (j !== i) return x
+    const nuevo = { ...x, [k]: e.target.value }
+    if (k === 'ini' && nuevo.fin && nuevo.fin <= nuevo.ini) nuevo.fin = '' // el fin debe ser después del inicio
+    return nuevo
+  }))
   const listo = form.periodo.trim() && form.codigo.trim() && form.curso.trim()
 
   const elegirProfesor = (e) => {
@@ -484,7 +500,12 @@ function CursoModal({ curso, periodoPorDefecto, profesores, onClose, onGuardado 
     e.preventDefault()
     setGuardando(true)
     try {
-      const datos = { ...form, horario: horario.filter(h => h.dia || h.hora || h.aula) }
+      // Inicio y fin elegidos -> "HH:MM - HH:MM"; si no se tocaron, se conserva el texto original.
+      const datos = { ...form, horario: horario
+        .map(({ dia, aula, hora, ini, fin }) => ({ dia, aula, hora: ini && fin ? `${ini} - ${fin}` : (ini || fin ? '' : hora) }))
+        .filter(h => h.dia || h.hora || h.aula) }
+      const incompleta = horario.findIndex(h => (h.ini && !h.fin) || (!h.ini && h.fin))
+      if (incompleta >= 0) { alertError(`En la franja ${incompleta + 1} elige la hora de inicio y la de fin.`); setGuardando(false); return }
       // Cruce de profesor o de aula: no se guarda (el servidor también lo impide).
       // Posible cruce de grupo: se advierte y se puede guardar igual.
       if (datos.horario.length) {
@@ -509,7 +530,7 @@ function CursoModal({ curso, periodoPorDefecto, profesores, onClose, onGuardado 
         }
       }
       const r = curso ? await actualizarCurso(curso.id, datos) : await crearCurso(datos)
-      toastExito(curso ? 'Curso actualizado' : 'Curso creado')
+      toastExito(curso ? 'Programación actualizada' : 'Programación creada')
       onGuardado(r.periodo)
       onClose()
     } catch (err) { alertError(err.message) }
@@ -521,9 +542,9 @@ function CursoModal({ curso, periodoPorDefecto, profesores, onClose, onGuardado 
 
   return (
     <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && !guardando && onClose()}>
-      <form className="modal-box asignia-modal asignia-modal-post" role="dialog" aria-modal="true" aria-labelledby="asignia-curso-titulo" onSubmit={guardar}>
+      <form className="modal-box asignia-modal asignia-modal-post asignia-modal-curso" role="dialog" aria-modal="true" aria-labelledby="asignia-curso-titulo" onSubmit={guardar}>
         <div className="modal-header">
-          <h3 id="asignia-curso-titulo">{curso ? 'Editar curso' : 'Nuevo curso'}</h3>
+          <h3 id="asignia-curso-titulo">{curso ? 'Editar programación' : 'Nueva programación'}</h3>
           <button type="button" className="modal-close" onClick={onClose} disabled={guardando} aria-label="Cerrar">✕</button>
         </div>
         <div className="modal-form">
@@ -568,13 +589,21 @@ function CursoModal({ curso, periodoPorDefecto, profesores, onClose, onGuardado 
                   <option value="">Día</option>
                   {DIAS.map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
-                <input type="text" aria-label={`Hora de la franja ${i + 1}`} placeholder="08:00 - 10:00" maxLength={40} value={h.hora} onChange={setH(i, 'hora')} />
+                <select aria-label={`Hora de inicio de la franja ${i + 1}`} value={h.ini} onChange={setH(i, 'ini')}>
+                  <option value="">Inicio</option>
+                  {opcionesHora(h.ini).map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+                <select aria-label={`Hora de fin de la franja ${i + 1}`} value={h.fin} onChange={setH(i, 'fin')} disabled={!h.ini}>
+                  <option value="">{h.ini ? 'Fin' : 'Elige inicio'}</option>
+                  {opcionesHora(h.fin).filter(t => t > h.ini).map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
                 <input type="text" aria-label={`Aula de la franja ${i + 1}`} placeholder="Aula" maxLength={60} value={h.aula} onChange={setH(i, 'aula')} />
                 <button type="button" className="btn-icon asignia-accion" aria-label={`Quitar franja ${i + 1}`}
                   onClick={() => setHorario(hs => hs.filter((_, j) => j !== i))}><X size={15} /></button>
+                {h.hora && !h.ini && <span className="asignia-dato asignia-hora-original">Horario guardado: «{h.hora}». Elige inicio y fin para cambiarlo.</span>}
               </div>
             ))}
-            <button type="button" className="btn-secondary asignia-btn-fila" onClick={() => setHorario(hs => [...hs, { dia: '', hora: '', aula: '' }])}>
+            <button type="button" className="btn-secondary asignia-btn-fila" onClick={() => setHorario(hs => [...hs, { dia: '', hora: '', aula: '', ini: '', fin: '' }])}>
               <Plus size={15} /> Agregar franja
             </button>
           </div>
@@ -1056,7 +1085,7 @@ export default function AsigniaAdmin() {
               <button className="btn-secondary" onClick={() => setProfNuevo(true)}><UserPlus size={15} /> Nuevo profesor</button>
             </>
           ) : (
-            <button className="btn-secondary" onClick={() => setCursoEdit('nuevo')}><Plus size={15} /> Nuevo curso</button>
+            <button className="btn-secondary" onClick={() => setCursoEdit('nuevo')}><Plus size={15} /> Nueva programación</button>
           ))}
           {puedeCargar && !esCal && !esCursos && (
             <button className="btn-primary" onClick={() => setCargaAbierta(tab)}>
@@ -1109,7 +1138,7 @@ export default function AsigniaAdmin() {
         <div className="loading-box"><span className="loader"></span>Cargando...</div>
       ) : !data.periodo ? (
         <div className="asignia-vacio">
-          <p>Aún no hay programación cargada. Usa "Cargar programación" para subir el Excel del semestre ("Formato guía" trae un ejemplo){puedeCargar ? ' o "Nuevo curso" para crearlos uno por uno.' : '.'}</p>
+          <p>Aún no hay programación cargada. Usa "Cargar programación" para subir el Excel del semestre ("Formato guía" trae un ejemplo){puedeCargar ? ' o "Nueva programación" para crearla curso por curso.' : '.'}</p>
         </div>
       ) : (
         <>
@@ -1264,7 +1293,7 @@ export default function AsigniaAdmin() {
                         {puedeCargar && (
                           <>
                             <button className="btn-icon asignia-accion asignia-tip" onClick={() => setCursoEdit(c)}
-                              data-tip="Editar curso" aria-label={`Editar ${c.codigo} ${c.curso}`}><Pencil size={15} /></button>
+                              data-tip="Editar programación" aria-label={`Editar ${c.codigo} ${c.curso}`}><Pencil size={15} /></button>
                             <button className="btn-icon asignia-accion asignia-btn-peligro asignia-tip" onClick={() => borrar(c)}
                               data-tip="Borrar curso de la programación" aria-label={`Borrar ${c.codigo} ${c.curso}`}><Trash2 size={15} /></button>
                           </>
