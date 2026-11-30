@@ -1,0 +1,520 @@
+import { useState, useEffect, useMemo, useCallback } from 'react'
+import { Search, Pencil, Trash2, Save, Plus, X, Upload, Download, Layers, Check } from 'lucide-react'
+import Paginacion from '../../../components/Paginacion'
+import ExportMenu from '../../../components/ExportMenu'
+import { listarCatalogoCursos } from '../../../services/asignia/listarCatalogoCursos'
+import { crearCatalogoCurso } from '../../../services/asignia/crearCatalogoCurso'
+import { actualizarCatalogoCurso } from '../../../services/asignia/actualizarCatalogoCurso'
+import { borrarCatalogoCurso } from '../../../services/asignia/borrarCatalogoCurso'
+import { cargarCatalogoCursos } from '../../../services/asignia/cargarCatalogoCursos'
+import { listarProgramas } from '../../../services/asignia/listarProgramas'
+import { crearPrograma } from '../../../services/asignia/crearPrograma'
+import { actualizarPrograma } from '../../../services/asignia/actualizarPrograma'
+import { borrarPrograma } from '../../../services/asignia/borrarPrograma'
+import { listarAreas } from '../../../services/asignia/listarAreas'
+import { crearArea } from '../../../services/asignia/crearArea'
+import { actualizarArea } from '../../../services/asignia/actualizarArea'
+import { borrarArea } from '../../../services/asignia/borrarArea'
+import { listarRequerimientos } from '../../../services/asignia/listarRequerimientos'
+import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
+import '../../../styles/main/Asignia/CursosCatalogo.css'
+
+export const FORMATO_CURSOS = '/formatos/asignia/formato-cursos-asignia.xlsx'
+const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
+const HAB_VISIBLES = 3
+const MAX_SUGERENCIAS = 8
+
+const COLUMNAS_EXPORT = [
+  { label: 'Programa', get: c => c.programa },
+  { label: 'Área', get: c => c.area },
+  { label: 'Curso', get: c => c.nombre },
+  { label: 'Habilidades o aptitudes', get: c => c.habilidades.map(h => h.nombre).join(' · ') },
+  { label: 'Código de asignatura', get: c => c.codigos.join(' / ') },
+  { label: 'Años mínimos', get: c => c.req_anios },
+  { label: 'Observación', get: c => c.observacion || '' },
+]
+
+function HabilidadesCurso({ habilidades }) {
+  const [abierto, setAbierto] = useState(false)
+  const visibles = abierto ? habilidades : habilidades.slice(0, HAB_VISIBLES)
+  const resto = habilidades.length - HAB_VISIBLES
+  return (
+    <ul className="cat-habs" aria-label="Habilidades del curso">
+      {visibles.map(h => <li key={h.id} className="cat-hab">{h.nombre}</li>)}
+      {resto > 0 && (
+        <li>
+          <button type="button" className="cat-hab-mas" onClick={() => setAbierto(a => !a)} aria-expanded={abierto}>
+            {abierto ? 'Ver menos' : `+${resto} más`}
+          </button>
+        </li>
+      )}
+    </ul>
+  )
+}
+
+// Habilidades por nombre: chips + buscador sobre el catálogo; permite crear una nueva.
+function HabilidadesSelector({ catalogo, valor, onChange, id }) {
+  const [q, setQ] = useState('')
+  const [abierto, setAbierto] = useState(false)
+  const elegidas = new Set(valor.map(sinTildes))
+  const busca = sinTildes(q)
+  const opciones = catalogo.filter(r => !elegidas.has(sinTildes(r.nombre)) && (!busca || sinTildes(r.nombre).includes(busca)))
+  const exacta = busca && catalogo.some(r => sinTildes(r.nombre) === busca)
+  const agregar = (nombre) => {
+    const n = nombre.replace(/\s+/g, ' ').trim()
+    if (n && !elegidas.has(sinTildes(n))) onChange([...valor, n])
+    setQ('')
+  }
+  return (
+    <div className="asignia-reqsel">
+      {valor.length > 0 && (
+        <ul className="asignia-chips cat-chips-form" aria-label="Habilidades elegidas">
+          {valor.map(n => (
+            <li key={n} className="asignia-chip">
+              {n}
+              <button type="button" onClick={() => onChange(valor.filter(x => x !== n))} aria-label={`Quitar ${n}`}><X size={13} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="filter-input-wrapper asignia-reqsel-buscar">
+        <Search size={15} className="filter-icon" />
+        <input id={id} className="filter-input" type="search" placeholder="Buscar una habilidad o escribir una nueva y presionar Enter"
+          value={q} onChange={(e) => { setQ(e.target.value); setAbierto(true) }} onFocus={() => setAbierto(true)}
+          onBlur={() => setTimeout(() => setAbierto(false), 150)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') { e.preventDefault(); agregar(opciones.find(r => sinTildes(r.nombre) === busca)?.nombre || q) }
+            if (e.key === 'Escape') setAbierto(false)
+          }} />
+      </div>
+      {abierto && (busca || opciones.length > 0) && (
+        <ul className="asignia-reqsel-lista" role="listbox" aria-label="Habilidades para agregar">
+          {busca && !exacta && !elegidas.has(busca) && (
+            <li role="option" aria-selected="false">
+              <button type="button" className="cat-hab-nueva" onMouseDown={(e) => e.preventDefault()} onClick={() => agregar(q)}>
+                <Plus size={13} /> Agregar «{q.trim()}» como habilidad nueva
+              </button>
+            </li>
+          )}
+          {opciones.slice(0, MAX_SUGERENCIAS).map(r => (
+            <li key={r.id} role="option" aria-selected="false">
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => agregar(r.nombre)}><Plus size={13} /> {r.nombre}</button>
+            </li>
+          ))}
+          {opciones.length > MAX_SUGERENCIAS && <li className="asignia-dato">…y {opciones.length - MAX_SUGERENCIAS} más: escribe para filtrar.</li>}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+// Códigos de asignatura: uno o varios (todos conviven; la programación trae uno u otro).
+function CodigosSelector({ valor, onChange, id }) {
+  const [q, setQ] = useState('')
+  const agregar = () => {
+    const nuevos = q.split(/[/,;\s]+/).map(c => c.trim().toUpperCase()).filter(c => c && !valor.includes(c))
+    if (nuevos.length) onChange([...valor, ...nuevos])
+    setQ('')
+  }
+  return (
+    <div className="cat-codigos">
+      <div className="cat-codigos-entrada">
+        <input id={id} type="text" maxLength={40} placeholder="Ej. ET0113" value={q} onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregar() } }} />
+        <button type="button" className="btn-secondary" onClick={agregar} disabled={!q.trim()}><Plus size={15} /> Agregar</button>
+      </div>
+      {valor.length > 0 && (
+        <ul className="asignia-chips cat-chips-form" aria-label="Códigos del curso">
+          {valor.map(c => (
+            <li key={c} className="asignia-chip cat-chip-codigo">
+              {c}
+              <button type="button" onClick={() => onChange(valor.filter(x => x !== c))} aria-label={`Quitar el código ${c}`}><X size={13} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function CursoCatalogoModal({ curso, programas, areas, habilidades, onClose, onGuardado }) {
+  const [f, setF] = useState(() => ({
+    programa_id: curso?.programa_id ? String(curso.programa_id) : '',
+    area_id: curso?.area_id ? String(curso.area_id) : '',
+    nombre: curso?.nombre || '',
+    codigos: curso?.codigos || [],
+    req_anios: String(curso?.req_anios ?? 0),
+    habilidades: (curso?.habilidades || []).map(h => h.nombre),
+    observacion: curso?.observacion || '',
+  }))
+  const [guardando, setGuardando] = useState(false)
+  const set = (k) => (e) => setF(x => ({ ...x, [k]: e.target.value }))
+  const listo = f.programa_id && f.area_id && f.nombre.trim() && f.codigos.length && f.habilidades.length && f.req_anios !== ''
+
+  const guardar = async (e) => {
+    e.preventDefault()
+    if (!listo) return
+    setGuardando(true)
+    const datos = { ...f, programa_id: Number(f.programa_id), area_id: Number(f.area_id), req_anios: Number(f.req_anios) }
+    try {
+      if (curso) await actualizarCatalogoCurso(curso.id, datos)
+      else await crearCatalogoCurso(datos)
+      toastExito(curso ? 'Curso actualizado' : 'Curso creado')
+      onGuardado()
+      onClose()
+    } catch (err) {
+      alertError(err.message)
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && !guardando && onClose()}>
+      <div className="modal-box asignia-modal cat-modal" role="dialog" aria-modal="true" aria-labelledby="cat-modal-titulo">
+        <div className="modal-header">
+          <h3 id="cat-modal-titulo">{curso ? 'Editar curso' : 'Nuevo curso'}</h3>
+          <button className="modal-close" onClick={onClose} disabled={guardando} aria-label="Cerrar">✕</button>
+        </div>
+        <form className="modal-form" onSubmit={guardar}>
+          <div className="cat-form-grid">
+            <div className="modal-field">
+              <label htmlFor="cat-programa">Programa <span className="cat-req" aria-hidden="true">*</span></label>
+              <select id="cat-programa" required value={f.programa_id} onChange={set('programa_id')}>
+                <option value="">Elige un programa</option>
+                {programas.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+              </select>
+            </div>
+            <div className="modal-field">
+              <label htmlFor="cat-area">Área <span className="cat-req" aria-hidden="true">*</span></label>
+              <select id="cat-area" required value={f.area_id} onChange={set('area_id')}>
+                <option value="">Elige un área</option>
+                {areas.map(a => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+              </select>
+            </div>
+            <div className="modal-field cat-ancho">
+              <label htmlFor="cat-nombre">Curso <span className="cat-req" aria-hidden="true">*</span></label>
+              <input id="cat-nombre" type="text" required maxLength={200} placeholder="Ej. Álgebra lineal" value={f.nombre} onChange={set('nombre')} />
+            </div>
+            <div className="modal-field">
+              <label htmlFor="cat-codigo">Códigos de asignatura <span className="cat-req" aria-hidden="true">*</span></label>
+              <CodigosSelector id="cat-codigo" valor={f.codigos} onChange={(codigos) => setF(x => ({ ...x, codigos }))} />
+              <span className="asignia-ayuda">Si el curso tiene dos códigos, agrega ambos: la programación encuentra el curso por cualquiera.</span>
+            </div>
+            <div className="modal-field">
+              <label htmlFor="cat-anios">Años mínimos de experiencia <span className="cat-req" aria-hidden="true">*</span></label>
+              <input id="cat-anios" type="number" required min={0} max={80} step={1} value={f.req_anios} onChange={set('req_anios')} />
+              <span className="asignia-ayuda">Años como profesor que pide el curso para que un profesor sea elegible.</span>
+            </div>
+            <div className="modal-field cat-ancho">
+              <label htmlFor="cat-habilidad">Habilidades o aptitudes <span className="cat-req" aria-hidden="true">*</span></label>
+              <HabilidadesSelector id="cat-habilidad" catalogo={habilidades} valor={f.habilidades} onChange={(h) => setF(x => ({ ...x, habilidades: h }))} />
+            </div>
+            <div className="modal-field cat-ancho">
+              <label htmlFor="cat-obs">Observación <span className="asignia-dato">(opcional)</span></label>
+              <textarea id="cat-obs" rows={2} maxLength={500} value={f.observacion} onChange={set('observacion')} />
+            </div>
+          </div>
+          <div className="modal-actions">
+            <button type="button" className="btn-secondary" onClick={onClose} disabled={guardando}>Cancelar</button>
+            <button type="submit" className="btn-primary" disabled={!listo || guardando}><Save size={15} /> {guardando ? 'Guardando...' : 'Guardar curso'}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+// Una de las dos listas (programas o áreas): agregar, renombrar en línea y borrar.
+function ListaSimple({ titulo, singular, items, crear, renombrar, borrar, onCambio }) {
+  const [nuevo, setNuevo] = useState('')
+  const [editando, setEditando] = useState(null) // { id, nombre }
+  const [ocupado, setOcupado] = useState(false)
+  const correr = async (fn, ok) => {
+    setOcupado(true)
+    try { await fn(); toastExito(ok); onCambio() } catch (e) { alertError(e.message) }
+    setOcupado(false)
+  }
+  const agregar = (e) => { e.preventDefault(); if (nuevo.trim()) correr(() => crear(nuevo.trim()), `${singular} agregado`).then(() => setNuevo('')) }
+  const guardar = (e) => { e.preventDefault(); if (editando.nombre.trim()) correr(() => renombrar(editando.id, editando.nombre.trim()), `${singular} renombrado`).then(() => setEditando(null)) }
+  const quitar = async (it) => {
+    if (it.cursos) return alertError(`No se puede borrar: ${it.cursos} curso(s) usan "${it.nombre}". Cámbialos primero.`)
+    const ok = await confirmAccion({ title: `¿Borrar "${it.nombre}"?`, text: 'Dejará de aparecer en el desplegable.', icon: 'warning', confirmButtonText: 'Sí, borrar' })
+    if (ok) correr(() => borrar(it.id), `${singular} borrado`)
+  }
+  const idLista = `cat-lista-${titulo.toLowerCase().replace(/\W+/g, '')}`
+  return (
+    <section className="cat-lista" aria-labelledby={idLista}>
+      <h4 id={idLista} className="modal-section-title">{titulo} <span className="asignia-dato">({items.length})</span></h4>
+      <form className="cat-lista-agregar" onSubmit={agregar}>
+        <input type="text" maxLength={150} placeholder={`Nuevo ${singular.toLowerCase()}`} aria-label={`Nombre del nuevo ${singular.toLowerCase()}`}
+          value={nuevo} onChange={(e) => setNuevo(e.target.value)} disabled={ocupado} />
+        <button type="submit" className="btn-secondary" disabled={!nuevo.trim() || ocupado}><Plus size={15} /> Agregar</button>
+      </form>
+      <ul className="cat-lista-items">
+        {items.map(it => (
+          <li key={it.id}>
+            {editando?.id === it.id ? (
+              <form className="cat-lista-editar" onSubmit={guardar}>
+                <input type="text" maxLength={150} autoFocus aria-label={`Nuevo nombre de ${it.nombre}`} value={editando.nombre}
+                  onChange={(e) => setEditando({ id: it.id, nombre: e.target.value })} onKeyDown={(e) => e.key === 'Escape' && setEditando(null)} />
+                <button type="submit" className="btn-icon asignia-accion asignia-tip" data-tip="Guardar" aria-label="Guardar nombre" disabled={ocupado}><Check size={15} /></button>
+                <button type="button" className="btn-icon asignia-accion asignia-tip" data-tip="Cancelar" aria-label="Cancelar" onClick={() => setEditando(null)}><X size={15} /></button>
+              </form>
+            ) : (
+              <>
+                <span className="cat-lista-nombre">{it.nombre}</span>
+                <span className="asignia-dato cat-lista-uso">{it.cursos} curso{it.cursos === 1 ? '' : 's'}</span>
+                <span className="asignia-acciones">
+                  <button type="button" className="btn-icon asignia-accion asignia-tip" data-tip="Renombrar" aria-label={`Renombrar ${it.nombre}`}
+                    onClick={() => setEditando({ id: it.id, nombre: it.nombre })}><Pencil size={15} /></button>
+                  <button type="button" className="btn-icon asignia-accion asignia-btn-peligro asignia-tip" data-tip="Borrar" aria-label={`Borrar ${it.nombre}`}
+                    onClick={() => quitar(it)}><Trash2 size={15} /></button>
+                </span>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function ProgramasAreasModal({ programas, areas, onCambio, onClose }) {
+  return (
+    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal-box asignia-modal cat-modal" role="dialog" aria-modal="true" aria-labelledby="cat-pa-titulo">
+        <div className="modal-header">
+          <h3 id="cat-pa-titulo">Programas y áreas</h3>
+          <button className="modal-close" onClick={onClose} aria-label="Cerrar">✕</button>
+        </div>
+        <div className="modal-form">
+          <p className="asignia-ayuda">Son las opciones de los desplegables de los cursos y los nombres válidos en la carga masiva.</p>
+          <div className="cat-listas">
+            <ListaSimple titulo="Programas" singular="Programa" items={programas} onCambio={onCambio}
+              crear={crearPrograma} renombrar={actualizarPrograma} borrar={borrarPrograma} />
+            <ListaSimple titulo="Áreas" singular="Área" items={areas} onCambio={onCambio}
+              crear={crearArea} renombrar={actualizarArea} borrar={borrarArea} />
+          </div>
+        </div>
+        <div className="modal-actions">
+          <button className="btn-primary" onClick={onClose}>Cerrar</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function CargaCursosModal({ onClose, onCargado }) {
+  const [archivo, setArchivo] = useState(null)
+  const [enviando, setEnviando] = useState(false)
+  const [resumen, setResumen] = useState(null)
+  const cargar = async () => {
+    setEnviando(true)
+    try {
+      const r = await cargarCatalogoCursos(archivo)
+      setResumen(r)
+      onCargado()
+    } catch (e) { alertError(e.message) }
+    setEnviando(false)
+  }
+  return (
+    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && !enviando && onClose()}>
+      <div className="modal-box asignia-modal" role="dialog" aria-modal="true" aria-labelledby="cat-carga-titulo">
+        <div className="modal-header">
+          <h3 id="cat-carga-titulo">{resumen ? 'Cursos cargados' : 'Cargar cursos'}</h3>
+          <button className="modal-close" onClick={onClose} disabled={enviando} aria-label="Cerrar">✕</button>
+        </div>
+        {resumen ? (
+          <div className="modal-form">
+            <p className="asignia-ayuda">Hoja "{resumen.hoja}": {resumen.total} cursos con código leídos.</p>
+            <dl className="asignia-resumen-carga">
+              <div><dt>Nuevos</dt><dd>{resumen.creados}</dd></div>
+              <div><dt>Actualizados</dt><dd>{resumen.actualizados}</dd></div>
+              <div><dt>Sin código</dt><dd>{resumen.omitidas}</dd></div>
+              <div><dt>Habilidades nuevas</dt><dd>{resumen.habilidadesNuevas}</dd></div>
+            </dl>
+            {resumen.omitidas > 0 && <p className="asignia-ayuda">Las filas sin código de asignatura no se cargan.</p>}
+            {resumen.conError > 0 && (
+              <div className="asignia-aviso" role="alert">
+                <strong>{resumen.conError} fila(s) no se cargaron:</strong>
+                <ul className="asignia-cruces-carga">{resumen.errores.map((e, i) => <li key={i}>{e}</li>)}</ul>
+                {resumen.conError > resumen.errores.length && <span>… y {resumen.conError - resumen.errores.length} más.</span>}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="modal-form">
+            <p className="asignia-ayuda">
+              Sube el Excel (.xlsx) con las columnas Programa, Área, Curso, Habilidades o aptitudes (separadas por "·") y Código de
+              asignatura (si tiene dos, sepáralos con "/"). Años mínimos y Observación son opcionales. Si un curso ya existe con el
+              mismo programa y los mismos códigos, se actualiza; ningún curso se borra. Programa y Área deben existir en "Programas y áreas".
+            </p>
+            <a className="asignia-enlace-formato" href={FORMATO_CURSOS} download><Download size={15} /> Descargar formato guía</a>
+            <div className="modal-field">
+              <label htmlFor="cat-archivo">Archivo</label>
+              <input id="cat-archivo" type="file" accept=".xlsx" onChange={(e) => setArchivo(e.target.files?.[0] || null)} />
+            </div>
+          </div>
+        )}
+        <div className="modal-actions">
+          {resumen ? <button className="btn-primary" onClick={onClose}>Cerrar</button> : (
+            <>
+              <button className="btn-secondary" onClick={onClose} disabled={enviando}>Cancelar</button>
+              <button className="btn-primary" onClick={cargar} disabled={!archivo || enviando}><Upload size={15} /> {enviando ? 'Cargando...' : 'Cargar'}</button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Pestaña "Cursos": catálogo de cursos con sus códigos, habilidades y años mínimos.
+// Es la única fuente de habilidades de Mi cátedra (coincidencias con los profesores).
+// accion: 'nuevo' | 'cargar' | null (botones del encabezado de Mi cátedra).
+export default function CursosCatalogo({ puedeEditar, puedeConfig, accion, onAccionCerrada }) {
+  const [cursos, setCursos] = useState(null)
+  const [programas, setProgramas] = useState([])
+  const [areas, setAreas] = useState([])
+  const [habilidades, setHabilidades] = useState([])
+  const [busqueda, setBusqueda] = useState('')
+  const [programa, setPrograma] = useState('')
+  const [area, setArea] = useState('')
+  const [page, setPage] = useState(1)
+  const [perPage, setPerPage] = useState(10)
+  const [editando, setEditando] = useState(null)
+  const [listasAbiertas, setListasAbiertas] = useState(false)
+
+  const cargarListas = useCallback(() => Promise.all([listarProgramas(), listarAreas()])
+    .then(([p, a]) => { setProgramas(p); setAreas(a) }).catch(e => alertError(e.message)), [])
+  const cargar = useCallback(() => Promise.all([listarCatalogoCursos(), listarRequerimientos()])
+    .then(([c, h]) => { setCursos(c); setHabilidades(h) })
+    .catch(e => { setCursos([]); alertError(e.message) }), [])
+  useEffect(() => { cargar(); cargarListas() }, [cargar, cargarListas])
+  const recargar = () => { cargar(); cargarListas() }
+
+  const filtrados = useMemo(() => {
+    const q = sinTildes(busqueda)
+    return (cursos || []).filter(c => (!programa || String(c.programa_id) === programa) && (!area || String(c.area_id) === area)
+      && (!q || [c.nombre, c.programa, c.area, c.observacion, ...c.codigos, ...c.habilidades.map(h => h.nombre)].some(v => sinTildes(v).includes(q))))
+  }, [cursos, busqueda, programa, area])
+  const totalPages = Math.max(1, Math.ceil(filtrados.length / perPage))
+  const visibles = filtrados.slice((page - 1) * perPage, page * perPage)
+  const conFiltro = busqueda || programa || area
+
+  const borrar = async (c) => {
+    const ok = await confirmAccion({
+      title: '¿Borrar el curso?',
+      text: `${c.nombre} (${c.codigos.join(' / ')}) de ${c.programa} saldrá del catálogo. Los cursos de la programación con esos códigos se quedan sin habilidades para las coincidencias.`,
+      icon: 'warning',
+      confirmButtonText: 'Sí, borrar',
+    })
+    if (!ok) return
+    try {
+      await borrarCatalogoCurso(c.id)
+      toastExito('Curso borrado')
+      cargar()
+      cargarListas()
+    } catch (e) { alertError(e.message) }
+  }
+
+  const modalCurso = (editando || accion === 'nuevo') && (
+    <CursoCatalogoModal curso={editando} programas={programas} areas={areas} habilidades={habilidades}
+      onClose={() => { setEditando(null); onAccionCerrada() }} onGuardado={recargar} />
+  )
+  const modales = (
+    <>
+      {modalCurso}
+      {accion === 'cargar' && <CargaCursosModal onClose={onAccionCerrada} onCargado={recargar} />}
+      {listasAbiertas && <ProgramasAreasModal programas={programas} areas={areas} onCambio={cargarListas} onClose={() => setListasAbiertas(false)} />}
+    </>
+  )
+
+  if (cursos === null) return <div className="loading-box"><span className="loader"></span>Cargando cursos...</div>
+
+  return (
+    <div className="cat-pagina">
+      <div className="filters-bar cat-filtros">
+        <div className="filter-input-wrapper cat-buscar">
+          <Search size={15} className="filter-icon" />
+          <input className="filter-input" placeholder="Buscar curso, código, habilidad u observación..."
+            value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPage(1) }} aria-label="Buscar en el catálogo de cursos" />
+        </div>
+        <select className="filter-select" value={programa} onChange={(e) => { setPrograma(e.target.value); setPage(1) }} aria-label="Programa">
+          <option value="">Todos los programas</option>
+          {programas.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+        </select>
+        <select className="filter-select" value={area} onChange={(e) => { setArea(e.target.value); setPage(1) }} aria-label="Área">
+          <option value="">Todas las áreas</option>
+          {areas.map(a => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+        </select>
+        {conFiltro && <button className="btn-secondary" onClick={() => { setBusqueda(''); setPrograma(''); setArea(''); setPage(1) }}><X size={14} /> Limpiar</button>}
+        <div className="cat-filtros-fin">
+          {puedeConfig && <button className="btn-secondary" onClick={() => setListasAbiertas(true)}><Layers size={15} /> Programas y áreas</button>}
+          <ExportMenu title="Mi cátedra cursos" columns={COLUMNAS_EXPORT} rows={filtrados} allRows={cursos} />
+          <span className="results-count">{filtrados.length} curso{filtrados.length !== 1 ? 's' : ''}</span>
+        </div>
+      </div>
+
+      {!cursos.length ? (
+        <div className="asignia-vacio">
+          <p>Aún no hay cursos en el catálogo. Usa "Cargar cursos" para subir el Excel ("Formato guía" trae un ejemplo){puedeEditar ? ' o "Nuevo curso" para crearlos uno por uno.' : '.'} Las habilidades de los cursos son las que se comparan con las de los profesores.</p>
+        </div>
+      ) : (
+        <>
+          <div className="table-wrapper">
+            <table className="data-table asignia-tabla cat-tabla">
+              <thead>
+                <tr>
+                  <th>Curso</th>
+                  <th>Códigos</th>
+                  <th>Programa y área</th>
+                  <th>Habilidades</th>
+                  <th className="cat-col-num">Años mín.</th>
+                  {puedeEditar && <th className="asignia-col-acciones">Acciones</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {visibles.length === 0 ? (
+                  <tr><td colSpan={puedeEditar ? 6 : 5} className="asignia-sin-filas">No hay cursos con estos filtros.</td></tr>
+                ) : visibles.map(c => (
+                  <tr key={c.id}>
+                    <td data-label="Curso">
+                      <div className="asignia-celda">
+                        <strong>{c.nombre}</strong>
+                        {c.observacion && <span className="asignia-dato cat-obs" title={c.observacion}>{c.observacion}</span>}
+                      </div>
+                    </td>
+                    <td data-label="Códigos">
+                      <ul className="cat-codigos-lista">{c.codigos.map(cod => <li key={cod} className="cat-codigo">{cod}</li>)}</ul>
+                    </td>
+                    <td data-label="Programa y área">
+                      <div className="asignia-celda">
+                        <span>{c.programa}</span>
+                        <span className="asignia-dato">{c.area}</span>
+                      </div>
+                    </td>
+                    <td data-label="Habilidades"><HabilidadesCurso habilidades={c.habilidades} /></td>
+                    <td data-label="Años mín." className="cat-col-num">{c.req_anios}</td>
+                    {puedeEditar && (
+                      <td data-label="Acciones" className="asignia-col-acciones">
+                        <div className="asignia-acciones">
+                          <button className="btn-icon asignia-accion asignia-tip" onClick={() => setEditando(c)}
+                            data-tip="Editar curso" aria-label={`Editar ${c.nombre}`}><Pencil size={15} /></button>
+                          <button className="btn-icon asignia-accion asignia-btn-peligro asignia-tip" onClick={() => borrar(c)}
+                            data-tip="Borrar del catálogo" aria-label={`Borrar ${c.nombre}`}><Trash2 size={15} /></button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Paginacion page={page} totalPages={totalPages} total={filtrados.length} perPage={perPage} onPage={setPage} onPerPage={n => { setPerPage(n); setPage(1) }} />
+        </>
+      )}
+      {modales}
+    </div>
+  )
+}

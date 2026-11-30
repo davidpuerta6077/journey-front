@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Upload, Link2, Search, Users, Lock, LockOpen, UserMinus, CheckCircle2, XCircle, Download, CalendarDays, GraduationCap, UserPlus, Pencil, Trash2, Save, Plus, X, Table2, Settings, Inbox, RefreshCw } from 'lucide-react'
+import { Upload, Link2, Search, Users, Lock, LockOpen, UserMinus, CheckCircle2, XCircle, Download, CalendarDays, GraduationCap, UserPlus, Pencil, Trash2, Save, Plus, X, Table2, Settings, Inbox, RefreshCw, BookOpen } from 'lucide-react'
 import AsigniaCalendario from './AsigniaCalendario'
 import AsigniaConfiguracion from './AsigniaConfiguracion'
+import CursosCatalogo, { FORMATO_CURSOS } from './CursosCatalogo'
 import { simularCruces } from '../../../services/asignia/simularCruces'
 import { TIPO_CRUCE } from './calendario/calendarioUtil'
 import Paginacion from '../../../components/Paginacion'
@@ -35,8 +36,6 @@ import { listarSolicitudesHoras } from '../../../services/asignia/listarSolicitu
 import SolicitudesTutor from './SolicitudesTutor'
 import { listarRequerimientos } from '../../../services/asignia/listarRequerimientos'
 import { listarNiveles } from '../../../services/asignia/listarNiveles'
-import { listarPerfilesCurso } from '../../../services/asignia/listarPerfilesCurso'
-import { guardarPerfilCurso } from '../../../services/asignia/guardarPerfilCurso'
 import '../../../styles/main/Sync/SyncMatriculas.css'
 import '../../../styles/main/Sync/SyncUsuariosP.css'
 import '../../../styles/main/Asignia/Asignia.css'
@@ -433,11 +432,8 @@ const CAMPOS_CURSO = [
 
 // Crear (curso = null) o editar un curso de la programación. El profesor se
 // puede escribir o elegir de la base de profesores.
-function CursoModal({ curso, periodoPorDefecto, profesores, catalogos, onClose, onGuardado }) {
+function CursoModal({ curso, periodoPorDefecto, profesores, onClose, onGuardado }) {
   const sugeridos = usePeriodosSugeridos()
-  // Perfil del curso (requerimientos y años mínimos): va por código, aplica a todos sus grupos y periodos.
-  // Sin tocarlo se muestra el guardado del código escrito; solo se guarda si se cambió.
-  const [perfilEdit, setPerfilEdit] = useState(null)
   const [form, setForm] = useState(() => ({
     periodo: curso?.periodo || periodoPorDefecto || '',
     ...Object.fromEntries(CAMPOS_CURSO.map(([k]) => [k, curso?.[k] || ''])),
@@ -449,9 +445,6 @@ function CursoModal({ curso, periodoPorDefecto, profesores, catalogos, onClose, 
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
   const setH = (i, k) => (e) => setHorario(h => h.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))
   const listo = form.periodo.trim() && form.codigo.trim() && form.curso.trim()
-  const codigoPerfil = form.codigo.trim().toUpperCase()
-  const perfil = perfilEdit || catalogos.perfiles.find(p => p.codigo === codigoPerfil) || { req_anios: 0, requerimientos: [] }
-  const setPerfil = (cambio) => setPerfilEdit({ req_anios: perfil.req_anios, requerimientos: perfil.requerimientos, ...cambio })
 
   const elegirProfesor = (e) => {
     const p = profesores.find(x => String(x.id) === e.target.value)
@@ -488,7 +481,6 @@ function CursoModal({ curso, periodoPorDefecto, profesores, catalogos, onClose, 
         }
       }
       const r = curso ? await actualizarCurso(curso.id, datos) : await crearCurso(datos)
-      if (perfilEdit) await guardarPerfilCurso(codigoPerfil, perfilEdit)
       toastExito(curso ? 'Curso actualizado' : 'Curso creado')
       onGuardado(r.periodo)
       onClose()
@@ -541,14 +533,7 @@ function CursoModal({ curso, periodoPorDefecto, profesores, catalogos, onClose, 
             </button>
           </div>
 
-          <h4 className="modal-section-title" id="cur-reqs-titulo">Perfil del curso{codigoPerfil ? ` ${codigoPerfil}` : ''}</h4>
-          <p className="asignia-ayuda">Requerimientos y años de experiencia que pide el curso. Aplica a todos los grupos y periodos con este código. Un profesor es elegible si tiene al menos un requerimiento en común y los años mínimos.</p>
-          <RequerimientosChecks id="cur-reqs-titulo" catalogo={catalogos.requerimientos} valor={perfil.requerimientos} onChange={(requerimientos) => setPerfil({ requerimientos })} />
-          <div className="modal-field">
-            <label htmlFor="cur-anios">Años mínimos de experiencia</label>
-            <input id="cur-anios" type="number" min={0} max={80} step={1} value={perfil.req_anios}
-              onChange={(e) => setPerfil({ req_anios: e.target.value === '' ? 0 : Number(e.target.value) })} />
-          </div>
+          <p className="asignia-ayuda">Las habilidades y los años mínimos de experiencia del curso se toman de la pestaña Cursos, por el código de asignatura.</p>
 
           <h4 className="modal-section-title">Profesor</h4>
           {profesores.length > 0 && (
@@ -890,6 +875,7 @@ export default function AsigniaAdmin() {
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(10)
   const [cargaAbierta, setCargaAbierta] = useState(null) // 'programacion' | 'profesores'
+  const [accionCursos, setAccionCursos] = useState(null) // 'nuevo' | 'cargar' (pestaña Cursos)
   const [postCurso, setPostCurso] = useState(null)
   const [cursoEdit, setCursoEdit] = useState(null) // null | 'nuevo' | curso
   const [profNuevo, setProfNuevo] = useState(false)
@@ -903,10 +889,10 @@ export default function AsigniaAdmin() {
     .then(setProfesores)
     .catch((e) => alertError(e.message)), [])
 
-  // Catálogos de Mi cátedra: requerimientos, niveles académicos y perfiles de curso (por código).
-  const [catalogos, setCatalogos] = useState({ requerimientos: [], niveles: [], perfiles: [] })
-  const cargarCatalogos = useCallback(() => Promise.all([listarRequerimientos(), listarNiveles(), listarPerfilesCurso()])
-    .then(([requerimientos, niveles, perfiles]) => setCatalogos({ requerimientos, niveles, perfiles }))
+  // Catálogos de Mi cátedra: habilidades (las de la pestaña Cursos) y niveles académicos.
+  const [catalogos, setCatalogos] = useState({ requerimientos: [], niveles: [] })
+  const cargarCatalogos = useCallback(() => Promise.all([listarRequerimientos(), listarNiveles()])
+    .then(([requerimientos, niveles]) => setCatalogos({ requerimientos, niveles }))
     .catch((e) => alertError(e.message)), [])
 
   useEffect(() => { cargar(); cargarProfes(); cargarCatalogos() }, [cargar, cargarProfes, cargarCatalogos])
@@ -1005,6 +991,7 @@ export default function AsigniaAdmin() {
   }
 
   const esProf = tab === 'profesores'
+  const esCursos = tab === 'cursos'
   // Pestañas sin botones de carga en el encabezado.
   const esCal = ['calendario', 'postulaciones', 'configuracion', 'tutor'].includes(tab)
 
@@ -1017,8 +1004,14 @@ export default function AsigniaAdmin() {
         </div>
         <div className="asignia-header-acciones">
           <button className="btn-secondary" onClick={copiarEnlace} title={ENLACE_PROFESORES}><Link2 size={15} /> Copiar enlace para profesores</button>
-          {!esCal && <a className="btn-secondary" href={esProf ? FORMATO_PROFESORES : FORMATO_PROGRAMACION} download><Download size={15} /> Formato guía</a>}
-          {puedeCargar && !esCal && (esProf ? (
+          {!esCal && <a className="btn-secondary" href={esCursos ? FORMATO_CURSOS : esProf ? FORMATO_PROFESORES : FORMATO_PROGRAMACION} download><Download size={15} /> Formato guía</a>}
+          {puedeCargar && esCursos && (
+            <>
+              <button className="btn-secondary" onClick={() => setAccionCursos('nuevo')}><Plus size={15} /> Nuevo curso</button>
+              <button className="btn-primary" onClick={() => setAccionCursos('cargar')}><Upload size={15} /> Cargar cursos</button>
+            </>
+          )}
+          {puedeCargar && !esCal && !esCursos && (esProf ? (
             <>
               {data?.periodo && <button className="btn-secondary" onClick={traerProfesores}><RefreshCw size={15} /> Traer de la programación</button>}
               <button className="btn-secondary" onClick={() => setProfNuevo(true)}><UserPlus size={15} /> Nuevo profesor</button>
@@ -1026,7 +1019,7 @@ export default function AsigniaAdmin() {
           ) : (
             <button className="btn-secondary" onClick={() => setCursoEdit('nuevo')}><Plus size={15} /> Nuevo curso</button>
           ))}
-          {puedeCargar && !esCal && (
+          {puedeCargar && !esCal && !esCursos && (
             <button className="btn-primary" onClick={() => setCargaAbierta(tab)}>
               <Upload size={15} /> {esProf ? 'Cargar profesores' : 'Cargar programación'}
             </button>
@@ -1037,6 +1030,9 @@ export default function AsigniaAdmin() {
       <nav className="section-nav" aria-label="Secciones de Mi cátedra">
         <button type="button" className={`section-nav-tab${tab === 'programacion' ? ' active' : ''}`} aria-current={tab === 'programacion' ? 'page' : undefined} onClick={() => setTab('programacion')}>
           <Table2 size={16} /> Programación
+        </button>
+        <button type="button" className={`section-nav-tab${esCursos ? ' active' : ''}`} aria-current={esCursos ? 'page' : undefined} onClick={() => setTab('cursos')}>
+          <BookOpen size={16} /> Cursos
         </button>
         <button type="button" className={`section-nav-tab${tab === 'calendario' ? ' active' : ''}`} aria-current={tab === 'calendario' ? 'page' : undefined} onClick={() => setTab('calendario')}>
           <CalendarDays size={16} /> Calendario
@@ -1057,7 +1053,10 @@ export default function AsigniaAdmin() {
         )}
       </nav>
 
-      {tab === 'tutor' ? (
+      {esCursos ? (
+        <CursosCatalogo puedeEditar={puedeCargar} puedeConfig={puedeConfig} accion={accionCursos}
+          onAccionCerrada={() => { setAccionCursos(null); cargarCatalogos() }} />
+      ) : tab === 'tutor' ? (
         <SolicitudesTutor puedeDecidir={puedeDecidir} />
       ) : tab === 'configuracion' ? (
         puedeConfig ? <AsigniaConfiguracion periodo={data?.periodo} puedeEditar={puedeConfig} onCatalogos={() => { cargarCatalogos(); cargarProfes(); cargar(periodo) }} /> : null
@@ -1260,7 +1259,7 @@ export default function AsigniaAdmin() {
         </div>
       )}
       {cursoEdit && (
-        <CursoModal curso={cursoEdit === 'nuevo' ? null : cursoEdit} periodoPorDefecto={periodo} profesores={profesores} catalogos={catalogos}
+        <CursoModal curso={cursoEdit === 'nuevo' ? null : cursoEdit} periodoPorDefecto={periodo} profesores={profesores}
           onClose={() => setCursoEdit(null)} onGuardado={(p) => { cargar(p || periodo); cargarCatalogos() }} />
       )}
       {postCurso && (
