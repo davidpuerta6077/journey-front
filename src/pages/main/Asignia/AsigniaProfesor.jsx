@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Search, CheckCircle2, XCircle, Send, LogOut, ClipboardList, X, CalendarDays, Home, ClipboardCheck, ListChecks, Award, Clock } from 'lucide-react'
+import { Search, CheckCircle2, XCircle, Send, LogOut, ClipboardList, X, CalendarDays, Home, ClipboardCheck, ListChecks, Award, Clock, Pencil, Check } from 'lucide-react'
 import { AvatarProfesor, PerfilAplica, MisHabilidades, Ayuda, BarraCarga } from './PerfilProfesor'
 import { tutorVirtualProfesor } from '../../../services/asignia/tutorVirtualProfesor'
+import { guardarExperiencia } from '../../../services/asignia/guardarExperiencia'
 import { solicitarTutor } from '../../../services/asignia/solicitarTutor'
 import MiHorario from './calendario/MiHorario'
 import { TONOS, ESTADO_POST, DIAS_SEMANA as DIAS, FRANJAS, cumpleHorario } from './asigniaUtil'
@@ -72,6 +73,51 @@ function TutorVirtual({ ident }) {
         <button className="btn-secondary mc-tarjeta-accion" onClick={solicitar} disabled={enviando}><Send size={15} /> {enviando ? 'Enviando...' : 'Solicitar matrícula'}</button>
       )}
     </>
+  )
+}
+
+// Años de experiencia: el profesor los edita en línea. Solo números enteros de 0 a 80.
+function ExperienciaEditable({ ident, anios, onGuardado }) {
+  const [editando, setEditando] = useState(false)
+  const [valor, setValor] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState('')
+  const abrir = () => { setValor(anios != null ? String(anios) : ''); setError(''); setEditando(true) }
+  const valido = valor !== '' && Number(valor) <= 80
+  const guardar = async (e) => {
+    e.preventDefault()
+    if (!valido) return
+    setGuardando(true)
+    setError('')
+    try {
+      await guardarExperiencia(ident, Number(valor))
+      setEditando(false)
+      onGuardado()
+    } catch (err) { setError(err.message) }
+    setGuardando(false)
+  }
+  if (!editando) {
+    return (
+      <li className="mc-exp">
+        {anios != null ? `${anios} año${anios === 1 ? '' : 's'} de experiencia` : 'Experiencia sin registrar'}
+        <button type="button" className="mc-exp-editar" onClick={abrir} aria-label="Editar años de experiencia" title="Editar años de experiencia"><Pencil size={13} /></button>
+      </li>
+    )
+  }
+  return (
+    <li className="mc-exp mc-exp-form">
+      <form onSubmit={guardar}>
+        <label htmlFor="mc-exp-input">Años de experiencia</label>
+        <input id="mc-exp-input" type="text" inputMode="numeric" pattern="[0-9]*" maxLength={2} autoFocus value={valor}
+          onChange={(e) => setValor(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => e.key === 'Escape' && setEditando(false)}
+          aria-describedby="mc-exp-ayuda" />
+        <button type="submit" className="mc-exp-editar" disabled={!valido || guardando} aria-label="Guardar años de experiencia" title="Guardar"><Check size={14} /></button>
+        <button type="button" className="mc-exp-editar" onClick={() => setEditando(false)} aria-label="Cancelar" title="Cancelar"><X size={14} /></button>
+      </form>
+      <span id="mc-exp-ayuda" className={error || (valor !== '' && !valido) ? 'public-form-error' : 'asignia-dato'} role={error ? 'alert' : undefined}>
+        {error || (valor !== '' && !valido ? 'Máximo 80 años.' : 'Solo números, años como profesor.')}
+      </span>
+    </li>
   )
 }
 
@@ -600,7 +646,9 @@ export default function AsigniaProfesor() {
                 <span className="asignia-dato">{ident.correo.toLowerCase()}{datos.perfil?.celular ? ` · ${datos.perfil.celular}` : ''}</span>
                 <ul className="mc-perfil-chips" aria-label="Datos del perfil">
                   <li>{datos.perfil?.nivel ? `${datos.perfil.nivel.nombre} · ${datos.perfil.nivel.min_horas}–${datos.perfil.nivel.max_horas} h` : 'Sin nivel académico'}</li>
-                  <li>{datos.perfil?.anios_experiencia != null ? `${datos.perfil.anios_experiencia} año${datos.perfil.anios_experiencia === 1 ? '' : 's'} de experiencia` : 'Experiencia sin registrar'}</li>
+                  {datos.perfil?.en_base
+                    ? <ExperienciaEditable ident={ident} anios={datos.perfil?.anios_experiencia} onGuardado={recargar} />
+                    : <li>{datos.perfil?.anios_experiencia != null ? `${datos.perfil.anios_experiencia} año${datos.perfil.anios_experiencia === 1 ? '' : 's'} de experiencia` : 'Experiencia sin registrar'}</li>}
                 </ul>
               </div>
             </div>
