@@ -3,6 +3,7 @@ import { Upload, Link2, Search, Users, Lock, LockOpen, UserMinus, CheckCircle2, 
 import AsigniaCalendario from './AsigniaCalendario'
 import AsigniaConfiguracion from './AsigniaConfiguracion'
 import CursosCatalogo from './CursosCatalogo'
+import { listarCatalogoCursos } from '../../../services/asignia/listarCatalogoCursos'
 import { simularCruces } from '../../../services/asignia/simularCruces'
 import { TIPO_CRUCE } from './calendario/calendarioUtil'
 import Paginacion from '../../../components/Paginacion'
@@ -442,6 +443,33 @@ function CursoModal({ curso, periodoPorDefecto, profesores, onClose, onGuardado 
   }))
   const [horario, setHorario] = useState(() => (curso?.horario?.length ? curso.horario : [{ dia: '', hora: '', aula: '' }]))
   const [guardando, setGuardando] = useState(false)
+  // Curso y código salen del catálogo de la pestaña Cursos. catId: curso elegido del catálogo;
+  // 'actual' = el curso que se edita no está en el catálogo (se conserva tal cual).
+  const [catalogo, setCatalogo] = useState(null)
+  const [catId, setCatId] = useState('')
+  useEffect(() => {
+    listarCatalogoCursos().then((lista) => {
+      setCatalogo(lista)
+      if (!curso?.codigo) return
+      const conCodigo = lista.filter(c => c.codigos.includes(curso.codigo.toUpperCase()))
+      const prog = (t) => String(t || '').replace(/^\s*\d+\s*-?\s*/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      const elegido = conCodigo.find(c => prog(c.programa) && prog(curso.programa).startsWith(prog(c.programa))) || conCodigo[0]
+      setCatId(elegido ? String(elegido.id) : 'actual')
+    }).catch((e) => { setCatalogo([]); alertError(e.message) })
+  }, [curso])
+  const porPrograma = useMemo(() => {
+    const m = new Map()
+    for (const c of catalogo || []) m.set(c.programa, [...(m.get(c.programa) || []), c])
+    return [...m]
+  }, [catalogo])
+  const elegidoCat = (catalogo || []).find(c => String(c.id) === catId)
+  const elegirCurso = (e) => {
+    const id = e.target.value
+    setCatId(id)
+    const c = (catalogo || []).find(x => String(x.id) === id)
+    if (!c) return
+    setForm(f => ({ ...f, curso: c.nombre, codigo: c.codigos.length === 1 ? c.codigos[0] : (c.codigos.includes(f.codigo) ? f.codigo : ''), programa: f.programa || c.programa }))
+  }
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
   const setH = (i, k) => (e) => setHorario(h => h.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))
   const listo = form.periodo.trim() && form.codigo.trim() && form.curso.trim()
@@ -509,7 +537,25 @@ function CursoModal({ curso, periodoPorDefecto, profesores, onClose, onGuardado 
             {CAMPOS_CURSO.map(([k, label]) => (
               <div key={k} className={`modal-field${['curso', 'programa', 'espacio'].includes(k) ? ' asignia-form-ancho' : ''}`}>
                 <label htmlFor={`cur-${k}`}>{label}</label>
-                <input id={`cur-${k}`} type="text" maxLength={200} required={k === 'codigo' || k === 'curso'} value={form[k]} onChange={set(k)} />
+                {k === 'curso' ? (
+                  <select id="cur-curso" required value={catId} onChange={elegirCurso} disabled={catalogo === null}>
+                    <option value="">{catalogo === null ? 'Cargando cursos...' : catalogo.length ? 'Elige un curso del catálogo' : 'No hay cursos: créalos en la pestaña Cursos'}</option>
+                    {catId === 'actual' && <option value="actual">{form.curso} (no está en el catálogo)</option>}
+                    {porPrograma.map(([programa, lista]) => (
+                      <optgroup key={programa} label={programa}>
+                        {lista.map(c => <option key={c.id} value={c.id}>{c.nombre} · {c.codigos.join(' / ')}</option>)}
+                      </optgroup>
+                    ))}
+                  </select>
+                ) : k === 'codigo' ? (
+                  <select id="cur-codigo" required value={form.codigo} onChange={set('codigo')} disabled={!catId}>
+                    <option value="">{catId ? 'Elige el código' : 'Primero elige el curso'}</option>
+                    {catId === 'actual' && <option value={form.codigo}>{form.codigo}</option>}
+                    {(elegidoCat?.codigos || []).map(cod => <option key={cod} value={cod}>{cod}</option>)}
+                  </select>
+                ) : (
+                  <input id={`cur-${k}`} type="text" maxLength={200} value={form[k]} onChange={set(k)} />
+                )}
               </div>
             ))}
           </div>
