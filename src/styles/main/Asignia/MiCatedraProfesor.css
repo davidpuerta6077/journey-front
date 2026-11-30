@@ -54,6 +54,11 @@
 .mc-tarjeta-destacada .mc-tarjeta-accion { align-self: stretch; min-height: 48px; font-size: 0.98rem; font-weight: 600; }
 .mc-tarjeta-destacada .mc-tarjeta-accion:hover { box-shadow: 0 8px 20px rgba(45, 67, 117, 0.28); }
 .mc-tarjeta-destacada .mc-tarjeta-accion:focus-visible { outline: 3px solid #9b6cff; outline-offset: 2px; }
+/* Panel abierto (activo): degradado de marca violeta; cerrado: el azul oscuro del botón principal. */
+button.btn-primary.mc-accion-activa { background: linear-gradient(to right top, #5b7cfa, #9b6cff); }
+button.btn-primary.mc-accion-activa > svg:first-child { background: rgba(255, 255, 255, 0.18); }
+button.btn-primary.mc-accion-activa:hover:not(:disabled) { background: linear-gradient(to right top, #4c6cf0, #8a5cf0); }
+.mc-tarjeta:has(.mc-accion-activa) { box-shadow: 0 6px 18px rgba(91, 124, 250, 0.18); }
 
 .mc-tarjeta-estado { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.95rem; font-weight: 600; }
 .mc-estado-ok { color: #15803d; }

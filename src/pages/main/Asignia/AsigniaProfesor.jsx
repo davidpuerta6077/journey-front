@@ -628,8 +628,8 @@ export default function AsigniaProfesor() {
                   </ul>
                 ) : <p className="mc-tarjeta-texto">Aún no marcas habilidades. Con ellas se calculan los cursos que aplican a tu perfil.</p>}
               </div>
-              <button className="btn-primary mc-tarjeta-accion" onClick={() => abrirPerfil('habilidades')} aria-expanded={vistaPerfil === 'habilidades'}>
-                <ListChecks size={17} /> {vistaPerfil === 'habilidades' ? 'Cerrar mis habilidades' : 'Editar mis habilidades'}
+              <button className={`btn-primary mc-tarjeta-accion${vistaPerfil === 'habilidades' ? ' mc-accion-activa' : ''}`} onClick={() => abrirPerfil('habilidades')} aria-expanded={vistaPerfil === 'habilidades'}>
+                {vistaPerfil === 'habilidades' ? <X size={17} /> : <ListChecks size={17} />} {vistaPerfil === 'habilidades' ? 'Cerrar mis habilidades' : 'Editar mis habilidades'}
               </button>
             </article>
 
@@ -649,8 +649,8 @@ export default function AsigniaProfesor() {
               <div className="mc-tarjeta-cuerpo">
                 <p className="mc-tarjeta-texto">Seguimiento VISOR de tus cursos por periodo, de 0 a 100.</p>
               </div>
-              <button className="btn-secondary mc-tarjeta-accion" onClick={() => abrirPerfil('calificacion')} aria-expanded={vistaPerfil === 'calificacion'}>
-                <ClipboardCheck size={15} /> {vistaPerfil === 'calificacion' ? 'Cerrar seguimiento' : 'Ver mi seguimiento'}
+              <button className={`${vistaPerfil === 'calificacion' ? 'btn-primary mc-accion-activa' : 'btn-secondary'} mc-tarjeta-accion`} onClick={() => abrirPerfil('calificacion')} aria-expanded={vistaPerfil === 'calificacion'}>
+                {vistaPerfil === 'calificacion' ? <X size={15} /> : <ClipboardCheck size={15} />} {vistaPerfil === 'calificacion' ? 'Cerrar seguimiento' : 'Ver mi seguimiento'}
               </button>
             </article>
           </div>
