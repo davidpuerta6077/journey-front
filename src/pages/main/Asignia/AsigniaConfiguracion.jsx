@@ -303,8 +303,11 @@ export default function AsigniaConfiguracion({ periodo: periodoInicial, puedeEdi
   const info = useConsulta(`periodos#${ver}`, () => obtenerPeriodos())
   // Periodo cuyas fechas se configuran: el elegido aquí o, por defecto, el periodo activo.
   const [elegido, setElegido] = useState('')
-  const periodo = elegido || info?.activo || periodoInicial
-  const data = useConsulta(`${periodo}#${ver}`, () => obtenerSemestre(periodo))
+  // Sin programación cargada no hay periodo activo: se usa el semestre actual (AAAA-1 ene–jun, AAAA-2 jul–dic).
+  const hoy = hoyBogota()
+  const periodoHoy = `${hoy.slice(0, 4)}-${Number(hoy.slice(5, 7)) <= 6 ? 1 : 2}`
+  const periodo = elegido || info?.activo || periodoInicial || periodoHoy
+  const data = useConsulta(info ? `${periodo}#${ver}` : null, () => obtenerSemestre(periodo))
   const recargar = () => setVer(v => v + 1)
 
   if (data === null || info === null) return <div className="loading-box"><span className="loader"></span>Cargando configuración...</div>

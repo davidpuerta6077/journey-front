@@ -1059,11 +1059,12 @@ export default function AsigniaAdmin() {
 
       {tab === 'tutor' ? (
         <SolicitudesTutor puedeDecidir={puedeDecidir} />
+      ) : tab === 'configuracion' ? (
+        puedeConfig ? <AsigniaConfiguracion periodo={data?.periodo} puedeEditar={puedeConfig} onCatalogos={() => { cargarCatalogos(); cargarProfes(); cargar(periodo) }} /> : null
       ) : esCal ? (
         !data?.periodo ? <div className="asignia-vacio"><p>Aún no hay programación cargada.</p></div>
           : tab === 'calendario' ? <AsigniaCalendario periodo={data.periodo} />
-            : tab === 'postulaciones' ? <AsigniaPostulaciones periodo={data.periodo} puedeDecidir={puedeDecidir} onCambio={() => cargar(periodo)} />
-              : puedeConfig ? <AsigniaConfiguracion periodo={data.periodo} puedeEditar={puedeConfig} onCatalogos={() => { cargarCatalogos(); cargarProfes(); cargar(periodo) }} /> : null
+            : <AsigniaPostulaciones periodo={data.periodo} puedeDecidir={puedeDecidir} onCambio={() => cargar(periodo)} />
       ) : esProf ? (
         <ProfesoresTab profesores={profesores} carga={carga} periodo={data?.periodo} puedeEditar={puedeCargar} onCambio={() => { cargarProfes(); cargar(periodo) }}
           nuevo={profNuevo} onNuevoCerrado={() => setProfNuevo(false)} catalogos={catalogos} redacto={profile?.username || ''} />
