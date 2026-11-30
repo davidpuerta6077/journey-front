@@ -50,6 +50,10 @@
 .mc-tarjeta-cuerpo { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
 .mc-tarjeta-texto { margin: 0; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.45; }
 .mc-tarjeta-accion { align-self: flex-start; margin-top: auto; }
+/* Botón de habilidades: el más visible de la vista (ancho completo, más alto y con texto mayor). */
+.mc-tarjeta-destacada .mc-tarjeta-accion { align-self: stretch; min-height: 48px; font-size: 0.98rem; font-weight: 600; }
+.mc-tarjeta-destacada .mc-tarjeta-accion:hover { box-shadow: 0 8px 20px rgba(45, 67, 117, 0.28); }
+.mc-tarjeta-destacada .mc-tarjeta-accion:focus-visible { outline: 3px solid #9b6cff; outline-offset: 2px; }
 
 .mc-tarjeta-estado { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.95rem; font-weight: 600; }
 .mc-estado-ok { color: #15803d; }

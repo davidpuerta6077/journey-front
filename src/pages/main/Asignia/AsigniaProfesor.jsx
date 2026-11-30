@@ -629,7 +629,7 @@ export default function AsigniaProfesor() {
                 ) : <p className="mc-tarjeta-texto">Aún no marcas habilidades. Con ellas se calculan los cursos que aplican a tu perfil.</p>}
               </div>
               <button className="btn-primary mc-tarjeta-accion" onClick={() => abrirPerfil('habilidades')} aria-expanded={vistaPerfil === 'habilidades'}>
-                <ListChecks size={15} /> {vistaPerfil === 'habilidades' ? 'Cerrar habilidades' : 'Gestionar habilidades'}
+                <ListChecks size={17} /> {vistaPerfil === 'habilidades' ? 'Cerrar mis habilidades' : 'Editar mis habilidades'}
               </button>
             </article>
 
