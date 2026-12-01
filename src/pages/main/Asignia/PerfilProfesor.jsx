@@ -98,7 +98,8 @@ export function MisHabilidades({ ident, perfil, onGuardado }) {
   const totalPages = Math.max(1, Math.ceil(opciones.length / perPage))
   const paginaActual = Math.min(page, totalPages)
   const visibles = opciones.slice((paginaActual - 1) * perPage, paginaActual * perPage)
-  const agregar = (r) => { setLista(l => [...l, { id: r.id, nombre: r.nombre, nivel: '' }]); setQ(''); setPage(1) }
+  // Se queda en la página actual; solo vuelve a la 1 si había búsqueda (al limpiarla cambia la lista).
+  const agregar = (r) => { setLista(l => [...l, { id: r.id, nombre: r.nombre, nivel: '' }]); if (q) { setQ(''); setPage(1) } }
   const faltaNivel = lista.some(h => !h.nivel)
 
   const guardar = async () => {
