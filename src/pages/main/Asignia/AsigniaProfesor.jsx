@@ -531,6 +531,16 @@ export default function AsigniaProfesor() {
   const [disponibles, setDisponibles] = useState(null)
   const [vista, setVista] = useState(null)
   const [vistaPerfil, setVistaPerfil] = useState(null) // null | 'habilidades' | 'calificacion'
+  // Mismo punto de corte que .mc-tarjetas en MiCatedraProfesor.css: en mobile (1 columna)
+  // el panel va justo debajo de la tarjeta que lo abrió; en escritorio (3 columnas),
+  // debajo de las 3 tarjetas, como antes.
+  const [perfilMobile, setPerfilMobile] = useState(() => window.matchMedia('(max-width: 900px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 900px)')
+    const onChange = (e) => setPerfilMobile(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
   const [f, setF] = useState(SIN_FILTROS)
   const [error, setError] = useState('')
   const [ok, setOk] = useState('')
@@ -610,6 +620,8 @@ export default function AsigniaProfesor() {
     rechazados: [...listas.rechazadosAsig, ...listas.rechazadosPost],
   }
   const totalPosible = horasDe(listas.aceptados) + horasDe(listas.responder) + horasDe(listas.revision)
+  // Solo cátedra acepta/rechaza/se postula; ocasional (u otra vinculación) no ve la Programación.
+  const esCatedra = datos.perfil?.es_catedra !== false
 
   // Filas de la vista actual (ya filtradas) para el contador de la barra de filtros.
   const filasVista = {
@@ -681,6 +693,12 @@ export default function AsigniaProfesor() {
               </button>
             </article>
 
+            {perfilMobile && vistaPerfil === 'habilidades' && (
+              <div className="mc-perfil-panel mc-perfil-panel-full">
+                <MisHabilidades ident={ident} perfil={datos.perfil} onGuardado={recargar} />
+              </div>
+            )}
+
             <article className="mc-tarjeta" aria-labelledby="mc-t-tutor">
               <header className="mc-tarjeta-cab">
                 <span className="mc-tarjeta-icono" aria-hidden="true"><Award size={20} /></span>
@@ -701,9 +719,15 @@ export default function AsigniaProfesor() {
                 {vistaPerfil === 'calificacion' ? <X size={15} /> : <ClipboardCheck size={15} />} {vistaPerfil === 'calificacion' ? 'Cerrar seguimiento' : 'Ver mi seguimiento'}
               </button>
             </article>
+
+            {perfilMobile && vistaPerfil === 'calificacion' && (
+              <div className="mc-perfil-panel mc-perfil-panel-full">
+                <MiCalificacion ident={ident} />
+              </div>
+            )}
           </div>
 
-          {vistaPerfil && (
+          {!perfilMobile && vistaPerfil && (
             <div className="mc-perfil-panel">
               {vistaPerfil === 'habilidades' && <MisHabilidades ident={ident} perfil={datos.perfil} onGuardado={recargar} />}
               {vistaPerfil === 'calificacion' && <MiCalificacion ident={ident} />}
@@ -711,6 +735,7 @@ export default function AsigniaProfesor() {
           )}
         </section>
 
+        {esCatedra && (
         <section className="mc-bloque mc-programacion" aria-labelledby="mc-prog-titulo">
           <div className="mc-prog-cab">
             <div>
@@ -814,6 +839,7 @@ export default function AsigniaProfesor() {
           </>
         )}
         </section>
+        )}
       </div>
     </div>
   )
