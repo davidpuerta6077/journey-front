@@ -3,7 +3,6 @@ import { Pencil, Trash2, Plus, ChevronDown, SlidersHorizontal, RefreshCw, FileTe
 import { fetchSettings } from '../../../services/settings/fetchSettings'
 import { saveSetting } from '../../../services/settings/saveSetting'
 import { uploadLogo } from '../../../services/settings/uploadLogo'
-import { uploadFavicon } from '../../../services/settings/uploadFavicon'
 import { finalizePeriodo } from '../../../services/settings/finalizePeriodo'
 import config from '../../../config'
 import { fetchMenuLinks } from '../../../services/settings/fetchMenuLinks'
@@ -25,11 +24,10 @@ const asMap = (settings) => Object.fromEntries((settings || []).map(s => [s.clav
 // ─── APARIENCIA ─────────────────────────────────────────────────────────────
 
 function TabApariencia() {
-  const [form, setForm] = useState({ logo_texto: '', logo_url: '', favicon_url: '', color_primario: '', color_secundario: '', color_menu: '', tipografia: '' })
+  const [form, setForm] = useState({ logo_texto: '', logo_url: '', color_primario: '', color_secundario: '', color_menu: '', tipografia: '' })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploadingLogo, setUploadingLogo] = useState(false)
-  const [uploadingFavicon, setUploadingFavicon] = useState(false)
 
   useEffect(() => {
     fetchSettings('apariencia')
@@ -56,27 +54,10 @@ function TabApariencia() {
     e.target.value = ''
   }
 
-  const handleFaviconFile = async (e) => {
-    const file = e.target.files[0]
-    if (!file) return
-    setUploadingFavicon(true)
-    try {
-      await uploadFavicon(file)
-      const settings = await fetchSettings('apariencia')
-      setForm(f => ({ ...f, ...asMap(settings) }))
-      applyAppearance(settings)
-      toastExito('Favicon actualizado')
-    } catch (err) {
-      alertError(err.message)
-    }
-    setUploadingFavicon(false)
-    e.target.value = ''
-  }
-
   const handleSave = async () => {
     setSaving(true)
     try {
-      const entries = Object.entries(form).filter(([clave, v]) => clave !== 'logo_url' && clave !== 'favicon_url' && v !== '')
+      const entries = Object.entries(form).filter(([clave, v]) => clave !== 'logo_url' && v !== '')
       await Promise.all(entries.map(([clave, valor]) => saveSetting('apariencia', clave, valor)))
       applyAppearance(entries.map(([clave, valor]) => ({ clave, valor })))
       toastExito('Apariencia guardada')
@@ -95,12 +76,6 @@ function TabApariencia() {
         {form.logo_url && <img src={`${config.api_domain.url_base}${form.logo_url}`} alt="Logo actual" style={{ height: 40, objectFit: 'contain', marginBottom: 8 }} />}
         <input type="file" accept="image/*" onChange={handleLogoFile} disabled={uploadingLogo} />
         {uploadingLogo && <span className="modal-hint">Subiendo...</span>}
-      </div>
-      <div className="modal-field">
-        <label>Favicon (icono de la pestaña del navegador)</label>
-        {form.favicon_url && <img src={`${config.api_domain.url_base}${form.favicon_url}`} alt="Favicon actual" style={{ height: 24, width: 24, objectFit: 'contain', marginBottom: 8 }} />}
-        <input type="file" accept="image/*" onChange={handleFaviconFile} disabled={uploadingFavicon} />
-        {uploadingFavicon && <span className="modal-hint">Subiendo...</span>}
       </div>
       <div className="modal-field">
         <label>Nombre / logo (texto alternativo del logo, accesibilidad)</label>
@@ -716,7 +691,7 @@ function TabDominioCorreo() {
 // en vez de sumarse a una lista plana de tabs sin relación entre sí.
 const GRUPOS = [
   { key: 'general', label: 'General', Icon: SlidersHorizontal, tabs: [
-      { key: 'apariencia', label: 'Apariencia', Icon: Palette, desc: 'Logo, favicon, colores y tipografía de Bravo Hub.' },
+      { key: 'apariencia', label: 'Apariencia', Icon: Palette, desc: 'Logo, colores y tipografía de Bravo Hub.' },
       { key: 'home',       label: 'Home', Icon: House, desc: 'La frase de bienvenida que ve cada persona al entrar.' },
       { key: 'menu',        label: 'Menú', Icon: Menu, desc: 'Accesos a sitios externos que aparecen en el menú lateral.' },
       { key: 'sistema',     label: 'Sistema', Icon: Server, desc: 'Zona horaria, duración de la sesión y caché de pantallas.' },
