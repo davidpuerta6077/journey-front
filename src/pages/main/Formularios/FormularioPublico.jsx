@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams } from 'react-router-dom'
+import { Calendar, MapPin } from 'lucide-react'
 import { fetchPublicForm } from '../../../services/attendance_forms/fetchPublicForm'
 import { submitPublicResponse } from '../../../services/attendance_forms/submitPublicResponse'
 import QuestionField from './QuestionField'
+import logoPascual from '../../../assets/Recursos/Iconos/Para fondo claros/SVG/logo_pascual_positivo.svg'
 import '../../../styles/main/Formularios/Formularios.css'
 
 const MOTIVOS = {
@@ -85,11 +87,12 @@ export default function FormularioPublico() {
   return (
     <div className="public-form-page">
       <div className="public-form-card">
+        <img src={logoPascual} alt="Institución Universitaria Pascual Bravo" className="public-form-logo" />
         <h1>{form.title}</h1>
         {form.description && <p className="public-form-description">{form.description}</p>}
         <div className="form-meta">
-          {form.event_date && <span>📅 {new Date(form.event_date).toLocaleString('es-CO')}</span>}
-          {form.location && <span>📍 {form.location}</span>}
+          {form.event_date && <span><Calendar size={14} /> {new Date(form.event_date).toLocaleString('es-CO')}</span>}
+          {form.location && <span><MapPin size={14} /> {form.location}</span>}
           {form.max_capacity && <span>Cupo: {form.inscritos} / {form.max_capacity}</span>}
         </div>
 
