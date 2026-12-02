@@ -94,6 +94,10 @@ button.btn-primary.mc-accion-activa:hover:not(:disabled) { background: linear-gr
 .mc-hab-chips li.mc-hab-mas { font-weight: 600; color: var(--hub-titulo, #2d4375); background: none; border-style: dashed; }
 
 .mc-perfil-panel { padding: 16px 18px; border: 1px solid var(--border-soft); background: var(--bg-surface-alt, #f8fafc); }
+/* Dentro de .mc-tarjetas (grid): ocupa toda la fila para que quede justo debajo
+   de la tarjeta que lo abrió, en vez de después de todas las tarjetas (mobile
+   las apila en 1 columna, así sin esto el panel quedaría al final de todas). */
+.mc-perfil-panel-full { grid-column: 1 / -1; }
 
 /* ── Programación ── */
 .mc-prog-cab { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
