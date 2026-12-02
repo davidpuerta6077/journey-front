@@ -3,6 +3,10 @@
    en SyncUsuariosP.css, que cada página de este módulo importa también. */
 
 .form-meta { display: flex; gap: 14px; flex-wrap: wrap; color: var(--text-muted); font-size: 0.82rem; margin-top: 2px; }
+.form-meta span { display: flex; align-items: center; gap: 4px; }
+/* Color plano: el degradado global de svg.lucide (#app-icon-grad) vive en el
+   layout de la app, que esta vista pública no carga. */
+.form-meta svg.lucide { stroke: currentColor; flex-shrink: 0; }
 
 .link-share-box {
   display: flex;
@@ -64,24 +68,42 @@
 /* Vista previa */
 .form-preview-box { border: 1px dashed var(--border-soft); border-radius: 10px; padding: 18px; background: var(--bg-surface); }
 
-/* Página pública (sin sesión, sin layout de la app) */
+/* Página pública (sin sesión, sin layout de la app): fondo lavanda claro con
+   cintas diagonales suaves (SVG como background-image, sin DOM extra) que
+   cruzan buena parte de la pantalla pero dejan el centro limpio para la
+   tarjeta, centrada horizontal y verticalmente. */
 .public-form-page {
   min-height: 100vh;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   padding: 40px 16px;
-  background: linear-gradient(135deg, #1e293b, #334155);
   font-family: 'Segoe UI', sans-serif;
+  background-color: #ECEEF9;
+  background-repeat: no-repeat, no-repeat;
+  /* Ancho 100% (nunca recorta las cintas de los costados) y alto automático:
+     en pantallas angostas (celular) la franja queda sola más baja, es decir
+     más chica y discreta, sin necesidad de una media query aparte. */
+  background-size: 100% auto, 100% auto;
+  background-position: top center, bottom center;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 500'%3E%3Cpath d='M -50,-50 C 300,-100 520,120 380,280 C 280,400 120,340 20,480 C -60,590 -40,700 50,780 L -50,900 L -200,900 L -200,-200 Z' fill='%23D6DBF2' opacity='0.9'/%3E%3Cpath d='M -50,50 C 220,10 380,160 280,300 C 200,400 90,360 10,460 C -50,540 -30,620 40,680 L -50,750 L -200,750 L -200,-100 Z' fill='%23F0F2FB' opacity='0.85'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 400 1600 500'%3E%3Cpath d='M 1650,950 C 1300,1000 1080,780 1220,620 C 1320,500 1480,560 1580,420 C 1660,310 1640,200 1550,120 L 1650,0 L 1800,0 L 1800,1100 Z' fill='%23D6DBF2' opacity='0.9'/%3E%3Cpath d='M 1650,850 C 1380,890 1220,740 1320,600 C 1400,500 1510,540 1590,440 C 1650,360 1630,280 1560,220 L 1650,150 L 1800,150 L 1800,1000 Z' fill='%23F0F2FB' opacity='0.85'/%3E%3C/svg%3E");
 }
 .public-form-card {
+  position: relative;
   background: #fff;
   border-radius: 14px;
   padding: 2.2rem;
   width: 100%;
   max-width: 560px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.08);
 }
+@media (max-width: 640px) {
+  .public-form-page { padding: 24px 16px; }
+  .public-form-card { padding: 1.7rem 1.4rem; }
+}
+.public-form-logo { display: block; height: 42px; margin: 0 auto 16px; }
 .public-form-card h1 { color: #1e293b; font-size: 1.4rem; margin-bottom: 6px; }
 .public-form-description { color: #64748b; font-size: 0.9rem; margin-bottom: 10px; }
 .public-form-body { display: flex; flex-direction: column; gap: 16px; margin-top: 18px; }
