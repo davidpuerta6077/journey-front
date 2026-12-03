@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowUp, ArrowDown, Trash2, Plus, Eye, EyeOff } from 'lucide-react'
+import { ArrowUp, ArrowDown, Trash2, Plus, Eye, EyeOff, Calendar, MapPin } from 'lucide-react'
 import { fetchFormDetail } from '../../../services/attendance_forms/fetchFormDetail'
 import { createForm } from '../../../services/attendance_forms/createForm'
 import { updateForm } from '../../../services/attendance_forms/updateForm'
@@ -40,6 +40,23 @@ const EMPTY_FORM = {
 let tmpCounter = 0
 const newKey = () => `tmp-${Date.now()}-${tmpCounter++}`
 
+// Colombia no tiene horario de verano: el offset -05:00 es fijo todo el año.
+// Los <input type="datetime-local"> trabajan con texto sin zona ("YYYY-MM-DDTHH:mm"),
+// así que hay que convertir explícitamente a/desde la hora de Bogotá en cada punta;
+// si no, Postgres (TIMESTAMPTZ) interpreta ese texto como UTC y la hora queda corrida.
+function toBogotaISO(local) {
+  return local ? `${local}:00-05:00` : null
+}
+function toBogotaLocalInput(isoUtc) {
+  if (!isoUtc) return ''
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).formatToParts(new Date(isoUtc))
+  const valor = (tipo) => partes.find(p => p.type === tipo).value
+  return `${valor('year')}-${valor('month')}-${valor('day')}T${valor('hour')}:${valor('minute')}`
+}
+
 function toDbQuestions(questions) {
   return questions.map((q, i) => ({
     id: q.dbId,
@@ -74,11 +91,11 @@ export default function FormularioEditor() {
       setForm({
         title: detail.title || '',
         description: detail.description || '',
-        event_date: detail.event_date ? detail.event_date.slice(0, 16) : '',
+        event_date: toBogotaLocalInput(detail.event_date),
         location: detail.location || '',
         modality: detail.modality || 'presencial',
-        opens_at: detail.opens_at ? detail.opens_at.slice(0, 16) : '',
-        closes_at: detail.closes_at ? detail.closes_at.slice(0, 16) : '',
+        opens_at: toBogotaLocalInput(detail.opens_at),
+        closes_at: toBogotaLocalInput(detail.closes_at),
         max_capacity: detail.max_capacity ?? '',
       })
       setQuestions((detail.questions || []).map(q => ({
@@ -155,6 +172,9 @@ export default function FormularioEditor() {
     try {
       const payload = {
         ...form,
+        event_date: toBogotaISO(form.event_date),
+        opens_at: toBogotaISO(form.opens_at),
+        closes_at: toBogotaISO(form.closes_at),
         max_capacity: form.max_capacity === '' ? null : Number(form.max_capacity),
         questions: toDbQuestions(questions),
       }
@@ -198,8 +218,8 @@ export default function FormularioEditor() {
           <h1 style={{ fontSize: '1.3rem', marginBottom: 4 }}>{form.title || 'Título del formulario'}</h1>
           {form.description && <p className="public-form-description">{form.description}</p>}
           <div className="form-meta">
-            {form.event_date && <span>📅 {new Date(form.event_date).toLocaleString('es-CO')}</span>}
-            {form.location && <span>📍 {form.location}</span>}
+            {form.event_date && <span><Calendar size={14} /> {new Date(form.event_date).toLocaleString('es-CO')}</span>}
+            {form.location && <span><MapPin size={14} /> {form.location}</span>}
             {form.max_capacity && <span>Cupo: {form.max_capacity}</span>}
           </div>
           <div className="public-form-body">
