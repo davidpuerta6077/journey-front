@@ -59,7 +59,10 @@ export default function SyncCursos() {
       const res = await axios.post(`${BASE}/courses/sync/preview`, {}, {
         headers: { Authorization: `Bearer ${token}` }
       })
-      const data = res.data?.body || []
+      // "historico" (backfill del antiguo SIADI) no se sincroniza con Moodle:
+      // no debe aparecer aquí como pendiente de acción. Se cataloga en Módulo
+      // Cursos (fetchCourses.js), no en esta pantalla de sincronización.
+      const data = (res.data?.body || []).filter(c => c.estado_sync !== 'historico')
       setCached(CACHE_KEY, data)
       setCourses(data)
     } catch (e) {

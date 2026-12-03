@@ -21,6 +21,7 @@ const CACHE_KEY = 'courses-list'
 function StatusBadge({ row }) {
   if (row.estado_sync === 'novedad')     return <span className="badge badge-novedad" title={row.ultimo_error_sync || ''}>Novedad</span>
   if (row.estado_sync === 'sincronizando') return <span className="badge badge-pending">Actualizando...</span>
+  if (row.estado_sync === 'historico')   return <span className="badge badge-pending" title="Historial del antiguo SIADI, no sincroniza con Moodle">Histórico</span>
   return <span className="badge badge-synced">Sincronizado</span>
 }
 

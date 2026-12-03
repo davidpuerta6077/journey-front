@@ -13,12 +13,13 @@ import { createUser } from '../../../services/usuarios/createUser'
 import { resetPassword } from '../../../services/usuarios/resetPassword'
 import { getUserEnrollments } from '../../../services/usuarios/getUserEnrollments'
 import MoodleAccountPanel from './MoodleAccountPanel'
-import { getCached, setCached } from '../../../services/swrCache'
 import { confirmAccion, confirmEliminar, confirmGuardarCambios, alertError, alertExito, toastExito } from '../../../services/alerts'
 import "../../../styles/main/Sync/SyncUsuariosP.css"
 
-// Misma key que Sync Usuarios: consultan exactamente el mismo preview.
-const CACHE_KEY = 'users-preview'
+// Valores reales usados hoy en el campo jornada (ver placeholder de Crear Usuario).
+// Ya no se derivan del dataset completo: con ~22k usuarios el front solo tiene
+// cargada la página actual (ver fetchUsers.js), no todos los valores posibles.
+const JORNADAS = ['VIRTUAL', 'DIURNA', 'NOCTURNA']
 
 const COLUMNS = [
   { key: 'nombre',     label: 'Nombre' },
@@ -421,12 +422,14 @@ function UserDetailModal({ user, onClose }) {
 
 export default function ModulosUsuarios() {
   const location = useLocation()
-  const [users, setUsers]               = useState(() => getCached(CACHE_KEY) || [])
-  const [loading, setLoading]           = useState(() => !getCached(CACHE_KEY))
+  const [items, setItems]               = useState([])
+  const [total, setTotal]                = useState(0)
+  const [loading, setLoading]           = useState(true)
   const [syncing, setSyncing]           = useState(false)
   const [deleting, setDeleting]         = useState(false)
   // Llega desde Búsqueda (navigate con state.q) para dejar el resultado elegido ya filtrado.
   const [search, setSearch]             = useState(() => location.state?.q || '')
+  const [searchDebounced, setSearchDebounced] = useState(search)
   const [filterJornada, setFilterJornada]   = useState('')
   const [filterEstado, setFilterEstado]     = useState('')
   const [sortKey, setSortKey]           = useState('nombre')
@@ -438,28 +441,34 @@ export default function ModulosUsuarios() {
   const [editUser, setEditUser]         = useState(null)
   const [detailUser, setDetailUser]     = useState(null)
   const [perPage, setPerPage] = useState(10)
+
+  // Búsqueda con pequeño debounce: cada letra ahora dispara una consulta al
+  // servidor (ya no es un filtro en memoria), sin esto se mandaría una
+  // petición por cada tecla.
+  useEffect(() => {
+    const t = setTimeout(() => setSearchDebounced(search), 400)
+    return () => clearTimeout(t)
+  }, [search])
+
   const loadUsers = useCallback(async () => {
+    setLoading(true)
     try {
-      const data = await fetchUsers()
-      setCached(CACHE_KEY, data)
-      setUsers(data)
+      const { items: data, total: count } = await fetchUsers({ search: searchDebounced, jornada: filterJornada, page, perPage })
+      setItems(data)
+      setTotal(count)
     } catch (e) {
       console.error('Error cargando usuarios:', e.message)
     }
     setLoading(false)
-  }, [])
+  }, [searchDebounced, filterJornada, page, perPage])
 
   useEffect(() => { loadUsers() }, [loadUsers])
 
+  // search/jornada/paginación ya los resolvió el servidor (selectUsersForSyncPage).
+  // estado y orden siguen en memoria, pero solo sobre la página actual: con
+  // ~22k usuarios ya no hay un dataset completo cargado para filtrar/ordenar.
   const baseFiltered = useMemo(() => {
-    let data = [...users]
-    if (search) {
-      const q = search.toLowerCase()
-      data = data.filter(u => Object.values(u).some(v =>
-        (typeof v === 'string' || typeof v === 'number') && String(v).toLowerCase().includes(q)
-      ))
-    }
-    if (filterJornada) data = data.filter(u => u.jornada === filterJornada)
+    let data = [...items]
     if (filterEstado === 'sincronizado')   data = data.filter(u => u._synced || (u._syncStatus?.inDB && u._syncStatus?.inMoodle))
     else if (filterEstado === 'solo_bd')   data = data.filter(u => !u._synced && u._syncStatus?.inDB && !u._syncStatus?.inMoodle)
     else if (filterEstado === 'pendiente') data = data.filter(u => !u._syncStatus?.inDB)
@@ -469,14 +478,14 @@ export default function ModulosUsuarios() {
       return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
     })
     return data
-  }, [users, search, filterJornada, filterEstado, sortKey, sortDir])
+  }, [items, filterEstado, sortKey, sortDir])
 
-  // Filtros por columna (estilo Excel) sobre lo que ya dejó pasar la barra de filtros.
+  // Filtros por columna (estilo Excel): ahora refinan dentro de la página actual, no de todo el dataset.
   const { filtered, colProps, anyFilter, clearFilters } = useColumnFilters(baseFiltered, COL_GETTERS, () => setPage(1))
 
-  const totalPages = Math.ceil(filtered.length / perPage)
-  const paginated  = filtered.slice((page - 1) * perPage, page * perPage)
-  const jornadas   = [...new Set(users.map(u => u.jornada).filter(Boolean))]
+  const totalPages = Math.ceil(total / perPage)
+  const paginated  = filtered
+  const jornadas   = JORNADAS
 
   const handleSort = (key) => {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
@@ -493,16 +502,18 @@ export default function ModulosUsuarios() {
     setSelected(next)
   }
 
-  const selectedUsers = users.filter(u => selected[u.id])
+  // Antes podía abarcar todo el dataset cargado; ahora solo la página actual
+  // (ver nota de arriba) — sincronizar/eliminar en masa se hace página por página.
+  const selectedUsers = items.filter(u => selected[u.id])
 
   const handleSync = async () => {
     if (selectedUsers.length === 0) return
     setSyncing(true)
     const syncingIds = new Set(selectedUsers.map(u => u.id))
-    setUsers(prev => prev.map(u => syncingIds.has(u.id) ? { ...u, _syncing: true } : u))
+    setItems(prev => prev.map(u => syncingIds.has(u.id) ? { ...u, _syncing: true } : u))
     try {
       await syncUsers(selectedUsers)
-      setUsers(prev => prev.map(u =>
+      setItems(prev => prev.map(u =>
         syncingIds.has(u.id)
           ? { ...u, _syncing: false, _syncStatus: { inDB: true, inMoodle: false }, _synced: true }
           : u
@@ -510,7 +521,7 @@ export default function ModulosUsuarios() {
       setSelected({})
     } catch (e) {
       console.error('Error sincronizando:', e.message)
-      setUsers(prev => prev.map(u =>
+      setItems(prev => prev.map(u =>
         syncingIds.has(u.id) ? { ...u, _syncing: false, _status: 'error' } : u
       ))
     }
@@ -620,8 +631,9 @@ export default function ModulosUsuarios() {
           <option value="pendiente">Pendiente</option>
         </select>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
-        <ExportMenu title="Módulo Usuarios" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={users} selectedRows={users.filter(r => selected[r.id])} />
-        <span className="results-count">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</span>
+        {/* allRows ya no es "todo el dataset" (no cabe en memoria): exporta solo la página cargada. */}
+        <ExportMenu title="Módulo Usuarios" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={items} selectedRows={selectedUsers} />
+        <span className="results-count">{total} resultado{total !== 1 ? 's' : ''}</span>
       </div>
 
       {loading ? (
@@ -732,7 +744,7 @@ export default function ModulosUsuarios() {
             </table>
           </div>
 
-          <Paginacion page={page} totalPages={totalPages} total={filtered.length} perPage={perPage} onPage={setPage} onPerPage={n => { setPerPage(n); setPage(1) }} />
+          <Paginacion page={page} totalPages={totalPages} total={total} perPage={perPage} onPage={setPage} onPerPage={n => { setPerPage(n); setPage(1) }} />
         </>
       )}
 
