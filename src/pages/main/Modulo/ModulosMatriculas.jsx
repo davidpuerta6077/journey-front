@@ -11,12 +11,9 @@ import { createEnrollment } from '../../../services/matriculas/createEnrollment'
 import { updateEnrollment } from '../../../services/matriculas/updateEnrollment'
 import { deleteEnrollment } from '../../../services/matriculas/deleteEnrollment'
 import { searchUsers } from '../../../services/usuarios/searchUsers'
-import { getCached, setCached } from '../../../services/swrCache'
 import { confirmAccion, confirmGuardarCambios, alertError, toastExito } from '../../../services/alerts'
 import "../../../styles/main/Sync/SyncUsuariosP.css"
 import "../../../styles/main/Modulo/ModulosMatriculas.css"
-
-const CACHE_KEY = 'enrollments-list'
 
 const ROLE_OPTIONS = [
   { value: 'gestor',         label: 'Gestor' },
@@ -353,12 +350,14 @@ function EditEnrollmentModal({ enrollment, onClose, onSave }) {
 
 export default function ModulosMatriculas() {
   const location = useLocation()
-  const [enrollments, setEnrollments] = useState(() => getCached(CACHE_KEY) || [])
-  const [loading, setLoading]         = useState(() => !getCached(CACHE_KEY))
+  const [items, setItems]             = useState([])
+  const [total, setTotal]              = useState(0)
+  const [loading, setLoading]         = useState(true)
   const [syncing, setSyncing]         = useState(false)
   const [deleting, setDeleting]       = useState(false)
   // Llega desde Búsqueda (navigate con state.q) para dejar el resultado elegido ya filtrado.
   const [search, setSearch]           = useState(() => location.state?.q || '')
+  const [searchDebounced, setSearchDebounced] = useState(search)
   const [filterPeriodo, setFilterPeriodo] = useState('')
   const [filterPrograma, setFilterPrograma] = useState('')
   const [filterRol, setFilterRol]     = useState('')
@@ -373,6 +372,15 @@ export default function ModulosMatriculas() {
   const [syncResults, setSyncResults] = useState({}) // { [enrollmentId]: { status, message } }
   const [retryingId, setRetryingId]   = useState(null)
   const [perPage, setPerPage] = useState(10)
+
+  // Búsqueda con debounce: con ~150k matrículas ahora es una consulta al
+  // servidor (ya no un filtro en memoria), sin esto se mandaría una petición
+  // por cada tecla.
+  useEffect(() => {
+    const t = setTimeout(() => setSearchDebounced(search), 400)
+    return () => clearTimeout(t)
+  }, [search])
+
   // Sin setLoading(true) al principio a propósito: esto se llama también
   // después de crear/editar/eliminar/sincronizar una fila, y forzar el
   // spinner de página completa cada vez volaba la tabla a blanco por una
@@ -380,30 +388,25 @@ export default function ModulosMatriculas() {
   // hasta que llega el dato fresco.
   const loadEnrollments = useCallback(async () => {
     try {
-      const data = await fetchEnrollmentsList()
-      setCached(CACHE_KEY, data)
-      setEnrollments(data)
+      const { items: data, total: count } = await fetchEnrollmentsList({
+        search: searchDebounced, periodo: filterPeriodo, programa: filterPrograma, role: filterRol, page, perPage
+      })
+      setItems(data)
+      setTotal(count)
     } catch (e) {
       console.error('Error cargando matrículas:', e.message)
     }
     setLoading(false)
-  }, [])
+  }, [searchDebounced, filterPeriodo, filterPrograma, filterRol, page, perPage])
 
   useEffect(() => { loadEnrollments() }, [loadEnrollments])
 
+  // search/periodo/programa/rol/página ya los resolvió el servidor (incluye
+  // excluir Desmatriculadas, que siguen existiendo para historial/Sync
+  // Novedades). estado (depende de syncResults, solo conocido en el cliente)
+  // y orden siguen en memoria, pero solo sobre la página actual.
   const baseFiltered = useMemo(() => {
-    // Las desmatriculadas (borrado lógico: estado='Desmatriculado') no se muestran aquí
-    // — siguen existiendo para historial y re-sincronización en Sync Novedades.
-    let data = enrollments.filter(e => (e.estado || '').trim().toLowerCase() !== 'desmatriculado')
-    if (search) {
-      const q = search.toLowerCase()
-      data = data.filter(e => Object.values(e).some(v =>
-        (typeof v === 'string' || typeof v === 'number') && String(v).toLowerCase().includes(q)
-      ))
-    }
-    if (filterPeriodo)  data = data.filter(e => e.periodo === filterPeriodo)
-    if (filterPrograma) data = data.filter(e => e.programa === filterPrograma)
-    if (filterRol)      data = data.filter(e => e.role === filterRol)
+    let data = [...items]
     if (filterEstado === 'sincronizado')      data = data.filter(e => e.sincronizado && !syncResults[e.id])
     else if (filterEstado === 'solo_bd')      data = data.filter(e => !e.sincronizado && !syncResults[e.id])
     else if (filterEstado === 'pendiente')    data = data.filter(e => syncResults[e.id]?.status === 'pendiente')
@@ -417,16 +420,17 @@ export default function ModulosMatriculas() {
       return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
     })
     return data
-  }, [enrollments, search, filterPeriodo, filterPrograma, filterRol, filterEstado, syncResults, sortKey, sortDir])
+  }, [items, filterEstado, syncResults, sortKey, sortDir])
 
-  // Filtros por columna (estilo Excel) sobre lo que ya dejó pasar la barra de filtros.
+  // Filtros por columna (estilo Excel): ahora refinan dentro de la página actual, no de todo el dataset.
   const { filtered, colProps, anyFilter, clearFilters } = useColumnFilters(baseFiltered, COL_GETTERS, () => setPage(1))
 
-  const totalPages = Math.ceil(filtered.length / perPage)
-  const paginated  = filtered.slice((page - 1) * perPage, page * perPage)
-  const periodos   = [...new Set(enrollments.map(e => e.periodo).filter(Boolean))]
-  const programas  = [...new Set(enrollments.map(e => e.programa).filter(Boolean))]
-  const roles      = [...new Set(enrollments.map(e => e.role).filter(Boolean))]
+  const totalPages = Math.ceil(total / perPage)
+  const paginated  = filtered
+  // Ya no se derivan de todo el dataset (no cabe en memoria): catálogo fijo conocido.
+  const periodos   = [...new Set(items.map(e => e.periodo).filter(Boolean))]
+  const programas  = [...new Set(items.map(e => e.programa).filter(Boolean))]
+  const roles      = ROLE_OPTIONS.map(r => r.value)
 
   const handleSort = (key) => {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
@@ -443,7 +447,8 @@ export default function ModulosMatriculas() {
     setSelected(next)
   }
 
-  const selectedEnrollments = enrollments.filter(e => selected[e.id])
+  // Antes podía abarcar todo el dataset cargado; ahora solo la página actual.
+  const selectedEnrollments = items.filter(e => selected[e.id])
 
   const applySyncResults = (results) => {
     setSyncResults(prev => {
@@ -460,7 +465,7 @@ export default function ModulosMatriculas() {
     if (selectedEnrollments.length === 0) return
     setSyncing(true)
     const syncingIds = new Set(selectedEnrollments.map(e => e.id))
-    setEnrollments(prev => prev.map(e => syncingIds.has(e.id) ? { ...e, _syncing: true } : e))
+    setItems(prev => prev.map(e => syncingIds.has(e.id) ? { ...e, _syncing: true } : e))
     try {
       const res = await syncEnrollments(selectedEnrollments)
       const results = res?.body?.results || []
@@ -479,14 +484,14 @@ export default function ModulosMatriculas() {
     } catch (e) {
       console.error('Error sincronizando:', e.message)
       alertError('Error al sincronizar matrículas: ' + e.message)
-      setEnrollments(prev => prev.map(e => syncingIds.has(e.id) ? { ...e, _syncing: false } : e))
+      setItems(prev => prev.map(e => syncingIds.has(e.id) ? { ...e, _syncing: false } : e))
     }
     setSyncing(false)
   }
 
   const handleRetry = async (enrollment) => {
     setRetryingId(enrollment.id)
-    setEnrollments(prev => prev.map(e => e.id === enrollment.id ? { ...e, _syncing: true } : e))
+    setItems(prev => prev.map(e => e.id === enrollment.id ? { ...e, _syncing: true } : e))
     try {
       const res = await syncEnrollments([enrollment])
       const results = res?.body?.results || []
@@ -498,7 +503,7 @@ export default function ModulosMatriculas() {
     } catch (e) {
       console.error('Error reintentando:', e.message)
       alertError('Error al reintentar: ' + e.message)
-      setEnrollments(prev => prev.map(e => e.id === enrollment.id ? { ...e, _syncing: false } : e))
+      setItems(prev => prev.map(e => e.id === enrollment.id ? { ...e, _syncing: false } : e))
     }
     setRetryingId(null)
   }
@@ -606,8 +611,9 @@ export default function ModulosMatriculas() {
           <option value="desmatriculando">Desmatriculando...</option>
         </select>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
-        <ExportMenu title="Módulo Matrículas" columns={EXPORT_COLUMNS} rows={filtered} allRows={enrollments.filter(e => (e.estado || '').trim().toLowerCase() !== 'desmatriculado')} selectedRows={enrollments.filter(r => selected[r.id])} />
-        <span className="results-count">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</span>
+        {/* allRows ya no es "todo el dataset" (no cabe en memoria): exporta solo la página cargada. */}
+        <ExportMenu title="Módulo Matrículas" columns={EXPORT_COLUMNS} rows={filtered} allRows={items} selectedRows={selectedEnrollments} />
+        <span className="results-count">{total} resultado{total !== 1 ? 's' : ''}</span>
       </div>
 
       {loading ? (
@@ -753,7 +759,7 @@ export default function ModulosMatriculas() {
             </table>
           </div>
 
-          <Paginacion page={page} totalPages={totalPages} total={filtered.length} perPage={perPage} onPage={setPage} onPerPage={n => { setPerPage(n); setPage(1) }} />
+          <Paginacion page={page} totalPages={totalPages} total={total} perPage={perPage} onPage={setPage} onPerPage={n => { setPerPage(n); setPage(1) }} />
         </>
       )}
 
