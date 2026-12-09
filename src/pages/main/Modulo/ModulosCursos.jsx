@@ -427,10 +427,6 @@ export default function ModulosCursos() {
                                 </span>
                               </div>
                               <div className="expand-item">
-                                <span className="expand-label">Fecha recibido (SICAU)</span>
-                                <span className="expand-value">{course.created_at ? String(course.created_at).split('T')[0] : '-'}</span>
-                              </div>
-                              <div className="expand-item">
                                 <span className="expand-label">Fecha sincronizado</span>
                                 <span className="expand-value">{course.synced_at ? String(course.synced_at).split('T')[0] : '-'}</span>
                               </div>
