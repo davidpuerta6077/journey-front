@@ -12,6 +12,7 @@ import { updateUser } from '../../../services/usuarios/updateUser'
 import { createUser } from '../../../services/usuarios/createUser'
 import { resetPassword } from '../../../services/usuarios/resetPassword'
 import { getUserEnrollments } from '../../../services/usuarios/getUserEnrollments'
+import { listarDepartamentos } from '../../../services/courseCatalog/listarDepartamentos'
 import MoodleAccountPanel from './MoodleAccountPanel'
 import { confirmAccion, confirmEliminar, confirmGuardarCambios, alertError, alertExito, toastExito } from '../../../services/alerts'
 import "../../../styles/main/Sync/SyncUsuariosP.css"
@@ -49,7 +50,7 @@ function StatusBadge({ row }) {
   return <span className="badge badge-pending">Pendiente</span>
 }
 
-function CreateUserModal({ onClose, onSave }) {
+function CreateUserModal({ onClose, onSave, departamentos }) {
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -132,7 +133,10 @@ function CreateUserModal({ onClose, onSave }) {
           <div className="modal-row">
             <div className="modal-field">
               <label>Jornada</label>
-              <input name="jornada" value={form.jornada} onChange={handleChange} placeholder="VIRTUAL / DIURNA / NOCTURNA" />
+              <select name="jornada" value={form.jornada} onChange={handleChange}>
+                <option value="">Elige una jornada</option>
+                {JORNADAS.map(j => <option key={j} value={j}>{j}</option>)}
+              </select>
             </div>
             <div className="modal-field">
               <label>Ciudad</label>
@@ -141,7 +145,10 @@ function CreateUserModal({ onClose, onSave }) {
           </div>
           <div className="modal-field">
             <label>Departamento Académico</label>
-            <input name="departamento_academico" value={form.departamento_academico} onChange={handleChange} />
+            <select name="departamento_academico" value={form.departamento_academico} onChange={handleChange}>
+              <option value="">Elige un departamento</option>
+              {departamentos.map(d => <option key={d.id} value={d.nombre}>{d.nombre}</option>)}
+            </select>
           </div>
           <div className="modal-field">
             <label>Plan de Estudios</label>
@@ -160,7 +167,7 @@ function CreateUserModal({ onClose, onSave }) {
   )
 }
 
-function EditModal({ user, onClose, onSave }) {
+function EditModal({ user, onClose, onSave, departamentos }) {
   const [form, setForm] = useState({ ...user })
   const [error, setError] = useState('')
 
@@ -240,7 +247,10 @@ function EditModal({ user, onClose, onSave }) {
           <div className="modal-row">
             <div className="modal-field">
               <label>Jornada</label>
-              <input name="jornada" value={form.jornada || ''} onChange={handleChange} />
+              <select name="jornada" value={form.jornada || ''} onChange={handleChange}>
+                <option value="">Elige una jornada</option>
+                {JORNADAS.map(j => <option key={j} value={j}>{j}</option>)}
+              </select>
             </div>
             <div className="modal-field">
               <label>Ciudad</label>
@@ -249,7 +259,10 @@ function EditModal({ user, onClose, onSave }) {
           </div>
           <div className="modal-field">
             <label>Departamento Académico</label>
-            <input name="departamento_academico" value={form.departamento_academico || ''} onChange={handleChange} />
+            <select name="departamento_academico" value={form.departamento_academico || ''} onChange={handleChange}>
+              <option value="">Elige un departamento</option>
+              {departamentos.map(d => <option key={d.id} value={d.nombre}>{d.nombre}</option>)}
+            </select>
           </div>
           <div className="modal-field">
             <label>Plan de Estudios</label>
@@ -435,6 +448,9 @@ export default function ModulosUsuarios() {
   const [sortKey, setSortKey]           = useState('nombre')
   const [sortDir, setSortDir]           = useState('asc')
   const [expandedRows, setExpandedRows] = useState({})
+  const [departamentos, setDepartamentos] = useState([])
+
+  useEffect(() => { listarDepartamentos().then(setDepartamentos).catch(() => {}) }, [])
   const [selected, setSelected]         = useState({})
   const [page, setPage]                 = useState(1)
   const [showCreate, setShowCreate]     = useState(false)
@@ -749,10 +765,10 @@ export default function ModulosUsuarios() {
       )}
 
       {showCreate && (
-        <CreateUserModal onClose={() => setShowCreate(false)} onSave={loadUsers} />
+        <CreateUserModal onClose={() => setShowCreate(false)} onSave={loadUsers} departamentos={departamentos} />
       )}
       {editUser && (
-        <EditModal user={editUser} onClose={() => setEditUser(null)} onSave={loadUsers} />
+        <EditModal user={editUser} onClose={() => setEditUser(null)} onSave={loadUsers} departamentos={departamentos} />
       )}
       {detailUser && (
         <UserDetailModal user={detailUser} onClose={() => setDetailUser(null)} />

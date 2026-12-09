@@ -48,9 +48,11 @@ export const menuItems = [
       { label: 'Carga Masiva', icon: Upload, children: [
           { label: 'Usuarios', icon: Users, path: '/carga/usuarios', submoduleCode: 'bulk_upload_users' },
           { label: 'Cursos', icon: BookOpen, path: '/carga/cursos', submoduleCode: 'bulk_upload_courses' },
+          { label: 'Cursos Existentes', icon: BookOpen, path: '/carga/cursos-existentes', submoduleCode: 'bulk_upload_courses_existentes' },
           { label: 'Matrículas', icon: GraduationCap, path: '/carga/matriculas', submoduleCode: 'bulk_upload_enrollments' },
           { label: 'Cancelaciones', icon: UserX, path: '/carga/cancelaciones', submoduleCode: 'bulk_upload_unenrollments' },
       ]},
+      { label: 'Asignaturas y Programas', icon: Database, path: '/catalogo/cursos', submoduleCode: 'course_catalog' },
       { label: 'Reglas', icon: Shield, children: [
           { label: 'Reglas activas', icon: ListChecks, path: '/reglas/activas', submoduleCode: 'rules_active' },
           { label: 'Plantillas', icon: LayoutTemplate, path: '/reglas/plantillas', submoduleCode: 'rules_templates' },

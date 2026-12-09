@@ -11,6 +11,7 @@ import { createEnrollment } from '../../../services/matriculas/createEnrollment'
 import { updateEnrollment } from '../../../services/matriculas/updateEnrollment'
 import { deleteEnrollment } from '../../../services/matriculas/deleteEnrollment'
 import { searchUsers } from '../../../services/usuarios/searchUsers'
+import { listarProgramas } from '../../../services/courseCatalog/listarProgramas'
 import { confirmAccion, confirmGuardarCambios, alertError, toastExito } from '../../../services/alerts'
 import "../../../styles/main/Sync/SyncUsuariosP.css"
 import "../../../styles/main/Modulo/ModulosMatriculas.css"
@@ -159,6 +160,8 @@ function StudentSearchSelect({ value, disabled, onSelect }) {
 
 function EnrollmentFormFields({ form, setForm, studentDisabled }) {
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
+  const [programas, setProgramas] = useState([])
+  useEffect(() => { listarProgramas().then(setProgramas).catch(() => {}) }, [])
 
   return (
     <>
@@ -203,7 +206,13 @@ function EnrollmentFormFields({ form, setForm, studentDisabled }) {
       <div className="modal-row">
         <div className="modal-field">
           <label>Programa Académico *</label>
-          <input name="programa" value={form.programa} onChange={handleChange} placeholder="Ingeniería de Sistemas" />
+          <select name="programa" value={form.programa} onChange={handleChange}>
+            <option value="">Elige un programa</option>
+            {programas.map(p => <option key={p.id} value={p.nombre}>{p.nombre}</option>)}
+            {form.programa && !programas.some(p => p.nombre === form.programa) && (
+              <option value={form.programa}>{form.programa} (actual)</option>
+            )}
+          </select>
         </div>
         <div className="modal-field">
           <label>Estado Académico *</label>

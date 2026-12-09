@@ -4,13 +4,14 @@ import { uploadExcelCursos } from '../../../services/carga/uploadExcelCursos'
 import { processExcelCursos } from '../../../services/carga/processExcelCursos'
 
 const COLUMNAS = [
-  'nombre_corto_moodle', 'codigo_asignatura', 'nombre_asignatura', 'periodo', 'grupo',
+  'nombre_corto_moodle', 'idnumber', 'codigo_asignatura', 'nombre_asignatura', 'periodo', 'grupo',
   'programa', 'departamento', 'profesor', 'documento_profesor', 'correo_profesor',
   'fecha_inicio', 'fecha_fin',
 ]
 
 const CAMPOS = [
   { col: 'nombre_corto_moodle', desc: 'Solo para MIGRAR: nombre corto del curso que ya existe en Moodle. Si lo llenas, no se crea copia: se registra en Nexo apuntando a ese curso.' },
+  { col: 'idnumber', desc: 'Solo para MIGRAR: si ya conoces el idnumber del curso en Moodle (ej. viene de matrículas), lo usa tal cual para buscarlo, sin tener que reconstruirlo de código + periodo + grupo.' },
   { col: 'codigo_asignatura', desc: 'Código de la asignatura (ej. MTG017). Obligatorio para crear.' },
   { col: 'nombre_asignatura', desc: 'Nombre de la asignatura. Obligatorio para crear.' },
   { col: 'periodo', desc: 'Periodo académico (ej. 20271). Obligatorio para crear.' },
@@ -34,13 +35,14 @@ export default function CargaCursos() {
         archivo: 'plantilla_cursos.xlsx',
         filas: [
           COLUMNAS,
-          ['NOMBRE-CORTO-EN-MOODLE', '', '', '', '', '', '', '', '', '', '', ''],
-          ['', 'MTG017', 'Maternidad de Gallinas', '20271', '100', 'Tecnología Agropecuaria', '', 'Nombre Apellido', '1000000000', 'profesor@pascualbravo.edu.co', '2027-02-01', '2027-06-15'],
+          ['NOMBRE-CORTO-EN-MOODLE', '', '', '', '', '', '', '', '', '', '', '', ''],
+          ['', 'MTG01720271G100', '', '', '', '', '', '', '', '', '', '', ''],
+          ['', '', 'MTG017', 'Maternidad de Gallinas', '20271', '100', 'Tecnología Agropecuaria', '', 'Nombre Apellido', '1000000000', 'profesor@pascualbravo.edu.co', '2027-02-01', '2027-06-15'],
         ],
         campos: CAMPOS,
       }]}
       nota={<>
-        <b>Migrar:</b> llena <b>nombre_corto_moodle</b>. Se busca en Moodle por nombre corto y se matricula por su idnumber; si no tiene idnumber, Nexo le asigna código + periodo + grupo. Queda listo para Carga Masiva &gt; Matrículas.<br /><br />
+        <b>Migrar:</b> llena <b>nombre_corto_moodle</b> o <b>idnumber</b> (si ya lo sabes). Se busca el curso en Moodle y se matricula por su idnumber; si no tiene idnumber, Nexo le asigna código + periodo + grupo. Queda listo para Carga Masiva &gt; Matrículas.<br /><br />
         <b>Crear:</b> deja vacío nombre_corto_moodle. Queda pendiente con el formato de SICAU y se crea en Moodle desde Sincronización &gt; Cursos. Si ya existe en Moodle uno con ese código + periodo + grupo, se vincula en vez de duplicarlo.
       </>}
       subir={uploadExcelCursos}

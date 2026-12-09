@@ -1,0 +1,4 @@
+/* Catálogo de cursos: fila de Programas (nombre + departamento), variante de
+   .cat-lista-agregar/.cat-lista-editar con una columna más para el <select>. */
+.ccat-programa-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.cat-lista-editar.ccat-programa-editar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; width: 100%; }
