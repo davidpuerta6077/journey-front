@@ -4,7 +4,7 @@ import Paginacion from '../../../components/Paginacion'
 import ColumnFilter from '../../../components/ColumnFilter'
 import useColumnFilters from '../../../components/useColumnFilters'
 import ExportMenu from '../../../components/ExportMenu'
-import { ChevronDown, ChevronUp, Search, RefreshCw, BookPlus, UploadCloud, FlagOff } from 'lucide-react'
+import { ChevronDown, ChevronUp, ExternalLink, Search, RefreshCw, BookPlus, UploadCloud, FlagOff } from 'lucide-react'
 import { fetchCourses } from '../../../services/cursos/fetchCourses'
 import { createCourseManual } from '../../../services/cursos/createCourseManual'
 import { pushCourseUpdate } from '../../../services/cursos/pushCourseUpdate'
@@ -31,6 +31,8 @@ const COLUMNS = [
   { key: 'idnumber',     label: 'Código' },
   { key: 'nombre_profesor', label: 'Profesor' },
   { key: 'periodo',      label: 'Periodo' },
+  { key: 'departamento', label: 'Departamento' },
+  { key: 'programa',     label: 'Programa' },
   { key: 'moodle_id',    label: 'Moodle ID' },
 ]
 
@@ -416,12 +418,22 @@ export default function ModulosCursos() {
                                 <span className="expand-value">{course.grupo || '-'}</span>
                               </div>
                               <div className="expand-item">
-                                <span className="expand-label">Departamento</span>
-                                <span className="expand-value">{course.departamento || '-'}</span>
+                                <span className="expand-label">Link del curso en Moodle</span>
+                                <span className="expand-value">
+                                  {course.moodle_course_url
+                                    ? <a href={course.moodle_course_url} target="_blank" rel="noopener noreferrer" className="expand-link">
+                                        Abrir en Moodle <ExternalLink size={12} />
+                                      </a>
+                                    : '-'}
+                                </span>
                               </div>
                               <div className="expand-item">
-                                <span className="expand-label">Programa</span>
-                                <span className="expand-value">{course.programa || '-'}</span>
+                                <span className="expand-label">Fecha recibido (SICAU)</span>
+                                <span className="expand-value">{course.created_at ? String(course.created_at).split('T')[0] : '-'}</span>
+                              </div>
+                              <div className="expand-item">
+                                <span className="expand-label">Fecha sincronizado</span>
+                                <span className="expand-value">{course.synced_at ? String(course.synced_at).split('T')[0] : '-'}</span>
                               </div>
                               <div className="expand-item">
                                 <span className="expand-label">Fecha Inicio</span>
