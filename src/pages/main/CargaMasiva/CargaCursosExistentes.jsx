@@ -4,17 +4,16 @@ import { uploadExcelCursosExistentes } from '../../../services/carga/uploadExcel
 import { processExcelCursosExistentes } from '../../../services/carga/processExcelCursosExistentes'
 
 const COLUMNAS = [
-  'nombre_corto_moodle', 'idnumber', 'codigo_asignatura', 'nombre_asignatura', 'periodo', 'grupo',
+  'idnumber', 'codigo_asignatura', 'nombre_asignatura', 'periodo', 'grupo',
   'programa', 'departamento', 'profesor', 'documento_profesor', 'correo_profesor',
   'fecha_inicio', 'fecha_fin',
 ]
 
 const CAMPOS = [
-  { col: 'nombre_corto_moodle / idnumber', desc: 'Al menos uno de los dos: con qué encontrar el curso en Moodle (ya tiene que existir). idnumber es el que se usa para matricular.' },
-  { col: 'codigo_asignatura', desc: 'Código de la asignatura (ej. MTG017). Obligatorio.' },
-  { col: 'nombre_asignatura', desc: 'Nombre de la asignatura. Obligatorio.' },
-  { col: 'periodo / grupo', desc: 'Opcionales (ya suelen venir dentro del idnumber).' },
-  { col: 'programa / departamento', desc: 'Opcionales.' },
+  { col: 'idnumber', desc: 'Lo único obligatorio: con él se encuentra el curso en Moodle (ya tiene que existir) y es el mismo que se usa para matricular. Si va vacío, se arma con codigo_asignatura + periodo + grupo.' },
+  { col: 'codigo_asignatura / nombre_asignatura', desc: 'Opcionales: si van vacíos se toman de las matrículas de SIADI con ese código, o de Moodle.' },
+  { col: 'periodo / grupo', desc: 'Opcionales (suelen venir dentro del idnumber o de las matrículas).' },
+  { col: 'programa / departamento', desc: 'Opcionales; el programa se completa con las matrículas si va vacío.' },
   { col: 'profesor', desc: 'Nombre completo del profesor (opcional; si va vacío, el curso no trae profesor en Nexo).' },
   { col: 'documento_profesor / correo_profesor', desc: 'Opcionales.' },
   { col: 'fecha_inicio / fecha_fin', desc: 'Opcionales, AAAA-MM-DD o DD/MM/AAAA. Si van vacías se toman de Moodle.' },
@@ -29,17 +28,18 @@ export default function CargaCursosExistentes() {
       accept=".xlsx"
       plantillas={[{
         nombre: 'Plantilla de cursos existentes',
-        descripcion: 'Una fila por curso que ya está en Moodle. Usa idnumber si ya lo tienes (ej. desde matrículas).',
+        descripcion: 'Una fila por curso que ya está en Moodle. Basta el idnumber; lo demás es opcional.',
         archivo: 'plantilla_cursos_existentes.xlsx',
         filas: [
           COLUMNAS,
-          ['', 'MTG01720271G100', 'MTG017', 'Maternidad de Gallinas', '20271', '100', 'Tecnología Agropecuaria', '', 'Nombre Apellido', '1000000000', 'profesor@pascualbravo.edu.co', '', ''],
+          ['MTG01720271G100', 'MTG017', 'Maternidad de Gallinas', '20271', '100', 'Tecnología Agropecuaria', '', 'Nombre Apellido', '1000000000', 'profesor@pascualbravo.edu.co', '', ''],
         ],
         campos: CAMPOS,
       }]}
       nota={<>
-        El curso <b>ya debe existir en Moodle</b>: se busca por <b>idnumber</b> (o <b>nombre_corto_moodle</b>) y se vincula a Nexo con los datos académicos de la fila.
-        Nombre completo, nombre corto, categoría, profesor y fechas salen de Moodle si no los llenas. Si no se encuentra el curso, la fila queda en error — para crear uno nuevo usa Carga Masiva &gt; Cursos.
+        El curso <b>ya debe existir en Moodle</b>: se busca por <b>idnumber</b> (lo único obligatorio) y se vincula a Nexo.
+        Los datos académicos que no llenes se completan <b>cruzando con las matrículas</b> de SIADI que tengan ese mismo código (asignatura, programa, periodo); nombre completo, nombre corto, categoría y fechas salen de Moodle.
+        Si no se encuentra el curso, la fila queda en error — para crear uno nuevo usa Carga Masiva &gt; Cursos.
       </>}
       subir={uploadExcelCursosExistentes}
       procesar={processExcelCursosExistentes}
