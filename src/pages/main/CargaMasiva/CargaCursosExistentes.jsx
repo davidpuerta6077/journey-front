@@ -22,14 +22,14 @@ const CAMPOS = [
 export default function CargaCursosExistentes() {
   return (
     <CargaMasiva
-      titulo="Carga Masiva de Cursos Existentes"
+      titulo="Migrar Cursos"
       descripcion="Vincula a Nexo cursos que ya existen en Moodle (de SIADI u otro origen), con sus datos académicos. Nunca crea cursos nuevos."
       icono={BookOpen}
       accept=".xlsx"
       plantillas={[{
-        nombre: 'Plantilla de cursos existentes',
+        nombre: 'Plantilla para migrar cursos',
         descripcion: 'Una fila por curso que ya está en Moodle. Basta el idnumber; lo demás es opcional.',
-        archivo: 'plantilla_cursos_existentes.xlsx',
+        archivo: 'plantilla_migrar_cursos.xlsx',
         filas: [
           COLUMNAS,
           ['MTG01720271G100', 'MTG017', 'Maternidad de Gallinas', '20271', '100', 'Tecnología Agropecuaria', '', 'Nombre Apellido', '1000000000', 'profesor@pascualbravo.edu.co', '', ''],
@@ -39,7 +39,7 @@ export default function CargaCursosExistentes() {
       nota={<>
         El curso <b>ya debe existir en Moodle</b>: se busca por <b>idnumber</b> (lo único obligatorio) y se vincula a Nexo.
         Los datos académicos que no llenes se completan <b>cruzando con las matrículas</b> de SIADI que tengan ese mismo código (asignatura, programa, periodo); nombre completo, nombre corto, categoría y fechas salen de Moodle.
-        Si no se encuentra el curso, la fila queda en error — para crear uno nuevo usa Carga Masiva &gt; Cursos.
+        Si no se encuentra el curso, la fila queda en error — para crear cursos nuevos usa Carga Masiva &gt; Cursos.
       </>}
       subir={uploadExcelCursosExistentes}
       procesar={processExcelCursosExistentes}
