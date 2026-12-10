@@ -39,7 +39,7 @@ export default function CargaCursos() {
       }]}
       nota={<>
         Cada curso queda <b>pendiente</b> con el formato de SICAU (idnumber = código + periodo + grupo) y se crea en Moodle desde Sincronización &gt; Cursos.<br /><br />
-        Esta carga <b>solo crea</b>: si el curso ya existe en Moodle, la fila queda en error. Para vincular a Nexo cursos que ya están en Moodle usa Carga Masiva &gt; Cursos Existentes.
+        Esta carga <b>solo crea</b>: si el curso ya existe en Moodle, la fila queda en error. Para vincular a Nexo cursos que ya están en Moodle usa Carga Masiva &gt; Migrar Cursos.
       </>}
       subir={uploadExcelCursos}
       procesar={processExcelCursos}
