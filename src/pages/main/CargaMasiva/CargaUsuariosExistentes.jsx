@@ -39,6 +39,7 @@ export default function CargaUsuariosExistentes() {
         Si se encuentra, queda en Nexo con su cuenta de Moodle vinculada y <b>sincronizado</b>.
         Si no se encuentra, se crea igual pero <b>pendiente</b>: no llega a Moodle hasta que le des Sincronizar en Módulo Usuarios.
         Los que ya estén en Nexo (por correo o documento) quedan en el reporte de errores, no se duplican.
+        El archivo se lee en tu navegador y se envía por lotes, así que puedes subir un periodo completo sin que se corte.
       </>}
       subir={uploadExcelUsuariosExistentes}
       procesar={processExcelUsuariosExistentes}

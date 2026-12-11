@@ -99,6 +99,7 @@ export default function CargaMasiva({ titulo, descripcion, icono: Icono, plantil
   ]
   const ocupado = estado === 'subiendo' || estado === 'procesando'
   const pctProgreso = progreso?.total ? Math.round((progreso.procesadas / progreso.total) * 100) : 0
+  const esBlob = !!r.errorFileUrl?.startsWith('blob:')
 
   return (
     <div className="cm-page estilo-hub">
@@ -243,7 +244,10 @@ export default function CargaMasiva({ titulo, descripcion, icono: Icono, plantil
           ))}
           <div className="cm-res-descarga">
             {r.errorFileUrl ? (
-              <a className="btn-secondary" href={`${API_BASE}${r.errorFileUrl}`} download><Download size={15} /> Descargar reporte de errores</a>
+              // Las cargas que mandan las filas en el body (sin subir el Excel) arman el
+              // reporte en el navegador y pasan un blob; las demás, una ruta de la API.
+              <a className="btn-secondary" href={esBlob ? r.errorFileUrl : `${API_BASE}${r.errorFileUrl}`}
+                download={esBlob ? 'errores_de_carga.xlsx' : undefined}><Download size={15} /> Descargar reporte de errores</a>
             ) : (
               <button type="button" className="btn-secondary" disabled title="Solo se genera si hay registros con errores"><Download size={15} /> Descargar reporte de errores</button>
             )}
