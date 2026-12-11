@@ -96,6 +96,12 @@ button.cm-btn-elegir { min-height: 42px; padding: 0 22px; }
 .cm-error svg.lucide { stroke: #b91c1c; }
 :root[data-theme="dark"] .cm-error { color: #f87171; }
 .cm-spin { animation: cm-girar 1s linear infinite; }
+
+/* Barra de avance: la API procesa el Excel por lotes y devuelve filas procesadas / total. */
+.cm-progreso { flex: 1 1 220px; min-width: 200px; display: flex; flex-direction: column; gap: 5px; }
+.cm-progreso-riel { height: 8px; border-radius: 999px; background: var(--bg-surface-alt); border: 1px solid var(--border-soft); overflow: hidden; }
+.cm-progreso-barra { height: 100%; border-radius: 999px; background: var(--cm-marca); transition: width 0.3s ease; }
+.cm-progreso-texto { font-size: 0.82rem; color: var(--text-muted); }
 @keyframes cm-girar { to { transform: rotate(360deg); } }
 
 /* Información / plantillas */
