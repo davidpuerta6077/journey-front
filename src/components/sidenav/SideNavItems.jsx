@@ -47,6 +47,7 @@ export const menuItems = [
       ]},
       { label: 'Carga Masiva', icon: Upload, children: [
           { label: 'Usuarios', icon: Users, path: '/carga/usuarios', submoduleCode: 'bulk_upload_users' },
+          { label: 'Migrar Usuarios', icon: Users, path: '/carga/usuarios-existentes', submoduleCode: 'bulk_upload_users_existentes' },
           { label: 'Cursos', icon: BookOpen, path: '/carga/cursos', submoduleCode: 'bulk_upload_courses' },
           { label: 'Migrar Cursos', icon: BookOpen, path: '/carga/cursos-existentes', submoduleCode: 'bulk_upload_courses_existentes' },
           { label: 'Matrículas', icon: GraduationCap, path: '/carga/matriculas', submoduleCode: 'bulk_upload_enrollments' },
