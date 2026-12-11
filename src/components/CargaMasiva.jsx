@@ -15,7 +15,8 @@ const TAMANO_MAX_MB = 50 // límite de express-fileupload en la API
 //  - titulo, descripcion, icono (componente lucide)
 //  - plantillas: [{ nombre, descripcion, archivo, filas: [[encabezados], ...ejemplos], campos: [{ col, desc }] }]
 //  - nota: texto/JSX extra en el panel de información (opcional)
-//  - subir(file) -> filePath, procesar(filePath) -> resultado de la API
+//  - subir(file) -> filePath, procesar(filePath, onProgreso) -> resultado de la API
+//    (onProgreso({ procesadas, total }) es opcional: lo usan las cargas que van por lotes)
 //  - resumen(resultado) -> [{ label, valor, tono: 'ok' | 'error' | 'info' | 'marca', icono }] (opcional;
 //    por defecto procesados / correctos / con errores a partir de successCount y errorCount)
 export default function CargaMasiva({ titulo, descripcion, icono: Icono, plantillas, nota, subir, procesar, resumen, accept = '.xlsx,.xls' }) {
@@ -24,13 +25,14 @@ export default function CargaMasiva({ titulo, descripcion, icono: Icono, plantil
   const [estado, setEstado] = useState('idle') // idle | subiendo | listo | procesando | hecho | error
   const [resultado, setResultado] = useState(null)
   const [errorMsg, setErrorMsg] = useState('')
+  const [progreso, setProgreso] = useState(null) // { procesadas, total } si la carga va por lotes
   const [descargo, setDescargo] = useState(false)
   const [camposAbiertos, setCamposAbiertos] = useState(null)
   const [arrastrando, setArrastrando] = useState(false)
   const inputRef = useRef(null)
 
   const reiniciar = () => {
-    setArchivo(null); setFilePath(null); setEstado('idle'); setResultado(null); setErrorMsg('')
+    setArchivo(null); setFilePath(null); setEstado('idle'); setResultado(null); setErrorMsg(''); setProgreso(null)
     if (inputRef.current) inputRef.current.value = ''
   }
 
@@ -63,9 +65,9 @@ export default function CargaMasiva({ titulo, descripcion, icono: Icono, plantil
 
   const procesarArchivo = async () => {
     if (!filePath) return
-    setEstado('procesando'); setErrorMsg('')
+    setEstado('procesando'); setErrorMsg(''); setProgreso(null)
     try {
-      setResultado(await procesar(filePath))
+      setResultado(await procesar(filePath, setProgreso))
       setEstado('hecho')
     } catch (e) {
       setErrorMsg(e.message); setEstado('error')
@@ -96,6 +98,7 @@ export default function CargaMasiva({ titulo, descripcion, icono: Icono, plantil
     { label: 'Registros con errores', valor: r.errorCount || 0, tono: 'error', icono: AlertTriangle },
   ]
   const ocupado = estado === 'subiendo' || estado === 'procesando'
+  const pctProgreso = progreso?.total ? Math.round((progreso.procesadas / progreso.total) * 100) : 0
 
   return (
     <div className="cm-page estilo-hub">
@@ -153,7 +156,9 @@ export default function CargaMasiva({ titulo, descripcion, icono: Icono, plantil
                   <strong>{archivo.name}</strong>
                   <span>{(archivo.size / 1024).toFixed(0)} KB · {
                     estado === 'subiendo' ? 'Subiendo...' : estado === 'listo' ? 'Listo para procesar'
-                      : estado === 'procesando' ? 'Procesando...' : estado === 'hecho' ? 'Procesado' : 'No se pudo cargar'}</span>
+                      : estado === 'procesando' ? (progreso ? `Procesando ${progreso.procesadas} de ${progreso.total} filas...` : 'Procesando...')
+                        : estado === 'hecho' ? 'Procesado' : 'No se pudo cargar'}</span>
+
                 </div>
                 {!ocupado && (
                   <button type="button" className="btn-icon cm-quitar" onClick={reiniciar} aria-label="Quitar archivo"><X size={16} /></button>
@@ -177,6 +182,15 @@ export default function CargaMasiva({ titulo, descripcion, icono: Icono, plantil
               <Settings size={16} className={estado === 'procesando' ? 'cm-spin' : ''} />
               {estado === 'procesando' ? 'Procesando...' : 'Procesar archivo'}
             </button>
+            {estado === 'procesando' && progreso && (
+              <div className="cm-progreso">
+                <div className="cm-progreso-riel" role="progressbar" aria-valuemin={0} aria-valuemax={progreso.total} aria-valuenow={progreso.procesadas}
+                  aria-label={`Procesadas ${progreso.procesadas} de ${progreso.total} filas`}>
+                  <div className="cm-progreso-barra" style={{ width: `${pctProgreso}%` }} />
+                </div>
+                <span className="cm-progreso-texto">{progreso.procesadas} de {progreso.total} filas ({pctProgreso}%)</span>
+              </div>
+            )}
             {estado === 'error' && <p className="cm-error" role="alert"><AlertTriangle size={15} /> {errorMsg}</p>}
           </div>
         </section>
