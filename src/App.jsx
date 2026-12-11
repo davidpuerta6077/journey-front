@@ -24,6 +24,7 @@ import CargaMatriculas from './pages/main/CargaMasiva/CargaMatriculas'
 import CargaCancelaciones from './pages/main/CargaMasiva/CargaCancelaciones'
 import CargaCursos from './pages/main/CargaMasiva/CargaCursos'
 import CargaCursosExistentes from './pages/main/CargaMasiva/CargaCursosExistentes'
+import CargaUsuariosExistentes from './pages/main/CargaMasiva/CargaUsuariosExistentes'
 import CatalogoCursos from './pages/main/CatalogoCursos/CatalogoCursos'
 
 import ReglasActivas from './pages/main/Regla/ReglasActivas'
@@ -136,6 +137,11 @@ function App() {
           <Route path="carga/cursos-existentes" element={
             <PrivateRoute submoduleCode="bulk_upload_courses_existentes">
               <CargaCursosExistentes />
+            </PrivateRoute>
+          } />
+          <Route path="carga/usuarios-existentes" element={
+            <PrivateRoute submoduleCode="bulk_upload_users_existentes">
+              <CargaUsuariosExistentes />
             </PrivateRoute>
           } />
           <Route path="carga/matriculas" element={

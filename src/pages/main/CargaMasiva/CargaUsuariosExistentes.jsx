@@ -1,0 +1,53 @@
+import { Users, Database, ArrowRightLeft, Clock, AlertTriangle } from 'lucide-react'
+import CargaMasiva from '../../../components/CargaMasiva'
+import { uploadExcelUsuariosExistentes } from '../../../services/carga/uploadExcelUsuariosExistentes'
+import { processExcelUsuariosExistentes } from '../../../services/carga/processExcelUsuariosExistentes'
+
+const COLUMNAS = [
+  'documento', 'nombres', 'apellidos', 'correo_institucional', 'correo_personal',
+  'telefono', 'celular', 'jornada', 'plan_estudios', 'departamento',
+]
+
+const CAMPOS = [
+  { col: 'documento', desc: 'Obligatorio. Es el idnumber con el que se busca al usuario en Moodle si el correo no coincide, y queda como su contraseña en Nexo.' },
+  { col: 'nombres / apellidos', desc: 'Obligatorios. Se guardan normalizados (Nombre Apellido).' },
+  { col: 'correo_institucional', desc: 'Obligatorio. Es la primera búsqueda contra Moodle y el correo con el que queda en Nexo.' },
+  { col: 'correo_personal', desc: 'Opcional.' },
+  { col: 'telefono / celular', desc: 'Opcionales.' },
+  { col: 'jornada / plan_estudios / departamento', desc: 'Opcionales; si van vacíos quedan sin dato y se completan luego desde SICAU.' },
+]
+
+export default function CargaUsuariosExistentes() {
+  return (
+    <CargaMasiva
+      titulo="Migrar Usuarios"
+      descripcion="Trae a Nexo usuarios que ya existen en Moodle (del sistema anterior), vinculándolos con su cuenta. Sube un archivo por periodo."
+      icono={Users}
+      accept=".xlsx"
+      plantillas={[{
+        nombre: 'Plantilla para migrar usuarios',
+        descripcion: 'Una fila por usuario. Obligatorios: documento, nombres, apellidos y correo institucional.',
+        archivo: 'plantilla_migrar_usuarios.xlsx',
+        filas: [
+          COLUMNAS,
+          ['1000000000', 'Nombre', 'Apellido', 'nombre.apellido123@pascualbravo.edu.co', 'personal@gmail.com', '', '3000000000', '', '', ''],
+        ],
+        campos: CAMPOS,
+      }]}
+      nota={<>
+        Cada usuario se busca en Moodle <b>por correo institucional</b> y, si no aparece, <b>por documento</b> (idnumber).
+        Si se encuentra, queda en Nexo con su cuenta de Moodle vinculada y <b>sincronizado</b>.
+        Si no se encuentra, se crea igual pero <b>pendiente</b>: no llega a Moodle hasta que le des Sincronizar en Módulo Usuarios.
+        Los que ya estén en Nexo (por correo o documento) quedan en el reporte de errores, no se duplican.
+      </>}
+      subir={uploadExcelUsuariosExistentes}
+      procesar={processExcelUsuariosExistentes}
+      resumen={(r) => [
+        { label: 'Registros procesados', valor: (r.vinculados || 0) + (r.pendientes || 0) + (r.errorCount || 0), tono: 'marca', icono: Database },
+        { label: 'Vinculados a Moodle', valor: r.vinculados || 0, tono: 'ok', icono: ArrowRightLeft },
+        { label: 'Creados pendientes', valor: r.pendientes || 0, tono: 'info', icono: Clock },
+        { label: 'Registros con errores', valor: r.errorCount || 0, tono: 'error', icono: AlertTriangle },
+      ]}
+    />
+  )
+}
