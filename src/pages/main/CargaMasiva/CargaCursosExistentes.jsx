@@ -1,4 +1,4 @@
-import { BookOpen, Database, ArrowRightLeft, AlertTriangle } from 'lucide-react'
+import { BookCheck } from 'lucide-react'
 import CargaMasiva from '../../../components/CargaMasiva'
 import { uploadExcelCursosExistentes } from '../../../services/carga/uploadExcelCursosExistentes'
 import { processExcelCursosExistentes } from '../../../services/carga/processExcelCursosExistentes'
@@ -24,11 +24,15 @@ export default function CargaCursosExistentes() {
     <CargaMasiva
       titulo="Migrar Cursos"
       descripcion="Vincula a Nexo cursos que ya existen en Moodle (de SIADI u otro origen), con sus datos académicos. Nunca crea cursos nuevos."
-      icono={BookOpen}
+      icono={BookCheck}
       accept=".xlsx"
+      obligatorias={[]}
+      textoProcesar={(n) => `Migrar ${n.toLocaleString('es-CO')} cursos`}
+      reanudable
+      columnasError={[{ key: 'idnumber', label: 'idnumber' }, { key: 'nombre_asignatura', label: 'Asignatura' }]}
       plantillas={[{
         nombre: 'Plantilla para migrar cursos',
-        descripcion: 'Una fila por curso que ya está en Moodle. Basta el idnumber; lo demás es opcional.',
+        descripcion: 'Una fila por curso que ya está en Moodle. Basta el idnumber; lo demás es opcional. Borra la fila de ejemplo.',
         archivo: 'plantilla_migrar_cursos.xlsx',
         filas: [
           COLUMNAS,
@@ -39,14 +43,14 @@ export default function CargaCursosExistentes() {
       nota={<>
         El curso <b>ya debe existir en Moodle</b>: se busca por <b>idnumber</b> (lo único obligatorio) y se vincula a Nexo.
         Los datos académicos que no llenes se completan <b>cruzando con las matrículas</b> de SIADI que tengan ese mismo código (asignatura, programa, periodo); nombre completo, nombre corto, categoría y fechas salen de Moodle.
-        Si no se encuentra el curso, la fila queda en error — para crear cursos nuevos usa Carga Masiva &gt; Cursos.
+        Si no se encuentra el curso, la fila queda en error. Para crear cursos nuevos usa Carga Masiva &gt; Cursos.
       </>}
       subir={uploadExcelCursosExistentes}
       procesar={processExcelCursosExistentes}
       resumen={(r) => [
-        { label: 'Registros procesados', valor: (r.migrados || 0) + (r.errorCount || 0), tono: 'marca', icono: Database },
-        { label: 'Cursos vinculados', valor: r.migrados || 0, tono: 'ok', icono: ArrowRightLeft },
-        { label: 'Registros con errores', valor: r.errorCount || 0, tono: 'error', icono: AlertTriangle },
+        { label: 'Registros procesados', valor: (r.migrados || 0) + (r.errorCount || 0), tono: 'marca' },
+        { label: 'Cursos vinculados', valor: r.migrados || 0, tono: 'ok' },
+        { label: 'Registros con errores', valor: r.errorCount || 0, tono: 'error' },
       ]}
     />
   )

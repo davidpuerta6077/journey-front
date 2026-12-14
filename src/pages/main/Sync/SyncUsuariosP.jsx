@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, Fragment } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef, Fragment } from 'react'
 import Paginacion from '../../../components/Paginacion'
 import ColumnFilter from '../../../components/ColumnFilter'
 import useColumnFilters from '../../../components/useColumnFilters'
@@ -194,12 +194,17 @@ export default function SyncUsuariosP() {
 
   const esModoCola = MODOS_COLA.includes(filterEstado)
 
+  // Solo cuenta la respuesta de la última petición: una búsqueda anterior más lenta
+  // no puede pisar el resultado de la actual.
+  const ultimaCarga = useRef(0)
   const loadUsers = useCallback(async () => {
+    const id = ++ultimaCarga.current
     setLoading(true)
     try {
       const { items: data, total: count } = esModoCola
         ? await fetchUsers({ flaggedOnly: true })
         : await fetchUsers({ search: searchDebounced, jornada: filterJornada, page, perPage })
+      if (id !== ultimaCarga.current) return
       setItems(data)
       setTotal(count)
     } catch (e) {

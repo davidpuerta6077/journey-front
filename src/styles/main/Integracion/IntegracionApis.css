@@ -84,3 +84,21 @@
 @media (max-width: 600px) {
   .api-status-page .sync-page-header { flex-direction: column; align-items: flex-start; gap: 12px; }
 }
+
+/* Estados extra para Configuración > Moodle (EstadoConexionesMoodle en Configuracion.jsx) */
+.api-status-card.is-advertencia { border-color: #fde68a; }
+.api-status-card.is-advertencia .api-status-icon { background: #fffbeb; color: #b45309; }
+.api-status-badge.is-advertencia   { background: #fef3c7; color: #92400e; }
+.api-status-badge.is-sin_configurar { background: #f1f5f9; color: #475569; }
+
+.moodle-estado { margin-bottom: 28px; }
+.moodle-estado-cabecera { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.moodle-estado-cabecera h3 { margin: 0 0 2px; font-size: 1.05rem; font-weight: 600; color: var(--hub-titulo, #2d4375); }
+.moodle-estado-cabecera .modal-hint { margin: 0; }
+.moodle-estado-uso { margin: 0; font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; }
+.moodle-estado .api-status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) { .moodle-estado .api-status-grid { grid-template-columns: 1fr; } }
+.moodle-datos-titulo { margin: 0 0 12px; font-size: 1.05rem; font-weight: 600; color: var(--hub-titulo, #2d4375); }
+/* En pantallas angostas la etiqueta de estado baja de línea en vez de apretar el título. */
+.moodle-estado .api-status-card-header { flex-wrap: wrap; }
+.moodle-estado .api-status-titles { flex: 1 1 200px; }

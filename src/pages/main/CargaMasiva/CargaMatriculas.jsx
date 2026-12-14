@@ -50,6 +50,7 @@ export default function CargaMatriculas() {
       nota={<>Para cursos migrados desde Moodle, la columna <b>code</b> es el idnumber del curso (se ve en Módulos &gt; Cursos).</>}
       subir={uploadExcelMatriculas}
       procesar={processExcelMatriculas}
+      columnasError={[{ key: 'code', label: 'Curso' }, { key: 'email', label: 'Correo' }]}
     />
   )
 }

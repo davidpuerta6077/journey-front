@@ -4,9 +4,7 @@ import { AlarmClock, ListTodo, PenLine, CalendarPlus, RefreshCw, Bell, CheckCirc
 import { fetchMyTasks } from '../services/atom/fetchMyTasks'
 import { getActividades } from '../services/onix/getActividades'
 import { getRegistros } from '../services/onix/getRegistros'
-import { fetchIndicadorUsuarios } from '../services/home/fetchIndicadorUsuarios'
-import { fetchIndicadorCursos } from '../services/home/fetchIndicadorCursos'
-import { fetchIndicadorMatriculas } from '../services/home/fetchIndicadorMatriculas'
+import { fetchIndicadoresNexo } from '../services/home/fetchIndicadoresNexo'
 import { fetchNotifications } from '../services/notifications/fetchNotifications'
 import { generada } from './main/Informes/evidencias'
 import { MESES, periodoActual } from './main/Informes/periodo'
@@ -51,12 +49,12 @@ export default function HomeAlertas({ conOnix, conNexo }) {
           titulo: `${plural(faltan, 'cosa', 'cosas')} sin redactar`, texto: `En tu informe de ${mes} (Onix-IA).` }]
       })
 
-    const nexo = !conNexo ? Promise.resolve([]) : Promise.all([fetchIndicadorUsuarios(), fetchIndicadorCursos(), fetchIndicadorMatriculas()])
-      .then(([u, c, m]) => {
+    const nexo = !conNexo ? Promise.resolve([]) : fetchIndicadoresNexo(2)
+      .then(({ pendientes: { usuarios: u, cursos: c, matriculas: m } }) => {
         const total = u + c + m
         return [total > 0 && { id: 'nexo-sync', Icono: RefreshCw, to: '/HomeNexo',
           titulo: plural(total, 'proceso pendiente', 'procesos pendientes'),
-          texto: `Por sincronizar en Nexo: ${u} usuarios, ${c} cursos, ${m} matrículas.` }]
+          texto: `Por sincronizar en Nexo: ${plural(u, 'usuario', 'usuarios')}, ${plural(c, 'curso', 'cursos')}, ${plural(m, 'matrícula', 'matrículas')}.` }]
       })
 
     // Las de Atom (tareas vencidas) ya salen arriba con su conteo: aquí solo las demás

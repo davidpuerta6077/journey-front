@@ -350,10 +350,10 @@ export default function CatalogoCursos() {
   if (asignaturas === null) return <div className="loading-box"><span className="loader"></span>Cargando catálogo...</div>
 
   return (
-    <div className="cat-pagina">
+    <div className="cat-pagina cat-nexo">
       <div className="cat-barra">
         <div>
-          <h3 className="cat-titulo">Asignaturas y Programas</h3>
+          <h2 className="cat-titulo">Asignaturas y Programas</h2>
           <p className="asignia-ayuda">Departamentos, programas y asignaturas (con sus códigos) para estandarizar la Carga Masiva de Cursos.</p>
         </div>
         <div className="cat-acciones">

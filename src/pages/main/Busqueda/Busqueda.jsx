@@ -11,7 +11,6 @@ import "../../../styles/main/Busqueda/Busqueda.css"
 // Mismas keys que Módulo Cursos / Módulo Matrículas: si ya se visitó esa
 // pantalla en esta sesión, la búsqueda arranca con esos datos sin esperar.
 const COURSES_CACHE_KEY = 'courses-list'
-const ENROLLMENTS_CACHE_KEY = 'enrollments-list'
 const MIN_CHARS = 2
 const MAX_RESULTADOS = 8
 
@@ -57,16 +56,24 @@ export default function Busqueda() {
   const buscando = term.length >= MIN_CHARS
 
   const [courses, setCourses] = useState(() => getCached(COURSES_CACHE_KEY) || [])
-  const [enrollments, setEnrollments] = useState(() => getCached(ENROLLMENTS_CACHE_KEY) || [])
+  const [matriculas, setMatriculas] = useState({ items: [], total: 0 })
   const [users, setUsers] = useState([])
   const [loadingUsers, setLoadingUsers] = useState(false)
 
-  // Cursos y matrículas: se cargan completos una sola vez (como en sus
-  // propios módulos) y se filtran en el cliente al escribir.
+  // Cursos: se cargan completos una sola vez (como en su módulo) y se filtran en el cliente.
   useEffect(() => {
     fetchCourses().then(data => { setCached(COURSES_CACHE_KEY, data); setCourses(data) }).catch(() => {})
-    fetchEnrollmentsList().then(data => { setCached(ENROLLMENTS_CACHE_KEY, data); setEnrollments(data) }).catch(() => {})
   }, [])
+
+  // Matrículas (~150k): se buscan en el servidor, igual que en Módulo Matrículas.
+  useEffect(() => {
+    if (!buscando) return
+    let cancelado = false
+    fetchEnrollmentsList({ search: term, perPage: MAX_RESULTADOS })
+      .then(data => { if (!cancelado) setMatriculas(data) })
+      .catch(() => { if (!cancelado) setMatriculas({ items: [], total: 0 }) })
+    return () => { cancelado = true }
+  }, [term, buscando])
 
   // Usuarios puede ser una lista enorme: se busca en el servidor (GET
   // /users/search?q=), no se carga todo de antemano.
@@ -87,13 +94,6 @@ export default function Busqueda() {
       `${c.fullname || ''} ${c.shortname || ''} ${c.idnumber || ''} ${c.nombre_profesor || ''}`.toLowerCase().includes(term)
     )
   }, [courses, term, buscando])
-
-  const enrollmentsResult = useMemo(() => {
-    if (!buscando) return []
-    return enrollments.filter(e =>
-      `${e.nombre_estudiante || ''} ${e.email || ''} ${e.nombre_asignatura || ''} ${e.codigo_journey || ''}`.toLowerCase().includes(term)
-    )
-  }, [enrollments, term, buscando])
 
   const irAUsuarios = (u) => navigate('/modulos/usuarios', { state: { q: u.email || u.documento || '' } })
   const irACursos = (c) => navigate('/modulos/cursos', { state: { q: c.shortname || c.idnumber || '' } })
@@ -157,10 +157,10 @@ export default function Busqueda() {
             )}
           </Seccion>
 
-          <Seccion icon={GraduationCap} titulo="Matrículas" total={enrollmentsResult.length}>
-            {enrollmentsResult.length === 0 && <p className="busqueda-empty">Sin resultados.</p>}
+          <Seccion icon={GraduationCap} titulo="Matrículas" total={matriculas.total}>
+            {matriculas.total === 0 && <p className="busqueda-empty">Sin resultados.</p>}
             <div className="busqueda-list">
-              {enrollmentsResult.slice(0, MAX_RESULTADOS).map(e => (
+              {matriculas.items.map(e => (
                 <Item
                   key={e.id}
                   icon={GraduationCap}
@@ -170,8 +170,8 @@ export default function Busqueda() {
                 />
               ))}
             </div>
-            {enrollmentsResult.length > MAX_RESULTADOS && (
-              <p className="busqueda-empty">+{enrollmentsResult.length - MAX_RESULTADOS} más en Módulo Matrículas.</p>
+            {matriculas.total > MAX_RESULTADOS && (
+              <p className="busqueda-empty">+{matriculas.total - MAX_RESULTADOS} más en Módulo Matrículas.</p>
             )}
           </Seccion>
         </div>

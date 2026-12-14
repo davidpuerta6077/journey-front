@@ -25,6 +25,7 @@ export default function CargaUsuarios() {
       }]}
       subir={uploadExcel}
       procesar={processExcel}
+      columnasError={[{ key: 'document', label: 'Documento' }, { key: 'email', label: 'Correo' }]}
     />
   )
 }

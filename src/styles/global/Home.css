@@ -185,3 +185,42 @@
   -webkit-mask: var(--icon) center / contain no-repeat;
   mask: var(--icon) center / contain no-repeat;
 }
+
+/* ─── Proporciones por tamaño de pantalla ───
+   La columna de alertas a 3/12 quedaba en ~230px en portátil: el texto se partía en muchas
+   líneas y la lista se desplazaba por dentro, mientras el saludo ocupaba todo lo demás.
+   Las 6 herramientas van en cuadrícula de 3 x 2 (en celular 2 x 3). */
+@media (min-width: 701px) { .hub-tools-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Íconos del menú que son componentes (lucide/castor): mismo tamaño y degradado que los de imagen */
+.hub-tool-icon-svg { flex: none; width: 32px; height: 32px; }
+
+@media (min-width: 1201px) {
+  .hub-welcome, .hub-tools { grid-column: 1 / span 8; }
+  .hub-alerts { grid-column: 9 / span 4; }
+}
+/* Portátil: más ancho para alertas; las herramientas pasan a dos filas y dan altura al panel */
+@media (min-width: 1201px) and (max-width: 1599px) {
+  .hub-welcome, .hub-tools { grid-column: 1 / span 7; }
+  .hub-alerts { grid-column: 8 / span 5; padding: 20px; }
+  .hub-welcome { padding: 24px 28px; min-height: 0; }
+  .hub-welcome h1 { font-size: 1.5rem; }
+  .hub-welcome-quote { margin-top: 10px; }
+  .hub-welcome-quote p { font-size: 0.95rem; line-height: 1.5; }
+  .hub-tool-card { min-height: 100px; }
+}
+/* Tablet: una columna; el saludo más bajo y las alertas antes de las herramientas */
+@media (max-width: 1200px) {
+  .hub-welcome { grid-row: 1; padding: 22px 24px; min-height: 0; }
+  .hub-welcome h1 { font-size: 1.4rem; }
+  .hub-welcome-quote { margin-top: 8px; }
+  .hub-welcome-quote p { font-size: 0.92rem; line-height: 1.5; }
+  .hub-alerts { grid-row: 2; }
+  .hub-tools { grid-row: 3; }
+  .hub-tool-card { min-height: 96px; }
+}
+/* Pantalla grande: alertas un poco más compactas para que 5 quepan sin desplazar */
+@media (min-width: 1600px) {
+  .hub-alerts { padding: 20px 24px; }
+  .hub-alert-item { padding: 10px 4px; }
+  .hub-welcome { min-height: 184px; }
+}

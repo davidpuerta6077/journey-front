@@ -24,6 +24,7 @@ export default function CargaCancelaciones() {
       nota={<>Igual que elegir <b>Cancelado</b> en el Módulo de Matrículas: Moodle desmatricula al estudiante en su próxima sincronización. El estudiante y el curso deben existir y estar sincronizados.</>}
       subir={uploadExcelNovedades}
       procesar={processExcelNovedades}
+      columnasError={[{ key: 'code', label: 'Curso' }, { key: 'email', label: 'Correo' }]}
     />
   )
 }

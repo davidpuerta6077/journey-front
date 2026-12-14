@@ -300,7 +300,7 @@ export default function SyncNovedades() {
       <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: 16 }}>
         Matrículas cuyo estado cambió y ya no es "Matriculado": traslados de grupo/curso, cancelaciones,
         retiros, finalizaciones y suspensiones. Selecciona filas y sincroniza para aplicar el cambio en Moodle
-        desde Nexo — un traslado desmatricula del curso viejo y matricula en el nuevo; una cancelación deja al
+        desde Nexo: un traslado desmatricula del curso viejo y matricula en el nuevo; una cancelación deja al
         estudiante suspendido en el curso sin desmatricularlo.
       </p>
 

@@ -1,4 +1,4 @@
-import { Users, Database, ArrowRightLeft, Clock, AlertTriangle } from 'lucide-react'
+import { UserCheck } from 'lucide-react'
 import CargaMasiva from '../../../components/CargaMasiva'
 import { uploadExcelUsuariosExistentes } from '../../../services/carga/uploadExcelUsuariosExistentes'
 import { processExcelUsuariosExistentes } from '../../../services/carga/processExcelUsuariosExistentes'
@@ -9,7 +9,7 @@ const COLUMNAS = [
 ]
 
 const CAMPOS = [
-  { col: 'documento', desc: 'Obligatorio. Es el idnumber con el que se busca al usuario en Moodle si el correo no coincide, y queda como su contraseña en Nexo.' },
+  { col: 'documento', desc: 'Obligatorio. Es el idnumber con el que se busca al usuario en Moodle si el correo no coincide. Importante: también queda como su contraseña inicial en Nexo.' },
   { col: 'nombres / apellidos', desc: 'Obligatorios. Se guardan normalizados (Nombre Apellido).' },
   { col: 'correo_institucional', desc: 'Obligatorio. Es la primera búsqueda contra Moodle y el correo con el que queda en Nexo.' },
   { col: 'correo_personal', desc: 'Opcional.' },
@@ -22,11 +22,16 @@ export default function CargaUsuariosExistentes() {
     <CargaMasiva
       titulo="Migrar Usuarios"
       descripcion="Trae a Nexo usuarios que ya existen en Moodle (del sistema anterior), vinculándolos con su cuenta. Sube un archivo por periodo."
-      icono={Users}
+      icono={UserCheck}
       accept=".xlsx"
+      obligatorias={['documento', 'nombres', 'apellidos', 'correo_institucional']}
+      textoProcesar={(n) => `Migrar ${n.toLocaleString('es-CO')} usuarios`}
+      textoSubiendo="Leyendo archivo..."
+      reanudable
+      columnasError={[{ key: 'documento', label: 'Documento' }, { key: 'correo_institucional', label: 'Correo institucional' }]}
       plantillas={[{
         nombre: 'Plantilla para migrar usuarios',
-        descripcion: 'Una fila por usuario. Obligatorios: documento, nombres, apellidos y correo institucional.',
+        descripcion: 'Una fila por usuario. Obligatorios: documento, nombres, apellidos y correo institucional. Borra la fila de ejemplo.',
         archivo: 'plantilla_migrar_usuarios.xlsx',
         filas: [
           COLUMNAS,
@@ -44,10 +49,10 @@ export default function CargaUsuariosExistentes() {
       subir={uploadExcelUsuariosExistentes}
       procesar={processExcelUsuariosExistentes}
       resumen={(r) => [
-        { label: 'Registros procesados', valor: (r.vinculados || 0) + (r.pendientes || 0) + (r.errorCount || 0), tono: 'marca', icono: Database },
-        { label: 'Vinculados a Moodle', valor: r.vinculados || 0, tono: 'ok', icono: ArrowRightLeft },
-        { label: 'Creados pendientes', valor: r.pendientes || 0, tono: 'info', icono: Clock },
-        { label: 'Registros con errores', valor: r.errorCount || 0, tono: 'error', icono: AlertTriangle },
+        { label: 'Registros procesados', valor: (r.vinculados || 0) + (r.pendientes || 0) + (r.errorCount || 0), tono: 'marca' },
+        { label: 'Vinculados a Moodle', valor: r.vinculados || 0, tono: 'ok' },
+        { label: 'Creados pendientes', valor: r.pendientes || 0, tono: 'info' },
+        { label: 'Registros con errores', valor: r.errorCount || 0, tono: 'error' },
       ]}
     />
   )
