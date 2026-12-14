@@ -15,6 +15,7 @@ import { buildNavSearchIndex, searchNavIndex } from './navSearchIndex'
 import { applyChartTheme } from '../charts/chartTheme'
 import config from "../../config.js";
 import { clearAppToken } from "../../services/auth/tokenManager";
+import { appDeRuta, appDeEnlace, registrarUso } from '../../services/usoApps'
 import logoPositivo from '../../assets/Recursos/Iconos/Para fondo claros/SVG/bravo_hub_positivo.svg'
 import logoNegativo from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/bravo_hub_negativo.svg'
 import logoPascualPositivo from '../../assets/Recursos/Iconos/Para fondo claros/SVG/logo_pascual_positivo.svg'
@@ -127,6 +128,24 @@ const Layout = () => {
   useEffect(() => {
     setUserMenuOpen(false)
   }, [location.pathname])
+
+  // Cuenta las entradas a cada aplicación para "Herramientas frecuentes" del Home: una vez
+  // al entrar (moverse dentro de la misma app no suma) y cada clic a un enlace externo del menú.
+  const correoUso = auth.user?.profile?.email
+  const appActual = useRef(null)
+  useEffect(() => {
+    const app = appDeRuta(location.pathname)
+    if (app && app !== appActual.current) registrarUso(correoUso, app)
+    appActual.current = app
+  }, [location.pathname, correoUso])
+  useEffect(() => {
+    const alClic = (e) => {
+      const a = e.target.closest?.('a[href]')
+      if (a) registrarUso(correoUso, appDeEnlace(a.getAttribute('href')))
+    }
+    document.addEventListener('click', alClic, true)
+    return () => document.removeEventListener('click', alClic, true)
+  }, [correoUso])
   const userMenuRef = useRef(null)
   useEffect(() => {
     if (!userMenuOpen) return
