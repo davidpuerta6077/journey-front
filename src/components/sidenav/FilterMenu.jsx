@@ -174,7 +174,7 @@ export const SidebarItem = ({ item, depth, onOpenMega, megaLabel, onExpandir }) 
 
   return (
     <li>
-      <NavLink to={item.path} end={item.path === '/'} title={item.label} className={({ isActive }) => isActive ? 'active' : ''}>
+      <NavLink to={item.path} end={item.path === '/'} title={item.label} className={({ isActive }) => [item.inicio && 'sidebar-inicio', isActive && 'active'].filter(Boolean).join(' ')}>
         <MenuIcon item={item} />
         <span>{item.label}</span>
         {item.beta && <span className="sidebar-badge-beta">Beta</span>}

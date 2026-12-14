@@ -3,7 +3,7 @@ import {
   Activity, Upload, Shield, Globe, BarChart2, Settings,
   Search, ClipboardList, FlaskConical, History,
   Users, GraduationCap, UserX, Bell, LayoutGrid, ListChecks, LayoutTemplate, Database, Server, Mountain,
-  ShieldCheck, KeyRound, CalendarCheck, UserCheck, BookCheck
+  ShieldCheck, KeyRound, CalendarCheck, UserCheck, BookCheck, Workflow
 } from 'lucide-react'
 import BeaverIcon from './BeaverIcon'
 
@@ -15,7 +15,6 @@ import BeaverIcon from './BeaverIcon'
 // Virtuales, Formularios de Asistencia, Ver Logs, Integración, Reportes,
 // Estadísticas, Configuración) se quedan con su ícono de lucide-react.
 import iconInicio from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/inicio.svg'
-import iconNexo from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/naxo.svg'
 import iconCentroSoporte from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/centro_de_soporte.svg'
 import iconHub from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/hub.svg'
 import iconVisor from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/visor.svg'
@@ -32,8 +31,9 @@ import iconModulos from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/mod
 import iconPermisos from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/permisos.svg'
 
 export const menuItems = [
-  { label: 'Home', icon: iconInicio, path: '/' },
-  { label: 'Nexo', icon: iconNexo, nexoApp: true, moduleCode: 'nexo_sync', path: '/HomeNexo', children: [
+  { label: 'Home', icon: iconInicio, path: '/', inicio: true },
+  { type: 'divider' },
+  { label: 'Nexo', icon: Workflow, nexoApp: true, moduleCode: 'nexo_sync', path: '/HomeNexo', children: [
       { label: 'Sincronización', icon: RefreshCw, children: [
           { label: 'Cursos', icon: BookOpen, path: '/sync/cursos', submoduleCode: 'sync_courses' },
           { label: 'Usuarios', icon: Users, path: '/sync/usuarios', submoduleCode: 'sync_users' },

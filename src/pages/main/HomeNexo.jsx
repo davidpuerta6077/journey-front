@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import {
   Users, BookOpen, GraduationCap, RefreshCw, Upload, Shield,
-  Search, ArrowUpRight, PlusCircle, Pencil, Trash2,
+  Search, ArrowUpRight, PlusCircle, Pencil, Trash2, Workflow,
 } from 'lucide-react'
 import { fetchIndicadoresNexo } from '../../services/home/fetchIndicadoresNexo'
 import { fetchActividadRecienteNexo } from '../../services/home/fetchActividadRecienteNexo'
@@ -148,7 +148,7 @@ export default function HomeNexo() {
       {/* ── Encabezado ── */}
       <div className="nexo-home-header">
         <div>
-          <h1>Nexo</h1>
+          <h1 className="nexo-marca"><Workflow size={30} strokeWidth={2.25} aria-hidden="true" /><span>Nexo</span></h1>
           <p>Gestiona, sincroniza y mantén la información de tus procesos académicos en un solo lugar.</p>
         </div>
         <div className="nexo-home-header-actions">
