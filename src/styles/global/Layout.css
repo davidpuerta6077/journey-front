@@ -442,17 +442,10 @@
   font-weight: 600;
 }
 
-/* ─── HOME: botón propio, centrado y con recuadro, separado del resto por un divisor ─── */
-.sidebar a.sidebar-inicio {
-  justify-content: center;
-  width: calc(100% - 24px);
-  margin: 8px 12px 2px;
-  border: 1px solid rgba(255,255,255,0.28);
-  color: #f1f5f9;
-  font-weight: 600;
-}
-.sidebar a.sidebar-inicio:hover { border-color: rgba(255,255,255,0.5); background: rgba(255,255,255,0.08); }
-.sidebar a.sidebar-inicio.active { border-color: rgba(255,255,255,0.55); background: rgba(255,255,255,0.14); }
+/* ─── Sin Home en el menú (el logo lleva al inicio): NEXO arranca con un poco de aire ─── */
+.sidebar > ul > li:first-child { margin-top: 10px; }
+.navbar-brand-link { text-decoration: none; cursor: pointer; }
+.navbar-brand-link:focus-visible { outline: 2px solid #9b6cff; outline-offset: 3px; }
 
 /* ─── GRUPO CON HOME PROPIO (texto navega, flecha expande) ─── */
 .sidebar-group-row { padding: 0 !important; }
@@ -611,7 +604,6 @@
   }
   .sidebar-mini .submenu { display: none; }
   .sidebar-mini .sidebar-section-divider { margin: 6px 4px; }
-  .sidebar-mini a.sidebar-inicio { width: calc(100% - 12px); margin: 8px 6px 2px; padding: 10px 0; }
   .sidebar-mini .sidebar-chevron-btn { display: none; }
   .sidebar-mini .sidebar-group-link { justify-content: center; padding: 12px 0; }
 }
