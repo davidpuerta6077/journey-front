@@ -478,8 +478,7 @@
 }
 
 /* ─── NEXO SYNC ───
-   La aplicación principal resalta en el menú: NEXO en mayúsculas y negrita con el degradado
-   blanco → amarillo de los íconos sobre fondo oscuro (configurable en Apariencia), igual el ícono. */
+   La aplicación principal resalta en el menú: NEXO en mayúsculas, blanco con un toque de morado. */
 .nexo-toggle {
   font-weight: 650 !important;
   font-size: 0.95rem !important;
@@ -490,7 +489,7 @@
   font-weight: 650;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  background: linear-gradient(100deg, var(--icono-oscuro-desde, #ffffff) 0%, var(--icono-oscuro-hasta, #f9ec8f) 55%);
+  background: linear-gradient(100deg, #ffffff 35%, #d8ccff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -498,10 +497,10 @@
 :root .sidebar .nexo-toggle svg.lucide.sidebar-icon {
   width: 20px;
   height: 20px;
-  stroke: var(--icono-oscuro-hasta, #f9ec8f);
+  stroke: #e6deff;
   stroke-width: 2.25;
 }
-.nexo-toggle .sidebar-chevron-btn { color: var(--icono-oscuro-hasta, #f9ec8f); }
+.nexo-toggle .sidebar-chevron-btn { color: #e6deff; }
 .nexo-toggle:hover {
   background: rgba(125,211,252,0.07) !important;
  
