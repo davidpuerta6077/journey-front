@@ -9,7 +9,6 @@ import { menuItems } from '../components/sidenav/SideNavItems'
 import { filterMenuByPermissions } from '../components/sidenav/FilterMenu'
 // Tarjetas de "Herramientas frecuentes": fondo blanco, así que usan el set
 // "Para fondo claros" (mismo criterio que el logo positivo del nav).
-import iconNexoClaro from '../assets/Recursos/Iconos/Para fondo claros/SVG/nexo.svg'
 // C0deX es un constructor de páginas: ícono de plantilla de página en vez del birrete del set
 import iconCodexClaro from '../assets/Recursos/Iconos/Para fondo claros/SVG/codex_constructor.svg'
 import iconVisorClaro from '../assets/Recursos/Iconos/Para fondo claros/SVG/visor_1.svg'
@@ -30,7 +29,7 @@ import HomeAlertas from './HomeAlertas'
 const CANTIDAD_HERRAMIENTAS = 6
 const POR_DEFECTO = ['Nexo', 'C0deX', 'Visor', 'Proyectos', 'Campus Bebras', 'Onix-IA', 'Mi cátedra', 'Acudex']
 const ICONO_CLARO = {
-  Nexo: iconNexoClaro, C0deX: iconCodexClaro, Visor: iconVisorClaro, Proyectos: iconHubClaro, 'Campus Bebras': iconBebrasClaro,
+  C0deX: iconCodexClaro, Visor: iconVisorClaro, Proyectos: iconHubClaro, 'Campus Bebras': iconBebrasClaro,
   'Onix-IA': iconOnixClaro, Encuestas: iconEncuestasClaro, 'Centro de soporte': iconSoporteClaro, Administrador: iconAdminClaro,
 }
 const primerPath = (item) => item.path || item.children?.map(primerPath).find(Boolean)

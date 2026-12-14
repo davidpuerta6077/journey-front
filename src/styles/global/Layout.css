@@ -442,6 +442,18 @@
   font-weight: 600;
 }
 
+/* ─── HOME: botón propio, centrado y con recuadro, separado del resto por un divisor ─── */
+.sidebar a.sidebar-inicio {
+  justify-content: center;
+  width: calc(100% - 24px);
+  margin: 8px 12px 2px;
+  border: 1px solid rgba(255,255,255,0.28);
+  color: #f1f5f9;
+  font-weight: 600;
+}
+.sidebar a.sidebar-inicio:hover { border-color: rgba(255,255,255,0.5); background: rgba(255,255,255,0.08); }
+.sidebar a.sidebar-inicio.active { border-color: rgba(255,255,255,0.55); background: rgba(255,255,255,0.14); }
+
 /* ─── GRUPO CON HOME PROPIO (texto navega, flecha expande) ─── */
 .sidebar-group-row { padding: 0 !important; }
 .sidebar-group-link {
@@ -465,11 +477,31 @@
   cursor: pointer;
 }
 
-/* ─── NEXO SYNC ─── */
+/* ─── NEXO SYNC ───
+   La aplicación principal resalta en el menú: NEXO en mayúsculas y negrita con el degradado
+   blanco → amarillo de los íconos sobre fondo oscuro (configurable en Apariencia), igual el ícono. */
 .nexo-toggle {
-  font-weight: 600 !important;
-  font-size: 0.92rem !important;
+  font-weight: 800 !important;
+  font-size: 0.95rem !important;
 }
+.nexo-toggle .sidebar-group-link > span,
+.nexo-toggle > span {
+  font-size: 1.02rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: linear-gradient(100deg, var(--icono-oscuro-desde, #ffffff) 0%, var(--icono-oscuro-hasta, #f9ec8f) 55%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:root .sidebar .nexo-toggle svg.lucide.sidebar-icon {
+  width: 20px;
+  height: 20px;
+  stroke: var(--icono-oscuro-hasta, #f9ec8f);
+  stroke-width: 2.25;
+}
+.nexo-toggle .sidebar-chevron-btn { color: var(--icono-oscuro-hasta, #f9ec8f); }
 .nexo-toggle:hover {
   background: rgba(125,211,252,0.07) !important;
  
@@ -580,6 +612,7 @@
   }
   .sidebar-mini .submenu { display: none; }
   .sidebar-mini .sidebar-section-divider { margin: 6px 4px; }
+  .sidebar-mini a.sidebar-inicio { width: calc(100% - 12px); margin: 8px 6px 2px; padding: 10px 0; }
   .sidebar-mini .sidebar-chevron-btn { display: none; }
   .sidebar-mini .sidebar-group-link { justify-content: center; padding: 12px 0; }
 }
