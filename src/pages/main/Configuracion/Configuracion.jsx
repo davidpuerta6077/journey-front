@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Pencil, Trash2, Plus, ChevronDown, SlidersHorizontal, RefreshCw, FileText, Palette, House, Menu, Server, GraduationCap, School, AtSign, Sparkles, CalendarDays } from 'lucide-react'
+import { Pencil, Trash2, Plus, ChevronDown, SlidersHorizontal, RefreshCw, FileText, Palette, House, Menu, Server, GraduationCap, School, AtSign, Sparkles, CalendarDays, Globe, Puzzle, Database, Loader2 } from 'lucide-react'
 import { fetchSettings } from '../../../services/settings/fetchSettings'
 import { saveSetting } from '../../../services/settings/saveSetting'
 import { uploadLogo } from '../../../services/settings/uploadLogo'
@@ -13,11 +13,13 @@ import { applyAppearance } from '../../../services/settings/applyAppearance'
 import { fetchIAConfig } from '../../../services/settings/fetchIAConfig'
 import { saveIAConfig } from '../../../services/settings/saveIAConfig'
 import { probarIA } from '../../../services/settings/probarIA'
+import { fetchEstadoMoodle } from '../../../services/settings/fetchEstadoMoodle'
 import TabGoogle from './TabGoogle'
 import { clearCache } from '../../../services/swrCache'
 import { confirmEliminar, confirmAccion, alertError, toastExito } from '../../../services/alerts'
 import '../../../styles/main/Sync/SyncUsuariosP.css'
 import '../../../styles/main/Sync/SyncMatriculas.css'
+import '../../../styles/main/Integracion/IntegracionApis.css'
 
 const asMap = (settings) => Object.fromEntries((settings || []).map(s => [s.clave, s.valor]))
 
@@ -360,6 +362,85 @@ function TabMenu() {
 
 // ─── MOODLE (conexión) ──────────────────────────────────────────────────────
 
+const ICONO_CONEXION = { webservice: Globe, plugin: Puzzle, bd_externa: RefreshCw, mysql: Database }
+const ETIQUETA_ESTADO = { ok: 'Funcionando', advertencia: 'Revisar', error: 'Falla', sin_configurar: 'Sin configurar' }
+
+// Prueba en vivo cada vía por la que Nexo habla con Moodle; si una falla, las demás se siguen mostrando.
+function EstadoConexionesMoodle() {
+  const [conexiones, setConexiones] = useState(null)
+  const [error, setError] = useState('')
+  const [probando, setProbando] = useState(true)
+
+  const probar = useCallback(async () => {
+    setProbando(true)
+    setError('')
+    try {
+      setConexiones(await fetchEstadoMoodle())
+    } catch (e) {
+      setError(e.message)
+    }
+    setProbando(false)
+  }, [])
+
+  // Primera prueba al abrir la pestaña (probando ya arranca en true).
+  useEffect(() => {
+    fetchEstadoMoodle()
+      .then(setConexiones)
+      .catch(e => setError(e.message))
+      .finally(() => setProbando(false))
+  }, [])
+
+  const fallas = (conexiones || []).filter(c => c.estado === 'error').length
+
+  return (
+    <section className="moodle-estado" aria-labelledby="moodle-estado-titulo">
+      <div className="moodle-estado-cabecera">
+        <div>
+          <h3 id="moodle-estado-titulo">Estado de las conexiones</h3>
+          <p className="modal-hint" role="status">
+            {probando ? 'Probando cada conexión...' : error ? error
+              : fallas ? `${fallas} conexión${fallas === 1 ? '' : 'es'} con falla.` : 'Todas las conexiones responden.'}
+          </p>
+        </div>
+        <button type="button" className="btn-secondary" onClick={probar} disabled={probando}>
+          <RefreshCw size={15} /> {probando ? 'Probando...' : 'Volver a probar'}
+        </button>
+      </div>
+
+      <div className="api-status-grid">
+        {(conexiones || [{ clave: 'webservice' }, { clave: 'plugin' }, { clave: 'bd_externa' }, { clave: 'mysql' }]).map(c => {
+          const cargando = probando || !c.estado
+          const estado = cargando ? 'loading' : c.estado
+          const Icono = ICONO_CONEXION[c.clave] || Server
+          return (
+            <article key={c.clave} className={`api-status-card is-${estado}`}>
+              <header className="api-status-card-header">
+                <span className="api-status-icon"><Icono size={20} /></span>
+                <div className="api-status-titles">
+                  <h3>{c.nombre || 'Conexión'}</h3>
+                  {c.uso && <p className="moodle-estado-uso">{c.uso}</p>}
+                </div>
+                <span className={`api-status-badge is-${estado}`}>
+                  {cargando ? <Loader2 size={13} className="api-status-spin" /> : <span className="api-status-dot" />}
+                  {cargando ? 'Probando' : ETIQUETA_ESTADO[c.estado] || c.estado}
+                </span>
+              </header>
+              {cargando ? (
+                <div className="api-status-skeleton"><span /><span /></div>
+              ) : (
+                <>
+                  <p className="api-status-message">{c.detalle}</p>
+                  <footer className="api-status-meta"><span>{c.ms} ms</span></footer>
+                </>
+              )}
+            </article>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 function TabMoodle() {
   const [form, setForm] = useState({ moodle_url: '', moodle_token: '' })
   const [token, setToken] = useState({ configurado: false }) // la API nunca devuelve el token
@@ -398,6 +479,9 @@ function TabMoodle() {
   if (loading) return <div className="loading-box"><span className="loader"></span>Cargando...</div>
 
   return (
+    <>
+    <EstadoConexionesMoodle />
+    <h3 className="moodle-datos-titulo">Datos del servicio web</h3>
     <div className="modal-form" style={{ maxWidth: 480 }}>
       <div className="modal-field">
         <label>URL del webservice de Moodle</label>
@@ -413,6 +497,7 @@ function TabMoodle() {
         <button className="btn-primary" onClick={handleSave} disabled={saving}>{saving ? 'Guardando...' : 'Guardar cambios'}</button>
       </div>
     </div>
+    </>
   )
 }
 
@@ -698,7 +783,7 @@ const GRUPOS = [
   ]},
   { key: 'nexo', label: 'Nexo', Icon: RefreshCw, tabs: [
       { key: 'academico',      label: 'Académico', Icon: GraduationCap, desc: 'Periodo académico vigente y cierre de semestre.' },
-      { key: 'moodle',         label: 'Moodle', Icon: School, desc: 'Conexión con el webservice de Moodle.' },
+      { key: 'moodle',         label: 'Moodle', Icon: School, desc: 'Estado de cada conexión con Moodle y datos del servicio web.' },
       { key: 'dominio_correo', label: 'Dominio de correo', Icon: AtSign, desc: 'Dominio de correo institucional que usa Nexo.' },
   ]},
   { key: 'onix', label: 'Informes (Onix-IA)', Icon: FileText, tabs: [
