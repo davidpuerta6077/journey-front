@@ -3,7 +3,7 @@ import {
   Activity, Upload, Shield, Globe, BarChart2, Settings,
   Search, ClipboardList, FlaskConical, History,
   Users, GraduationCap, UserX, Bell, LayoutGrid, ListChecks, LayoutTemplate, Database, Server, Mountain,
-  ShieldCheck, KeyRound, CalendarCheck
+  ShieldCheck, KeyRound, CalendarCheck, UserCheck, BookCheck
 } from 'lucide-react'
 import BeaverIcon from './BeaverIcon'
 
@@ -47,9 +47,9 @@ export const menuItems = [
       ]},
       { label: 'Carga Masiva', icon: Upload, children: [
           { label: 'Usuarios', icon: Users, path: '/carga/usuarios', submoduleCode: 'bulk_upload_users' },
-          { label: 'Migrar Usuarios', icon: Users, path: '/carga/usuarios-existentes', submoduleCode: 'bulk_upload_users_existentes' },
+          { label: 'Migrar Usuarios', icon: UserCheck, path: '/carga/usuarios-existentes', submoduleCode: 'bulk_upload_users_existentes' },
           { label: 'Cursos', icon: BookOpen, path: '/carga/cursos', submoduleCode: 'bulk_upload_courses' },
-          { label: 'Migrar Cursos', icon: BookOpen, path: '/carga/cursos-existentes', submoduleCode: 'bulk_upload_courses_existentes' },
+          { label: 'Migrar Cursos', icon: BookCheck, path: '/carga/cursos-existentes', submoduleCode: 'bulk_upload_courses_existentes' },
           { label: 'Matrículas', icon: GraduationCap, path: '/carga/matriculas', submoduleCode: 'bulk_upload_enrollments' },
           { label: 'Cancelaciones', icon: UserX, path: '/carga/cancelaciones', submoduleCode: 'bulk_upload_unenrollments' },
       ]},
