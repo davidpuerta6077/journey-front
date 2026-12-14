@@ -37,6 +37,29 @@
   color: var(--text-primary);
   margin: 0 0 6px;
 }
+/* Marca NEXO: ícono y texto en mayúsculas con el mismo degradado de los íconos
+   (morado en tema claro, blanco → amarillo en oscuro; configurable en Apariencia). */
+.nexo-home-header h1.nexo-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
+}
+.nexo-home-header h1.nexo-marca svg { flex: none; }
+.nexo-marca span {
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  background: linear-gradient(to right top, var(--icono-desde, #5b7cfa), var(--icono-hasta, #9b6cff));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:root[data-theme="dark"] .nexo-marca span {
+  background-image: linear-gradient(to right top, var(--icono-oscuro-desde, #ffffff), var(--icono-oscuro-hasta, #f9ec8f));
+}
 .nexo-home-header p {
   color: var(--text-muted);
   font-size: 0.92rem;
