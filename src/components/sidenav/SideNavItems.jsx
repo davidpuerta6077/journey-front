@@ -31,8 +31,8 @@ import iconModulos from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/mod
 import iconPermisos from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/permisos.svg'
 
 export const menuItems = [
+  // Home no se pinta en el menú (se llega con clic en el logo Bravo Hub); se deja aquí para el buscador
   { label: 'Home', icon: iconInicio, path: '/', inicio: true },
-  { type: 'divider' },
   { label: 'Nexo', icon: Workflow, nexoApp: true, moduleCode: 'nexo_sync', path: '/HomeNexo', children: [
       { label: 'Sincronización', icon: RefreshCw, children: [
           { label: 'Cursos', icon: BookOpen, path: '/sync/cursos', submoduleCode: 'sync_courses' },

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback, Fragment } from 'react'
 import { useAuth } from "react-oidc-context";
-import { Outlet, useNavigate, useLocation } from 'react-router-dom'
+import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom'
 import { usePermissions } from '../../services/PermissionsContext'
 import { ChevronDown, Menu, ChevronsLeft, User, LogOut, X, ExternalLink, Sun, Moon, Search, Bell, CheckCheck, ClipboardList, UserMinus, CalendarClock, CircleCheck, CircleX, MessageSquare, AtSign, ListChecks, Cake, TriangleAlert, Clock, ChartColumn, Hourglass } from 'lucide-react'
 import { menuItems } from './SideNavItems';
@@ -243,12 +243,14 @@ const Layout = () => {
               negativo; al encogerlo solo queda la hamburguesa y el logo del tema pasa al navbar */}
           <div className={`navbar-menu-block ${sidebarMini ? 'navbar-menu-block-mini' : ''}`}>
             {!sidebarMini && (
-              <img
-                className="navbar-brand-logo navbar-brand-logo-sidebar"
-                src={(logoUrl && !logoFailed) ? `${config.api_domain.url_base}${logoUrl}` : logoNegativo}
-                alt={brandLogo}
-                onError={() => setLogoFailed(true)}
-              />
+              <Link to="/" className="navbar-brand-link" title="Ir al inicio" onClick={() => setMobileMenuOpen(false)}>
+                <img
+                  className="navbar-brand-logo navbar-brand-logo-sidebar"
+                  src={(logoUrl && !logoFailed) ? `${config.api_domain.url_base}${logoUrl}` : logoNegativo}
+                  alt={`${brandLogo}: ir al inicio`}
+                  onError={() => setLogoFailed(true)}
+                />
+              </Link>
             )}
             <button
               className="toggle-btn"
@@ -261,7 +263,7 @@ const Layout = () => {
               <span className="toggle-icon-mobile">{mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}</span>
             </button>
           </div>
-          <span className={`navbar-brand ${!sidebarMini ? 'navbar-brand-onsidebar' : ''}`}>
+          <Link to="/" title="Ir al inicio" onClick={() => setMobileMenuOpen(false)} className={`navbar-brand navbar-brand-link ${!sidebarMini ? 'navbar-brand-onsidebar' : ''}`}>
             <img
               className="navbar-brand-logo navbar-brand-logo-theme"
               // Logo de marca: viene empaquetado con el build (src/assets/Recursos),
@@ -272,10 +274,10 @@ const Layout = () => {
               // a oscuro con el tema, así que en dark se usa el "negativo" (texto
               // blanco) en vez del "positivo" (texto navy), que ahí sería ilegible.
               src={(logoUrl && !logoFailed) ? `${config.api_domain.url_base}${logoUrl}` : (theme === 'dark' ? logoNegativo : logoPositivo)}
-              alt={brandLogo}
+              alt={`${brandLogo}: ir al inicio`}
               onError={() => setLogoFailed(true)}
             />
-          </span>
+          </Link>
         </div>
         {/* Buscador + logo institucional, juntos en el centro del navbar */}
         <div className="navbar-center">
