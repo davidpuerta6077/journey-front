@@ -43,7 +43,7 @@ export default function CargaCursosExistentes() {
       nota={<>
         El curso <b>ya debe existir en Moodle</b>: se busca por <b>idnumber</b> (lo único obligatorio) y se vincula a Nexo.
         Los datos académicos que no llenes se completan <b>cruzando con las matrículas</b> de SIADI que tengan ese mismo código (asignatura, programa, periodo); nombre completo, nombre corto, categoría y fechas salen de Moodle.
-        Si no se encuentra el curso, la fila queda en error — para crear cursos nuevos usa Carga Masiva &gt; Cursos.
+        Si no se encuentra el curso, la fila queda en error. Para crear cursos nuevos usa Carga Masiva &gt; Cursos.
       </>}
       subir={uploadExcelCursosExistentes}
       procesar={processExcelCursosExistentes}

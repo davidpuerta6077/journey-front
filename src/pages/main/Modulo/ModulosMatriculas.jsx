@@ -60,10 +60,10 @@ const ESTADO_ACADEMICO_OPTIONS = ['Matriculado', 'Cancelado', 'Finalizado', 'Des
 // al usuario del curso") -- no hay un Suspended real intermedio, Cancelado y
 // Finalizado desmatriculan igual que el viejo "Suspendido".
 const ESTADO_MOODLE_HINT = {
-  Matriculado:    'Moodle: Active — se matricula por BD externa en el próximo cron.',
-  Cancelado:      'Moodle: equivalente a Suspended — se desmatricula por BD externa en el próximo cron.',
+  Matriculado:    'Moodle: Active. Se matricula por BD externa en el próximo cron.',
+  Cancelado:      'Moodle: equivalente a Suspended. Se desmatricula por BD externa en el próximo cron.',
   Finalizado:     'Moodle: se desmatricula por BD externa en el próximo cron.',
-  Desmatriculado: 'Moodle: se desmatricula por BD externa en el próximo cron — mismo efecto que el botón "Desmatricular".',
+  Desmatriculado: 'Moodle: se desmatricula por BD externa en el próximo cron, mismo efecto que el botón "Desmatricular".',
   Suspendido:     'Moodle: se desmatricula por BD externa en el próximo cron. (estado legado, usa Cancelado)',
   Pendiente:   'Aún no se sincroniza con Moodle. (estado legado)',
 }
@@ -219,7 +219,7 @@ function EnrollmentFormFields({ form, setForm, studentDisabled }) {
           <select name="estado" value={form.estado} onChange={handleChange}>
             {ESTADO_ACADEMICO_OPTIONS.map(e => <option key={e} value={e}>{e}</option>)}
             {form.estado && !ESTADO_ACADEMICO_OPTIONS.includes(form.estado) && (
-              <option value={form.estado}>{form.estado} (actual — gestionado desde Sync)</option>
+              <option value={form.estado}>{form.estado} (actual, gestionado desde Sync)</option>
             )}
           </select>
           <span className="badge badge-moodle moodle-hint">{ESTADO_MOODLE_HINT[form.estado] || 'Cambios de estado distintos de "Matriculado" se gestionan desde Sync > Novedades.'}</span>
@@ -395,11 +395,16 @@ export default function ModulosMatriculas() {
   // spinner de página completa cada vez volaba la tabla a blanco por una
   // sola fila cambiada. La tabla se queda visible (con el dato de antes)
   // hasta que llega el dato fresco.
+  // Solo cuenta la respuesta de la última petición: una búsqueda anterior más lenta
+  // no puede pisar el resultado de la actual.
+  const ultimaCarga = useRef(0)
   const loadEnrollments = useCallback(async () => {
+    const id = ++ultimaCarga.current
     try {
       const { items: data, total: count } = await fetchEnrollmentsList({
         search: searchDebounced, periodo: filterPeriodo, programa: filterPrograma, role: filterRol, page, perPage
       })
+      if (id !== ultimaCarga.current) return
       setItems(data)
       setTotal(count)
     } catch (e) {
@@ -567,19 +572,18 @@ export default function ModulosMatriculas() {
       <div className="sync-page-header">
         <h2>Módulo Matrículas</h2>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn-secondary" onClick={handleSync} disabled={selectedEnrollments.length === 0 || syncing}>
+          <button className="btn-secondary" onClick={() => setShowCreate(true)}>
+            <UserPlus size={15} /> Crear Matrícula
+          </button>
+          <button className="btn-primary" onClick={handleSync} disabled={selectedEnrollments.length === 0 || syncing}>
             <RefreshCw size={15} />
             {syncing ? 'Sincronizando...' : `Sincronizar (${selectedEnrollments.length})`}
           </button>
-          <button className="btn-primary" onClick={() => setShowCreate(true)}>
-            <UserPlus size={15} /> Crear Matrícula
-          </button>
           <button
-            className="btn-icon btn-icon-delete"
+            className="btn-secondary"
             onClick={handleBulkDelete}
             disabled={selectedEnrollments.length <= 1 || deleting}
             title={selectedEnrollments.length <= 1 ? 'Selecciona más de una matrícula para desmatricular en masa (para una sola usa el ícono de la fila)' : `Desmatricular ${selectedEnrollments.length} matrículas`}
-            style={{ padding: '9px 14px', border: '1px solid #e2e8f0', borderRadius: 8 }}
           >
             <Trash2 size={15} />
             {deleting ? 'Desmatriculando...' : `Desmatricular (${selectedEnrollments.length})`}

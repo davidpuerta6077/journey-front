@@ -109,13 +109,13 @@ export default function ReglasPlantillas() {
   return (
     <div className="sync-page">
       <div className="sync-page-header">
-        <h2>Reglas — Plantillas</h2>
+        <h2>Plantillas de reglas</h2>
         <button className="btn-secondary" onClick={loadData} disabled={loading}>
           <RefreshCw size={15} /> {loading ? 'Cargando...' : 'Recargar'}
         </button>
       </div>
       <p className="permisos-intro">
-        Catálogo en vivo, leído directo de Moodle — no se crea ni edita nada aquí. Úsalo como
+        Catálogo en vivo, leído directo de Moodle: no se crea ni edita nada aquí. Úsalo como
         referencia para llenar <code>categoryid</code> y <code>seed_shortname</code> al crear
         una regla en <strong>Reglas Activas</strong>.
       </p>

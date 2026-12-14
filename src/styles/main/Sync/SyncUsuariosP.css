@@ -269,6 +269,8 @@
   background: var(--bg-surface-alt);
 }
 .modal-field input:focus { outline: none; border-color: #5b84ff; background: var(--bg-surface); }
+/* Un buscador con lupa dentro de un modal conserva el espacio del ícono. */
+.modal-field .filter-input-wrapper .filter-input { padding-left: 32px; }
 .modal-field select {
   padding: 8px 12px;
   border: 1px solid var(--border-soft);

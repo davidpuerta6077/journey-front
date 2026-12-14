@@ -925,7 +925,14 @@
 /* Superficies planas: borde, sin sombra en reposo */
 .estilo-hub .nexo-card,
 .estilo-hub .atom-card,
+.estilo-hub .table-wrapper,
 .hub-atom.estilo-hub { box-shadow: none; }
+/* Los filtros nunca se encogen por debajo de su texto ("Todos los programas"): si no caben, bajan de línea. */
+.estilo-hub .filters-bar .filter-select { min-width: max-content; }
+/* Encabezados en una sola línea hacían que las tablas de Nexo (9 columnas) pasaran del ancho y
+   escondieran Estado y Acciones tras un scroll horizontal: se dejan partir en dos líneas. */
+.estilo-hub .data-table th { white-space: normal; }
+.estilo-hub .data-table th, .estilo-hub .data-table td { padding-left: 12px; padding-right: 12px; }
 .hub-atom.estilo-hub { border-radius: 0; }
 /* En celular estas barras van en una sola fila que se desliza (la de Nexo no: sus menús desplegables se cortarían) */
 @media (max-width: 600px) {

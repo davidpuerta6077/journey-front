@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, Fragment } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef, Fragment } from 'react'
 import { useLocation } from 'react-router-dom'
 import Paginacion from '../../../components/Paginacion'
 import ColumnFilter from '../../../components/ColumnFilter'
@@ -466,10 +466,15 @@ export default function ModulosUsuarios() {
     return () => clearTimeout(t)
   }, [search])
 
+  // Solo cuenta la respuesta de la última petición: una búsqueda anterior más lenta
+  // no puede pisar el resultado de la actual.
+  const ultimaCarga = useRef(0)
   const loadUsers = useCallback(async () => {
+    const id = ++ultimaCarga.current
     setLoading(true)
     try {
       const { items: data, total: count } = await fetchUsers({ search: searchDebounced, jornada: filterJornada, page, perPage })
+      if (id !== ultimaCarga.current) return
       setItems(data)
       setTotal(count)
     } catch (e) {
@@ -614,11 +619,10 @@ export default function ModulosUsuarios() {
             {syncing ? 'Sincronizando...' : `Sincronizar (${selectedUsers.length})`}
           </button>
           <button
-            className="btn-icon btn-icon-delete"
+            className="btn-secondary"
             onClick={handleBulkDelete}
             disabled={selectedUsers.length <= 1 || deleting}
             title={selectedUsers.length <= 1 ? 'Selecciona más de un usuario para eliminar en masa (para uno solo usa el ícono de la fila)' : `Eliminar ${selectedUsers.length} usuarios`}
-            style={{ padding: '9px 14px', border: '1px solid #e2e8f0', borderRadius: 8 }}
           >
             <Trash2 size={15} />
             {deleting ? 'Eliminando...' : `Eliminar (${selectedUsers.length})`}
