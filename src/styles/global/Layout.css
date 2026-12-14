@@ -481,13 +481,13 @@
    La aplicación principal resalta en el menú: NEXO en mayúsculas y negrita con el degradado
    blanco → amarillo de los íconos sobre fondo oscuro (configurable en Apariencia), igual el ícono. */
 .nexo-toggle {
-  font-weight: 800 !important;
+  font-weight: 650 !important;
   font-size: 0.95rem !important;
 }
 .nexo-toggle .sidebar-group-link > span,
 .nexo-toggle > span {
   font-size: 1.02rem;
-  font-weight: 800;
+  font-weight: 650;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   background: linear-gradient(100deg, var(--icono-oscuro-desde, #ffffff) 0%, var(--icono-oscuro-hasta, #f9ec8f) 55%);
