@@ -1030,3 +1030,15 @@ main.main-content .nexo-home-header h1 { font-size: 1.5rem; }
 main.main-content .nexo-kpi-value,
 main.main-content .nexo-trend-summary-value,
 main.main-content .atom-count-chip:not(.atom-count-vencidas):not(.atom-count-completadas) strong { color: var(--titulo); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Configuración > Apariencia: color de los íconos */
+.apariencia-iconos { grid-column: 1 / -1; border: 1px solid var(--border-soft); padding: 14px 16px 16px; margin: 8px 0 0; display: flex; flex-direction: column; gap: 12px; }
+.apariencia-iconos legend { padding: 0 6px; font-weight: 600; color: var(--hub-titulo, #2d4375); }
+.apariencia-iconos > .btn-secondary { align-self: flex-start; }
+.apariencia-modo { display: flex; flex-wrap: wrap; gap: 8px; }
+.apariencia-modo label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--border-soft); cursor: pointer; font-size: 0.88rem; color: var(--text-primary); }
+.apariencia-modo label.activo { border-color: #5b7cfa; background: var(--bg-surface-alt); }
+.apariencia-muestra { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid var(--border-soft); background: #ffffff; }
+.apariencia-muestra.es-oscura { background: #1e293b; border-color: #1e293b; }
+.apariencia-muestra-etiqueta { font-size: 0.78rem; color: #64748b; min-width: 92px; }
+.apariencia-muestra.es-oscura .apariencia-muestra-etiqueta { color: #cbd5e1; }

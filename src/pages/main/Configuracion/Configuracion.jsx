@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Pencil, Trash2, Plus, ChevronDown, SlidersHorizontal, RefreshCw, FileText, Palette, House, Menu, Server, GraduationCap, School, AtSign, Sparkles, CalendarDays, Globe, Puzzle, Database, Loader2 } from 'lucide-react'
+import { Pencil, Trash2, Plus, ChevronDown, SlidersHorizontal, RefreshCw, FileText, Palette, House, Menu, Server, GraduationCap, School, AtSign, Sparkles, CalendarDays, Globe, Puzzle, Database, Loader2, Search, Bell, Users, Settings } from 'lucide-react'
 import { fetchSettings } from '../../../services/settings/fetchSettings'
 import { saveSetting } from '../../../services/settings/saveSetting'
 import { uploadLogo } from '../../../services/settings/uploadLogo'
@@ -25,8 +25,30 @@ const asMap = (settings) => Object.fromEntries((settings || []).map(s => [s.clav
 
 // ─── APARIENCIA ─────────────────────────────────────────────────────────────
 
+// Colores de íconos por defecto (los mismos de los degradados en SideNavMain.jsx).
+const ICONOS_POR_DEFECTO = { icono_modo: 'degradado', icono_color: '#5b7cfa', icono_color_2: '#9b6cff', icono_oscuro_color: '#ffffff', icono_oscuro_color_2: '#f9ec8f' }
+const ICONOS_MUESTRA = [Search, Bell, Users, FileText, Settings, House]
+
+// Vista previa con su propio degradado (no toca los íconos del resto de la app hasta guardar).
+function MuestraIconos({ id, desde, hasta, oscuro }) {
+  return (
+    <div className={`apariencia-muestra${oscuro ? ' es-oscura' : ''}`}>
+      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="24" y2="0">
+            <stop offset="0" stopColor={desde} />
+            <stop offset="1" stopColor={hasta} />
+          </linearGradient>
+        </defs>
+      </svg>
+      <span className="apariencia-muestra-etiqueta">{oscuro ? 'Modo oscuro' : 'Modo claro'}</span>
+      {ICONOS_MUESTRA.map((Icono, i) => <Icono key={i} size={20} aria-hidden="true" style={{ stroke: `url(#${id})` }} />)}
+    </div>
+  )
+}
+
 function TabApariencia() {
-  const [form, setForm] = useState({ logo_texto: '', logo_url: '', color_primario: '', color_secundario: '', color_menu: '', tipografia: '' })
+  const [form, setForm] = useState({ logo_texto: '', logo_url: '', color_primario: '', color_secundario: '', color_menu: '', tipografia: '', ...ICONOS_POR_DEFECTO })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploadingLogo, setUploadingLogo] = useState(false)
@@ -102,6 +124,50 @@ function TabApariencia() {
         <input name="tipografia" value={form.tipografia || ''} onChange={handleChange} placeholder="Segoe UI" />
       </div>
       <p className="modal-hint">El color primario se aplica a los botones principales. La barra superior (nav) usa el color fijo de la marca Bravo Hub y no es configurable.</p>
+
+      <fieldset className="apariencia-iconos">
+        <legend>Color de los íconos</legend>
+        <div className="apariencia-modo" role="radiogroup" aria-label="Tipo de color de los íconos">
+          {[['degradado', 'Degradado'], ['solido', 'Un solo color']].map(([valor, texto]) => (
+            <label key={valor} className={form.icono_modo === valor ? 'activo' : ''}>
+              <input type="radio" name="icono_modo" value={valor} checked={form.icono_modo === valor} onChange={handleChange} /> {texto}
+            </label>
+          ))}
+        </div>
+        <div className="modal-row">
+          <div className="modal-field">
+            <label>{form.icono_modo === 'solido' ? 'Color (modo claro)' : 'Desde (modo claro)'}</label>
+            <input type="color" name="icono_color" value={form.icono_color} onChange={handleChange} />
+          </div>
+          {form.icono_modo !== 'solido' && (
+            <div className="modal-field">
+              <label>Hasta (modo claro)</label>
+              <input type="color" name="icono_color_2" value={form.icono_color_2} onChange={handleChange} />
+            </div>
+          )}
+        </div>
+        <div className="modal-row">
+          <div className="modal-field">
+            <label>{form.icono_modo === 'solido' ? 'Color (modo oscuro y botones oscuros)' : 'Desde (modo oscuro y botones oscuros)'}</label>
+            <input type="color" name="icono_oscuro_color" value={form.icono_oscuro_color} onChange={handleChange} />
+          </div>
+          {form.icono_modo !== 'solido' && (
+            <div className="modal-field">
+              <label>Hasta (modo oscuro)</label>
+              <input type="color" name="icono_oscuro_color_2" value={form.icono_oscuro_color_2} onChange={handleChange} />
+            </div>
+          )}
+        </div>
+        <MuestraIconos id="muestra-iconos-claro" desde={form.icono_color} hasta={form.icono_modo === 'solido' ? form.icono_color : form.icono_color_2} />
+        <MuestraIconos id="muestra-iconos-oscuro" oscuro desde={form.icono_oscuro_color} hasta={form.icono_modo === 'solido' ? form.icono_oscuro_color : form.icono_oscuro_color_2} />
+        <p className="modal-hint">
+          Los íconos de alertas, errores, avisos, etiquetas de estado y acciones de peligro (como eliminar) conservan su propio color.
+          El menú lateral sigue en color plano.
+        </p>
+        <button type="button" className="btn-secondary" onClick={() => setForm(f => ({ ...f, ...ICONOS_POR_DEFECTO }))}>
+          <RefreshCw size={15} /> Restablecer colores de íconos
+        </button>
+      </fieldset>
       <div className="modal-actions" style={{ justifyContent: 'flex-start', paddingLeft: 0 }}>
         <button className="btn-primary" onClick={handleSave} disabled={saving}>{saving ? 'Guardando...' : 'Guardar cambios'}</button>
       </div>

@@ -207,13 +207,14 @@ const Layout = () => {
           rectos (ancho o alto 0) se quedan sin pintar */}
       <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
         <linearGradient id="app-icon-grad" gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="24" y2="0">
-          <stop offset="0" stopColor="#5b7cfa" />
-          <stop offset="1" stopColor="#9b6cff" />
+          {/* Colores configurables en Configuración > Apariencia (ver services/settings/applyAppearance.js) */}
+          <stop offset="0" style={{ stopColor: 'var(--icono-desde, #5b7cfa)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--icono-hasta, #9b6cff)' }} />
         </linearGradient>
         {/* Para íconos sobre fondo oscuro: blanco a amarillo de marca (--nexo-yellow) */}
         <linearGradient id="app-icon-grad-dark" gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="24" y2="0">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="1" stopColor="#f9ec8f" />
+          <stop offset="0" style={{ stopColor: 'var(--icono-oscuro-desde, #ffffff)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--icono-oscuro-hasta, #f9ec8f)' }} />
         </linearGradient>
       </svg>
       <nav className="navbar">

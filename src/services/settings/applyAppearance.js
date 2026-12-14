@@ -9,5 +9,12 @@ export function applyAppearance(settings) {
   if (porClave.color_secundario) root.setProperty('--secondary', porClave.color_secundario)
   if (porClave.color_menu)       root.setProperty('--menu-bg', porClave.color_menu)
   if (porClave.tipografia)       root.setProperty('--font-base', porClave.tipografia)
+  // Íconos: en modo 'solido' el degradado se arma con el mismo color en ambos extremos.
+  const solido = porClave.icono_modo === 'solido'
+  const iconos = [
+    ['--icono-desde', porClave.icono_color], ['--icono-hasta', solido ? porClave.icono_color : porClave.icono_color_2],
+    ['--icono-oscuro-desde', porClave.icono_oscuro_color], ['--icono-oscuro-hasta', solido ? porClave.icono_oscuro_color : porClave.icono_oscuro_color_2],
+  ]
+  iconos.forEach(([variable, valor]) => { if (valor) root.setProperty(variable, valor) })
   return porClave
 }
