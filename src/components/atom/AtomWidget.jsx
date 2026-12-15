@@ -8,6 +8,7 @@ import Paginacion from '../Paginacion'
 import AtomTaskModal from './AtomTaskModal'
 import { ESTADOS, PRIORIDADES, slug } from './atomConstants'
 import '../../styles/main/Atom/Atom.css'
+import SelectBuscable from '../SelectBuscable'
 
 const VISTAS = (misId) => [
   { key: 'mias', label: 'Mis tareas', Icon: ListTodo, filtros: {} },
@@ -153,14 +154,14 @@ export default function AtomWidget() {
             <Search size={14} className="filter-icon" />
             <input className="filter-input" name="q" placeholder="Buscar por título..." value={filtros.q} onChange={handleFiltroChange} />
           </div>
-          <select name="estado" value={filtros.estado} onChange={handleFiltroChange}>
+          <SelectBuscable name="estado" value={filtros.estado} onChange={handleFiltroChange}>
             <option value="">Todos los estados</option>
             {ESTADOS.map((e) => <option key={e} value={e}>{e}</option>)}
-          </select>
-          <select name="prioridad" value={filtros.prioridad} onChange={handleFiltroChange}>
+          </SelectBuscable>
+          <SelectBuscable name="prioridad" value={filtros.prioridad} onChange={handleFiltroChange}>
             <option value="">Toda prioridad</option>
             {PRIORIDADES.map((p) => <option key={p} value={p}>{p}</option>)}
-          </select>
+          </SelectBuscable>
           <input type="date" name="desde" value={filtros.desde} onChange={handleFiltroChange} title="Desde" />
           <input type="date" name="hasta" value={filtros.hasta} onChange={handleFiltroChange} title="Hasta" />
           {(filtros.estado || filtros.prioridad || filtros.q || filtros.desde || filtros.hasta) && (

@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Pencil, Search, UserPlus, Power } from 'lucide-react'
+import Paginacion from '../../../components/Paginacion'
+import usePaginacion from '../../../components/usePaginacion'
 import { fetchPlatformUsers } from '../../../services/admin/fetchPlatformUsers'
 import { createPlatformUser } from '../../../services/admin/createPlatformUser'
 import { updatePlatformUser } from '../../../services/admin/updatePlatformUser'
@@ -123,6 +125,7 @@ export default function AdminUsuarios() {
       u.role_name?.toLowerCase().includes(q)
     )
   }, [users, search])
+  const pag = usePaginacion(filtered)
 
   const handleToggleEstado = async (user) => {
     const next = !user.estado
@@ -181,7 +184,7 @@ export default function AdminUsuarios() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map(user => (
+              {pag.visibles.map(user => (
                 <tr key={user.id}>
                   <td data-label="Username">{user.username}</td>
                   <td data-label="Email">{user.email}</td>
@@ -209,6 +212,7 @@ export default function AdminUsuarios() {
           </table>
         </div>
       )}
+      {!loading && <Paginacion {...pag.props} />}
 
       {showCreate && (
         <UserModal

@@ -4,6 +4,7 @@ import { createRegistroDesdeAtom } from '../../../services/onix/createRegistroDe
 import { alertError, toastExito } from '../../../services/alerts'
 import { MESES } from './periodo'
 import { plural, tituloDe } from './evidencias'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const fecha = (t) => new Date(t.fecha).toLocaleDateString('es-CO', { weekday: 'short', day: '2-digit', month: '2-digit' })
 const BADGE = { Completada: 'badge-synced', 'En proceso': 'badge-pending', 'En revisión': 'badge-pending' }
@@ -101,7 +102,7 @@ export default function TraerAtomModal({ actividad, periodo, registros = [], onC
             <div className="onix-logs-destino">
               <div className="modal-field">
                 <label htmlFor="atom-destino">¿Dónde agregarlas?</label>
-                <select id="atom-destino" className="filter-select" value={destinoEf} onChange={(e) => setDestino(e.target.value)}>
+                <SelectBuscable id="atom-destino" className="filter-select" value={destinoEf} onChange={(e) => setDestino(e.target.value)}>
                   <option value="una">Una sola subactividad nueva</option>
                   {variosElegidos && <option value="cada">Una subactividad nueva por cada tarea ({seleccion.length})</option>}
                   {registros.length > 0 && (
@@ -109,7 +110,7 @@ export default function TraerAtomModal({ actividad, periodo, registros = [], onC
                       {registros.map((r) => <option key={r.id} value={r.id}>{tituloDe(r)}</option>)}
                     </optgroup>
                   )}
-                </select>
+                </SelectBuscable>
               </div>
               {destinoEf === 'una' && (
                 <div className="modal-field">

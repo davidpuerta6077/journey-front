@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { DIAS_CAL, rangoSemana, lunesDe } from './calendarioUtil'
+import SelectBuscable from '../../../../components/SelectBuscable'
 
 // Navegación por semanas del semestre + selector Día/Semana.
 export default function BarraSemana({ semanas, lunes, onLunes, hoy, modo, onModo, diaNum, onDia }) {
@@ -16,18 +17,18 @@ export default function BarraSemana({ semanas, lunes, onLunes, hoy, modo, onModo
           <button type="button" className="btn-secondary" onClick={() => onLunes(lunesHoy)} disabled={!hoyEnSemestre || lunes === lunesHoy}
             title={hoyEnSemestre ? '' : 'Hoy está fuera del semestre'}>Hoy</button>
           <h3 className="cal-rango">{rangoSemana(lunes)}</h3>
-          <select className="filter-select cal-select-semana" value={lunes} onChange={(e) => onLunes(e.target.value)} aria-label="Semana del semestre">
+          <SelectBuscable className="filter-select cal-select-semana" value={lunes} onChange={(e) => onLunes(e.target.value)} aria-label="Semana del semestre">
             {semanas.map((l, n) => <option key={l} value={l}>Semana {n + 1} · {rangoSemana(l)}</option>)}
-          </select>
+          </SelectBuscable>
         </div>
       ) : (
         <h3 className="cal-rango">Semana tipo</h3>
       )}
       <div className="cal-barra-modo">
         {modo === 'dia' && (
-          <select className="filter-select" value={diaNum} onChange={(e) => onDia(Number(e.target.value))} aria-label="Día">
+          <SelectBuscable className="filter-select" value={diaNum} onChange={(e) => onDia(Number(e.target.value))} aria-label="Día">
             {DIAS_CAL.map(d => <option key={d.num} value={d.num}>{d.nombre}</option>)}
-          </select>
+          </SelectBuscable>
         )}
         <div className="cal-segmentado" role="group" aria-label="Vista">
           <button type="button" className={modo === 'dia' ? 'activo' : ''} aria-pressed={modo === 'dia'} onClick={() => onModo('dia')}>Día</button>

@@ -31,6 +31,7 @@ import ReglasActivas from './pages/main/Regla/ReglasActivas'
 import ReglasPlantillas from './pages/main/Regla/ReglasPlantillas'
 
 import Busqueda from './pages/main/Busqueda/Busqueda'
+import NexoCorreos from './pages/main/Correos/NexoCorreos'
 
 // ─── ADMINISTRADOR (BRAVO HUB) ───────────────────────────────────────────────
 import AdminUsuarios from './pages/main/Admin/AdminUsuarios'
@@ -171,6 +172,11 @@ function App() {
             </PrivateRoute>
           } />
 
+          <Route path="correos" element={
+            <PrivateRoute submoduleCode="nexo_correos">
+              <NexoCorreos />
+            </PrivateRoute>
+          } />
           <Route path="busqueda" element={
             <PrivateRoute submoduleCode="search">
               <Busqueda />

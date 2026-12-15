@@ -3,6 +3,8 @@ import { CheckCircle2 } from 'lucide-react'
 import { listarSolicitudesTutor } from '../../../services/asignia/listarSolicitudesTutor'
 import { matricularSolicitudTutor } from '../../../services/asignia/matricularSolicitudTutor'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
+import Paginacion from '../../../components/Paginacion'
+import usePaginacion from '../../../components/usePaginacion'
 
 const ESTADO = {
   pendiente: { label: 'Pendiente', clase: 'badge-novedad' },
@@ -16,6 +18,7 @@ export default function SolicitudesTutor({ puedeDecidir }) {
   const [lista, setLista] = useState(null)
   const cargar = useCallback(() => listarSolicitudesTutor().then(setLista).catch((e) => { setLista([]); alertError(e.message) }), [])
   useEffect(() => { cargar() }, [cargar])
+  const pag = usePaginacion(lista || [])
 
   const matricular = async (s) => {
     const ok = await confirmAccion({
@@ -48,7 +51,7 @@ export default function SolicitudesTutor({ puedeDecidir }) {
           <tbody>
             {lista.length === 0 ? (
               <tr><td colSpan={puedeDecidir ? 6 : 5} className="asignia-sin-filas">No hay solicitudes de matrícula a Tutor Virtual.</td></tr>
-            ) : lista.map(s => (
+            ) : pag.visibles.map(s => (
               <tr key={s.id}>
                 <td data-label="Profesor">{s.nombre}</td>
                 <td data-label="Documento">{s.documento}</td>
@@ -72,6 +75,7 @@ export default function SolicitudesTutor({ puedeDecidir }) {
           </tbody>
         </table>
       </div>
+      <Paginacion {...pag.props} />
     </>
   )
 }

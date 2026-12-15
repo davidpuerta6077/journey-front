@@ -8,6 +8,7 @@ import Paginacion from '../../../components/Paginacion'
 import { STATUS } from '../../../components/charts/palette'
 import InformeGrafico from './InformeGrafico'
 import GrupoChip from './GrupoChip'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 // Texto de una celda: el mismo para la tabla, el filtro estilo Excel y la exportación.
 const textoCelda = (v) => (v === null || v === undefined ? '' : v === true ? 'Sí' : v === false ? 'No' : String(v))
@@ -111,10 +112,10 @@ export default function ConstructorResultado({ titulo, sustantivo = 'filas', col
           {opcionesRapidas.map(({ col, valores }) => (
             <label key={col.key} className="inf-rapido">
               <span>{col.label}</span>
-              <select value={rapidos[col.key] || ''} onChange={(e) => { setRapidos({ ...rapidos, [col.key]: e.target.value }); setPagina(1) }}>
+              <SelectBuscable value={rapidos[col.key] || ''} onChange={(e) => { setRapidos({ ...rapidos, [col.key]: e.target.value }); setPagina(1) }}>
                 <option value="">Todos</option>
                 {valores.map((v) => <option key={v.nombre} value={v.nombre}>{v.nombre} ({num(v.valor)})</option>)}
-              </select>
+              </SelectBuscable>
             </label>
           ))}
           {rapidosActivos.length > 0 && <button type="button" className="btn-secondary" onClick={() => setRapidos({})}>Quitar filtros</button>}

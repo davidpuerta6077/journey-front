@@ -11,6 +11,7 @@ import {
 } from './calendario/calendarioUtil'
 import { DIAS_SEMANA, FRANJAS, franjaDe, horasDistintas } from './asigniaUtil'
 import '../../../styles/main/Asignia/AsigniaCalendario.css'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const SIN_FILTROS = { q: '', profesor: '', programa: '', asignatura: '', aula: '', modalidad: '', dia: '', franja: '', horas: '' }
 // Qué cuenta como cruce: tipos y, para el de grupo, qué campos forman la cohorte.
@@ -124,48 +125,48 @@ export default function AsigniaCalendario({ periodo }) {
               <input className="filter-input" placeholder="Buscar curso, código, grupo, programa, sede, aula, profesor, documento o correo..."
                 value={f.q} onChange={(e) => { set('q')(e); setEnfocado(null) }} aria-label="Buscar en el calendario" />
             </div>
-            <select className="filter-select" value={f.profesor} onChange={(e) => { set('profesor')(e); setEnfocado(null) }} aria-label="Profesor">
+            <SelectBuscable className="filter-select" value={f.profesor} onChange={(e) => { set('profesor')(e); setEnfocado(null) }} aria-label="Profesor">
               <option value="">Todos los profesores</option>
               {profesores.map(([doc, nombre]) => <option key={doc} value={doc}>{nombre}</option>)}
-            </select>
-            <select className="filter-select" value={f.programa} onChange={set('programa')} aria-label="Programa">
+            </SelectBuscable>
+            <SelectBuscable className="filter-select" value={f.programa} onChange={set('programa')} aria-label="Programa">
               <option value="">Todos los programas</option>
               {opciones(general.sesiones, s => s.programa).map(([v]) => <option key={v} value={v}>{v}</option>)}
-            </select>
-            <select className="filter-select" value={f.asignatura} onChange={set('asignatura')} aria-label="Asignatura">
+            </SelectBuscable>
+            <SelectBuscable className="filter-select" value={f.asignatura} onChange={set('asignatura')} aria-label="Asignatura">
               <option value="">Todas las asignaturas</option>
               {opciones(general.sesiones, s => s.codigo, s => `${s.codigo} · ${s.curso}`).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-            </select>
-            <select className="filter-select" value={f.aula} onChange={set('aula')} aria-label="Aula">
+            </SelectBuscable>
+            <SelectBuscable className="filter-select" value={f.aula} onChange={set('aula')} aria-label="Aula">
               <option value="">Todas las aulas</option>
               {opciones(general.sesiones, s => s.aula).map(([v]) => <option key={v} value={v}>{v}</option>)}
-            </select>
-            <select className="filter-select" value={f.modalidad} onChange={set('modalidad')} aria-label="Modalidad">
+            </SelectBuscable>
+            <SelectBuscable className="filter-select" value={f.modalidad} onChange={set('modalidad')} aria-label="Modalidad">
               <option value="">Toda modalidad</option>
               <option value="Presencial">Presencial</option>
               <option value="Virtual">Virtual</option>
-            </select>
-            <select className="filter-select" value={f.dia} onChange={set('dia')} aria-label="Día de la semana">
+            </SelectBuscable>
+            <SelectBuscable className="filter-select" value={f.dia} onChange={set('dia')} aria-label="Día de la semana">
               <option value="">Todos los días</option>
               {DIAS_SEMANA.slice(0, 6).map(d => <option key={d} value={d}>{d}</option>)}
-            </select>
-            <select className="filter-select" value={f.franja} onChange={set('franja')} aria-label="Horario">
+            </SelectBuscable>
+            <SelectBuscable className="filter-select" value={f.franja} onChange={set('franja')} aria-label="Horario">
               <option value="">Todo el horario</option>
               {FRANJAS.map(fr => <option key={fr.v} value={fr.v}>{fr.label}</option>)}
-            </select>
-            <select className="filter-select" value={f.horas} onChange={set('horas')} aria-label="Horas por semana">
+            </SelectBuscable>
+            <SelectBuscable className="filter-select" value={f.horas} onChange={set('horas')} aria-label="Horas por semana">
               <option value="">Todas las horas</option>
               {horasDistintas(general.sesiones).map(h => <option key={h} value={h}>{h} h/semana</option>)}
-            </select>
+            </SelectBuscable>
             {Object.values(f).some(Boolean) && <button type="button" className="btn-secondary asignia-btn-fila" onClick={() => setF(SIN_FILTROS)}><X size={14} /> Limpiar</button>}
           </div>
         <label className="cal-color-por">
           Color por
-          <select className="filter-select" value={colorPor} onChange={(e) => setColorPor(e.target.value)}>
+          <SelectBuscable className="filter-select" value={colorPor} onChange={(e) => setColorPor(e.target.value)}>
             <option value="estado">Estado</option>
             <option value="asignatura">Asignatura</option>
             <option value="profesor">Profesor</option>
-          </select>
+          </SelectBuscable>
         </label>
       </div>
 

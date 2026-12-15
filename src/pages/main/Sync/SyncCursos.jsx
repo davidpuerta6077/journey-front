@@ -11,6 +11,7 @@ import { fetchReglas } from '../../../services/admin/fetchReglas'
 import { getCached, setCached } from '../../../services/swrCache'
 import { alertError } from '../../../services/alerts'
 import '../../../styles/main/Sync/SyncMatriculas.css'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const BASE = config.api_domain.url_base
 const CACHE_KEY = 'courses-sync-preview'
@@ -62,7 +63,9 @@ export default function SyncCursos() {
       // "historico" (backfill del antiguo SIADI) no se sincroniza con Moodle:
       // no debe aparecer aquí como pendiente de acción. Se cataloga en Módulo
       // Cursos (fetchCourses.js), no en esta pantalla de sincronización.
-      const data = (res.data?.body || []).filter(c => c.estado_sync !== 'historico')
+      // Lo ya sincronizado tampoco: se consulta en Módulo Cursos.
+      const data = (res.data?.body || []).filter(c => c.estado_sync !== 'historico'
+        && (c.estado_sync || (c.sincronizado ? 'sincronizado' : 'pendiente')) !== 'sincronizado')
       setCached(CACHE_KEY, data)
       setCourses(data)
     } catch (e) {
@@ -177,7 +180,7 @@ export default function SyncCursos() {
         <h2>Cursos Plataforma</h2>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {selectedCourses.length > 0 && (
-            <select
+            <SelectBuscable
               className="filter-select"
               value={bulkRuleId}
               onChange={e => setBulkRuleId(e.target.value)}
@@ -190,7 +193,7 @@ export default function SyncCursos() {
                   {r.seed_shortname} (cat. {r.categoryid})
                 </option>
               ))}
-            </select>
+            </SelectBuscable>
           )}
           <button className="btn-primary" onClick={handleSync} disabled={selectedCourses.length === 0 || syncing}>
             <RefreshCw size={15} />
@@ -209,22 +212,21 @@ export default function SyncCursos() {
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </div>
-        <select className="filter-select" value={filterPeriodo} onChange={e => { setFilterPeriodo(e.target.value); setPage(1) }}>
+        <SelectBuscable className="filter-select" value={filterPeriodo} onChange={e => { setFilterPeriodo(e.target.value); setPage(1) }}>
           <option value="">Todos los periodos</option>
           {periodos.map(p => <option key={p} value={p}>{p}</option>)}
-        </select>
-        <select className="filter-select" value={filterDepto} onChange={e => { setFilterDepto(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterDepto} onChange={e => { setFilterDepto(e.target.value); setPage(1) }}>
           <option value="">Todos los departamentos</option>
           {deptos.map(d => <option key={d} value={d}>{d}</option>)}
-        </select>
-        <select className="filter-select" value={filterSync} onChange={e => { setFilterSync(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterSync} onChange={e => { setFilterSync(e.target.value); setPage(1) }}>
           <option value="">Todos</option>
-          <option value="sincronizado">Sincronizado</option>
           <option value="sincronizando">Sincronizando</option>
           <option value="error">Error</option>
           <option value="novedad">Novedad</option>
           <option value="pendiente">Pendiente</option>
-        </select>
+        </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
         <ExportMenu title="Cursos Plataforma" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={courses} selectedRows={courses.filter(r => selected[r.id])} />
         <span className="results-count">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</span>

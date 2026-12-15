@@ -16,6 +16,7 @@ import { listarDepartamentos } from '../../../services/courseCatalog/listarDepar
 import MoodleAccountPanel from './MoodleAccountPanel'
 import { confirmAccion, confirmEliminar, confirmGuardarCambios, alertError, alertExito, toastExito } from '../../../services/alerts'
 import "../../../styles/main/Sync/SyncUsuariosP.css"
+import SelectBuscable from '../../../components/SelectBuscable'
 
 // Valores reales usados hoy en el campo jornada (ver placeholder de Crear Usuario).
 // Ya no se derivan del dataset completo: con ~22k usuarios el front solo tiene
@@ -640,16 +641,16 @@ export default function ModulosUsuarios() {
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </div>
-        <select className="filter-select" value={filterJornada} onChange={e => { setFilterJornada(e.target.value); setPage(1) }}>
+        <SelectBuscable className="filter-select" value={filterJornada} onChange={e => { setFilterJornada(e.target.value); setPage(1) }}>
           <option value="">Todas las jornadas</option>
           {jornadas.map(j => <option key={j} value={j}>{j}</option>)}
-        </select>
-        <select className="filter-select" value={filterEstado} onChange={e => { setFilterEstado(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterEstado} onChange={e => { setFilterEstado(e.target.value); setPage(1) }}>
           <option value="">Todos los estados</option>
           <option value="sincronizado">Sincronizado</option>
           <option value="solo_bd">Solo en BD</option>
           <option value="pendiente">Pendiente</option>
-        </select>
+        </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
         {/* allRows ya no es "todo el dataset" (no cabe en memoria): exporta solo la página cargada. */}
         <ExportMenu title="Módulo Usuarios" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={items} selectedRows={selectedUsers} />

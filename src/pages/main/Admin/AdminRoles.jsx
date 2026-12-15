@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Pencil, ShieldPlus } from 'lucide-react'
+import Paginacion from '../../../components/Paginacion'
+import usePaginacion from '../../../components/usePaginacion'
 import { fetchRoles } from '../../../services/admin/fetchRoles'
 import { createRole } from '../../../services/admin/createRole'
 import { updateRole } from '../../../services/admin/updateRole'
@@ -76,6 +78,7 @@ export default function AdminRoles() {
   }, [])
 
   useEffect(() => { loadRoles() }, [loadRoles])
+  const pag = usePaginacion(roles)
 
   return (
     <div className="sync-page">
@@ -100,7 +103,7 @@ export default function AdminRoles() {
               </tr>
             </thead>
             <tbody>
-              {roles.map(role => (
+              {pag.visibles.map(role => (
                 <tr key={role.id}>
                   <td data-label="Nombre">{role.name}</td>
                   <td data-label="Descripción">{role.description || '-'}</td>
@@ -122,6 +125,7 @@ export default function AdminRoles() {
           </table>
         </div>
       )}
+      {!loading && <Paginacion {...pag.props} />}
 
       {showCreate && (
         <RoleModal

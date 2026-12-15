@@ -17,6 +17,7 @@ import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import { fechaLarga, fechaCorta, hoyBogota } from './calendario/calendarioUtil'
 import { NivelesAcademicos } from './CatalogosMiCatedra'
 import '../../../styles/main/Asignia/AsigniaCalendario.css'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const SEMANA_VACIA = { id: null, nombre: '', fecha_inicio: '', fecha_fin: '', sin_clase: true }
 const DIA_VACIO = { fecha: '', nombre: '', tipo: 'institucional', editando: false }
@@ -128,9 +129,9 @@ function Semestre({ periodo, periodos, onPeriodo, semestre, puedeEditar, onGuard
         <h3>Fechas del semestre</h3>
         <label className="cal-color-por">
           Periodo
-          <select className="filter-select" value={periodo} onChange={(e) => onPeriodo(e.target.value)}>
+          <SelectBuscable className="filter-select" value={periodo} onChange={(e) => onPeriodo(e.target.value)}>
             {periodos.map(p => <option key={p.periodo} value={p.periodo}>{p.periodo}{p.cursos ? ` · ${p.cursos} cursos` : ''}</option>)}
-          </select>
+          </SelectBuscable>
         </label>
       </div>
       <p className="asignia-ayuda">El calendario solo navega entre estas fechas. La jornada define las horas que se ven en la cuadrícula.</p>
