@@ -7,11 +7,12 @@ import * as XLSX from 'xlsx'
 import config from '../config'
 import ColumnFilter from './ColumnFilter'
 import useColumnFilters from './useColumnFilters'
+import Paginacion from './Paginacion'
+import usePaginacion from './usePaginacion'
 import '../styles/main/CargaMasiva/CargaMasiva.css'
 
 const API_BASE = config.api_domain.url_base
 const TAMANO_MAX_MB = 50 // límite de express-fileupload en la API
-const MAX_FILAS_TABLA = 300 // la tabla de errores en pantalla; el Excel trae todos
 
 // Encabezados sin importar mayúsculas, tildes ni espacios ("Correo Institucional" -> correo_institucional).
 const normalizarCol = (k) => String(k).trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '_')
@@ -157,6 +158,7 @@ export default function CargaMasiva({
 
   const errores = Array.isArray(r.errores) ? r.errores : []
   const { filtered: erroresFiltrados, colProps } = useColumnFilters(errores, { error: (e) => e.error })
+  const pagErrores = usePaginacion(erroresFiltrados)
 
   const textoEstado =
     estado === 'subiendo' ? textoSubiendo
@@ -340,7 +342,7 @@ export default function CargaMasiva({
                     </tr>
                   </thead>
                   <tbody>
-                    {erroresFiltrados.slice(0, MAX_FILAS_TABLA).map((e, i) => (
+                    {pagErrores.visibles.map((e, i) => (
                       <tr key={`${e.fila}-${i}`}>
                         <td data-label="Fila">{e.fila}</td>
                         {columnasError.map(c => <td key={c.key} data-label={c.label}>{e[c.key]}</td>)}
@@ -350,11 +352,7 @@ export default function CargaMasiva({
                   </tbody>
                 </table>
               </div>
-              {erroresFiltrados.length > MAX_FILAS_TABLA && (
-                <p className="cm-errores-nota">
-                  Se muestran {MAX_FILAS_TABLA} de {erroresFiltrados.length.toLocaleString('es-CO')}. El reporte de errores trae todas.
-                </p>
-              )}
+              <Paginacion {...pagErrores.props} />
             </div>
           )}
         </section>

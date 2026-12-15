@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { Pencil, Trash2, Power, Plus } from 'lucide-react'
+import Paginacion from '../../../components/Paginacion'
+import usePaginacion from '../../../components/usePaginacion'
 import ColumnFilter from '../../../components/ColumnFilter'
 import useColumnFilters from '../../../components/useColumnFilters'
 import ExportMenu from '../../../components/ExportMenu'
@@ -267,6 +269,7 @@ export default function ReglasActivas() {
   const [semillas, setSemillas]       = useState([])
   const [asignaturas, setAsignaturas] = useState([])
   const { filtered, colProps } = useColumnFilters(reglas, COL_GETTERS)
+  const pag = usePaginacion(filtered)
 
   const loadReglas = useCallback(async () => {
     setLoading(true)
@@ -359,7 +362,7 @@ export default function ReglasActivas() {
               {filtered.length === 0 && (
                 <tr><td colSpan={7} style={{ textAlign: 'center', color: '#94a3b8' }}>{reglas.length === 0 ? 'No hay reglas creadas todavía.' : 'Ninguna regla coincide con los filtros.'}</td></tr>
               )}
-              {filtered.map(r => (
+              {pag.visibles.map(r => (
                 <tr key={r.id}>
                   <td data-label="Código Asignatura">{r.codigo_asignatura || <em style={{ opacity: 0.5 }}>cualquiera</em>}</td>
                   <td data-label="Programa">{r.programa || <em style={{ opacity: 0.5 }}>cualquiera</em>}</td>
@@ -393,6 +396,7 @@ export default function ReglasActivas() {
           </table>
         </div>
       )}
+      {!loading && <Paginacion {...pag.props} />}
 
       {showCreate && (
         <ReglaModal

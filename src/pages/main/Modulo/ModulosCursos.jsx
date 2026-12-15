@@ -18,6 +18,7 @@ import { getCached, setCached } from '../../../services/swrCache'
 import { alertError, confirmAccion, confirmGuardarCambios, toastExito } from '../../../services/alerts'
 import { humanize } from '../Sync/novedadNombres'
 import "../../../styles/main/Sync/SyncUsuariosP.css"
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const CACHE_KEY = 'courses-list'
 
@@ -416,14 +417,14 @@ export default function ModulosCursos() {
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </div>
-        <select className="filter-select" value={filterPeriodo} onChange={e => { setFilterPeriodo(e.target.value); setPage(1) }}>
+        <SelectBuscable className="filter-select" value={filterPeriodo} onChange={e => { setFilterPeriodo(e.target.value); setPage(1) }}>
           <option value="">Todos los periodos</option>
           {periodos.map(p => <option key={p} value={p}>{p}</option>)}
-        </select>
-        <select className="filter-select" value={filterDepto} onChange={e => { setFilterDepto(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterDepto} onChange={e => { setFilterDepto(e.target.value); setPage(1) }}>
           <option value="">Todos los departamentos</option>
           {deptos.map(d => <option key={d} value={d}>{d}</option>)}
-        </select>
+        </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
         <ExportMenu title="Módulo Cursos" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={courses} />
         <span className="results-count">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</span>

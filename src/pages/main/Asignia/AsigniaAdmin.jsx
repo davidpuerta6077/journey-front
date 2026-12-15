@@ -40,6 +40,7 @@ import { listarNiveles } from '../../../services/asignia/listarNiveles'
 import '../../../styles/main/Sync/SyncMatriculas.css'
 import '../../../styles/main/Sync/SyncUsuariosP.css'
 import '../../../styles/main/Asignia/Asignia.css'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const ENLACE_PROFESORES = `${window.location.origin}/mi-catedra/profesor`
 const FORMATO_PROGRAMACION = '/formatos/asignia/formato-programacion-asignia.xlsx'
@@ -1159,29 +1160,29 @@ export default function AsigniaAdmin() {
               <input className="filter-input" placeholder="Buscar curso, código, grupo, programa, sede, profesor, documento o correo..."
                 value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPage(1) }} aria-label="Buscar" />
             </div>
-            <select className="filter-select" value={periodo} onChange={(e) => cambiarPeriodo(e.target.value)} aria-label="Periodo">
+            <SelectBuscable className="filter-select" value={periodo} onChange={(e) => cambiarPeriodo(e.target.value)} aria-label="Periodo">
               {data.periodos.map(p => <option key={p.periodo} value={p.periodo}>Periodo {p.periodo}</option>)}
-            </select>
-            <select className="filter-select" value={sede} onChange={(e) => { setSede(e.target.value); setPage(1) }} aria-label="Sede">
+            </SelectBuscable>
+            <SelectBuscable className="filter-select" value={sede} onChange={(e) => { setSede(e.target.value); setPage(1) }} aria-label="Sede">
               <option value="">Todas las sedes</option>
               {sedes.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <select className="filter-select" value={jornada} onChange={(e) => { setJornada(e.target.value); setPage(1) }} aria-label="Jornada">
+            </SelectBuscable>
+            <SelectBuscable className="filter-select" value={jornada} onChange={(e) => { setJornada(e.target.value); setPage(1) }} aria-label="Jornada">
               <option value="">Todas las jornadas</option>
               {jornadas.map(j => <option key={j} value={j}>{j}</option>)}
-            </select>
-            <select className="filter-select" value={horarioF.dia} onChange={setH('dia')} aria-label="Día de la semana">
+            </SelectBuscable>
+            <SelectBuscable className="filter-select" value={horarioF.dia} onChange={setH('dia')} aria-label="Día de la semana">
               <option value="">Todos los días</option>
               {DIAS_SEMANA.map(d => <option key={d} value={d}>{d}</option>)}
-            </select>
-            <select className="filter-select" value={horarioF.franja} onChange={setH('franja')} aria-label="Horario">
+            </SelectBuscable>
+            <SelectBuscable className="filter-select" value={horarioF.franja} onChange={setH('franja')} aria-label="Horario">
               <option value="">Todo el horario</option>
               {FRANJAS.map(f => <option key={f.v} value={f.v}>{f.label}</option>)}
-            </select>
-            <select className="filter-select" value={horarioF.horas} onChange={setH('horas')} aria-label="Horas por semana">
+            </SelectBuscable>
+            <SelectBuscable className="filter-select" value={horarioF.horas} onChange={setH('horas')} aria-label="Horas por semana">
               <option value="">Todas las horas</option>
               {horasOpciones.map(h => <option key={h} value={h}>{h} h/semana</option>)}
-            </select>
+            </SelectBuscable>
             {hayFiltros && <button className="btn-secondary" onClick={limpiarTodo}>Limpiar filtros</button>}
             <ExportMenu title={`Mi cátedra ${data.periodo}`} columns={COLUMNAS_EXPORT} rows={filtrados} allRows={cursos} />
             <span className="results-count">{filtrados.length} curso{filtrados.length !== 1 ? 's' : ''}</span>

@@ -5,6 +5,7 @@ import { createRegistroDesdeLogs } from '../../../services/onix/createRegistroDe
 import { alertError, toastExito } from '../../../services/alerts'
 import { MESES } from './periodo'
 import { plural, tituloDe } from './evidencias'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const fecha = (d) => new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit' })
 
@@ -164,7 +165,7 @@ export default function TraerLogsModal({ actividad, periodo, registros = [], onC
             <div className="onix-logs-destino">
               <div className="modal-field">
                 <label htmlFor="logs-destino">¿Dónde agregarlas?</label>
-                <select id="logs-destino" className="filter-select" value={destinoEf} onChange={(e) => setDestino(e.target.value)}>
+                <SelectBuscable id="logs-destino" className="filter-select" value={destinoEf} onChange={(e) => setDestino(e.target.value)}>
                   {porTema && <option value="tema">Una subactividad nueva por tema ({gruposElegidos.length})</option>}
                   <option value="una">Una sola subactividad nueva</option>
                   {registros.length > 0 && (
@@ -172,7 +173,7 @@ export default function TraerLogsModal({ actividad, periodo, registros = [], onC
                       {registros.map((r) => <option key={r.id} value={r.id}>{tituloDe(r)}</option>)}
                     </optgroup>
                   )}
-                </select>
+                </SelectBuscable>
               </div>
               {destinoEf === 'tema' && (
                 <p className="onix-informe-meta">

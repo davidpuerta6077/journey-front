@@ -11,10 +11,11 @@ import { createEnrollment } from '../../../services/matriculas/createEnrollment'
 import { updateEnrollment } from '../../../services/matriculas/updateEnrollment'
 import { deleteEnrollment } from '../../../services/matriculas/deleteEnrollment'
 import { searchUsers } from '../../../services/usuarios/searchUsers'
-import { listarProgramas } from '../../../services/courseCatalog/listarProgramas'
+import { fetchCourses } from '../../../services/cursos/fetchCourses'
 import { confirmAccion, confirmGuardarCambios, alertError, toastExito } from '../../../services/alerts'
 import "../../../styles/main/Sync/SyncUsuariosP.css"
 import "../../../styles/main/Modulo/ModulosMatriculas.css"
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const ROLE_OPTIONS = [
   { value: 'gestor',         label: 'Gestor' },
@@ -158,10 +159,74 @@ function StudentSearchSelect({ value, disabled, onSelect }) {
   )
 }
 
-function EnrollmentFormFields({ form, setForm, studentDisabled }) {
+// Cursos que existen en Nexo para matricular a mano: se elige uno y de él salen
+// asignatura, grupo, periodo y programa. "historico" (antiguo SIADI) no se
+// ofrece porque nunca llega a Moodle.
+function CourseSearchSelect({ value, onSelect }) {
+  const [cursos, setCursos] = useState(null)
+  const [query, setQuery] = useState(value || '')
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    fetchCourses()
+      .then(list => setCursos(list.filter(c => c.estado_sync !== 'historico' && c.idnumber)))
+      .catch(e => { console.error('Error cargando cursos:', e.message); setCursos([]) })
+  }, [])
+
+  const resultados = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!cursos || !q) return []
+    return cursos.filter(c => [c.idnumber, c.nombre_asignatura, c.fullname, c.codigo_asignatura, c.nombre_profesor]
+      .some(v => String(v || '').toLowerCase().includes(q))).slice(0, 30)
+  }, [cursos, query])
+
+  const pick = (c) => {
+    setQuery(cursoLabel(c))
+    setOpen(false)
+    onSelect(c)
+  }
+
+  return (
+    <div className="searchable-select">
+      <input
+        value={query}
+        onChange={e => { setQuery(e.target.value); setOpen(true); onSelect(null) }}
+        onFocus={() => query && setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        placeholder={cursos === null ? 'Cargando cursos...' : 'Buscar por código Nexo, asignatura o profesor...'}
+        disabled={cursos === null}
+        aria-label="Buscar curso"
+      />
+      {open && query.trim() && (
+        <div className="searchable-select-dropdown">
+          {resultados.length === 0
+            ? <div className="searchable-select-empty">Sin resultados</div>
+            : resultados.map(c => (
+              <div key={c.id} className="searchable-select-option" onMouseDown={() => pick(c)}>
+                <strong>{c.idnumber}</strong> — {c.nombre_asignatura || c.fullname}
+                <span className="asignatura-code">Grupo {c.grupo || '-'} · {c.periodo || '-'}{c.nombre_profesor ? ` · ${c.nombre_profesor}` : ''}</span>
+              </div>
+            ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+const cursoLabel = (c) => `${c.idnumber} — ${c.nombre_asignatura || c.fullname || ''}`
+
+function EnrollmentFormFields({ form, setForm, studentDisabled, courseLocked }) {
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
-  const [programas, setProgramas] = useState([])
-  useEffect(() => { listarProgramas().then(setProgramas).catch(() => {}) }, [])
+
+  const elegirCurso = (c) => setForm(f => ({
+    ...f,
+    codigo_journey:    c?.idnumber || '',
+    codigo_asignatura: c?.codigo_asignatura || '',
+    nombre_asignatura: c?.nombre_asignatura || c?.fullname || '',
+    grupo:             c?.grupo || '',
+    periodo:           c?.periodo || '',
+    programa:          c?.programa || '',
+  }))
 
   return (
     <>
@@ -182,55 +247,34 @@ function EnrollmentFormFields({ form, setForm, studentDisabled }) {
         <span className="badge badge-moodle moodle-hint">{ROLE_MOODLE_HINT[form.role] || ''}</span>
       </div>
 
-      <div className="modal-section-title">Información Académica *</div>
-      <div className="modal-row">
+      <div className="modal-section-title">Curso *</div>
+      {!courseLocked && (
         <div className="modal-field">
-          <label>Código Asignatura *</label>
-          <input name="codigo_asignatura" value={form.codigo_asignatura} onChange={handleChange} placeholder="MAT101" />
+          <label>Curso (código Nexo) *</label>
+          <CourseSearchSelect value={form.codigo_journey ? cursoLabel({ idnumber: form.codigo_journey, nombre_asignatura: form.nombre_asignatura }) : ''} onSelect={elegirCurso} />
+          <p className="modal-hint">Elige un curso que ya exista en Nexo: la matrícula se hace con su código Nexo (idnumber en Moodle).</p>
         </div>
-        <div className="modal-field">
-          <label>Nombre Asignatura *</label>
-          <input name="nombre_asignatura" value={form.nombre_asignatura} onChange={handleChange} placeholder="Matemáticas I" />
-        </div>
-      </div>
-      <div className="modal-row">
-        <div className="modal-field">
-          <label>Grupo *</label>
-          <input name="grupo" value={form.grupo} onChange={handleChange} placeholder="01" />
-        </div>
-        <div className="modal-field">
-          <label>Periodo *</label>
-          <input name="periodo" value={form.periodo} onChange={handleChange} placeholder="2026-1" />
-        </div>
-      </div>
-      <div className="modal-row">
-        <div className="modal-field">
-          <label>Programa Académico *</label>
-          <select name="programa" value={form.programa} onChange={handleChange}>
-            <option value="">Elige un programa</option>
-            {programas.map(p => <option key={p.id} value={p.nombre}>{p.nombre}</option>)}
-            {form.programa && !programas.some(p => p.nombre === form.programa) && (
-              <option value={form.programa}>{form.programa} (actual)</option>
-            )}
-          </select>
-        </div>
-        <div className="modal-field">
-          <label>Estado Académico *</label>
-          <select name="estado" value={form.estado} onChange={handleChange}>
-            {ESTADO_ACADEMICO_OPTIONS.map(e => <option key={e} value={e}>{e}</option>)}
-            {form.estado && !ESTADO_ACADEMICO_OPTIONS.includes(form.estado) && (
-              <option value={form.estado}>{form.estado} (actual, gestionado desde Sync)</option>
-            )}
-          </select>
-          <span className="badge badge-moodle moodle-hint">{ESTADO_MOODLE_HINT[form.estado] || 'Cambios de estado distintos de "Matriculado" se gestionan desde Sync > Novedades.'}</span>
-        </div>
-      </div>
+      )}
+      {form.codigo_journey && (
+        <dl className="matricula-curso-resumen">
+          <div><dt>Código Nexo</dt><dd>{form.codigo_journey}</dd></div>
+          <div><dt>Asignatura</dt><dd>{form.nombre_asignatura || '-'}{form.codigo_asignatura ? ` (${form.codigo_asignatura})` : ''}</dd></div>
+          <div><dt>Grupo</dt><dd>{form.grupo || '-'}</dd></div>
+          <div><dt>Periodo</dt><dd>{form.periodo || '-'}</dd></div>
+          <div><dt>Programa</dt><dd>{form.programa || '-'}</dd></div>
+        </dl>
+      )}
+      {courseLocked && <p className="modal-hint">Para pasar al estudiante a otro curso, desmatricúlalo y créale una matrícula nueva.</p>}
 
-      <div className="modal-section-title">Integración con Moodle</div>
       <div className="modal-field">
-        <label>Código Nexo</label>
-        <input name="codigo_journey" value={form.codigo_journey} onChange={handleChange} placeholder="Se genera automáticamente si se deja vacío" />
-        <p className="modal-hint">Es el identificador (idnumber) del curso en Moodle: con él se realiza la matrícula. Se calcula como Código Asignatura + Periodo + Grupo si no lo escribes.</p>
+        <label>Estado Académico *</label>
+        <select name="estado" value={form.estado} onChange={handleChange}>
+          {ESTADO_ACADEMICO_OPTIONS.map(e => <option key={e} value={e}>{e}</option>)}
+          {form.estado && !ESTADO_ACADEMICO_OPTIONS.includes(form.estado) && (
+            <option value={form.estado}>{form.estado} (actual, gestionado desde Sync)</option>
+          )}
+        </select>
+        <span className="badge badge-moodle moodle-hint">{ESTADO_MOODLE_HINT[form.estado] || 'Cambios de estado distintos de "Matriculado" se gestionan desde Sync > Novedades.'}</span>
       </div>
       <p className="modal-hint">El estado inicial de la matrícula será "Solo en BD" hasta que se ejecute la sincronización.</p>
     </>
@@ -243,8 +287,8 @@ function CreateEnrollmentModal({ onClose, onSave }) {
   const [error, setError] = useState('')
 
   const handleSubmit = async () => {
-    if (!form.userid || !form.role || !form.codigo_asignatura || !form.nombre_asignatura || !form.grupo || !form.periodo || !form.programa) {
-      setError('Estudiante, rol, código y nombre de asignatura, grupo, periodo y programa son obligatorios.')
+    if (!form.userid || !form.role || !form.codigo_journey) {
+      setError('Elige el estudiante, el rol y el curso.')
       return
     }
     const decision = await confirmGuardarCambios({ title: '¿Guardar la matrícula nueva?' })
@@ -262,7 +306,7 @@ function CreateEnrollmentModal({ onClose, onSave }) {
         periodo: form.periodo,
         programa: form.programa,
         estado: form.estado,
-        codigo_journey: form.codigo_journey || undefined
+        codigo_journey: form.codigo_journey
       })
       onSave()
       onClose()
@@ -312,8 +356,8 @@ function EditEnrollmentModal({ enrollment, onClose, onSave }) {
   const [error, setError] = useState('')
 
   const handleSubmit = async () => {
-    if (!form.role || !form.codigo_asignatura || !form.nombre_asignatura || !form.grupo || !form.periodo || !form.programa) {
-      setError('Rol, código y nombre de asignatura, grupo, periodo y programa son obligatorios.')
+    if (!form.role) {
+      setError('El rol es obligatorio.')
       return
     }
     try {
@@ -346,7 +390,7 @@ function EditEnrollmentModal({ enrollment, onClose, onSave }) {
         </div>
         <div className="modal-form">
           {error && <div className="modal-error">{error}</div>}
-          <EnrollmentFormFields form={form} setForm={setForm} studentDisabled={true} />
+          <EnrollmentFormFields form={form} setForm={setForm} studentDisabled={true} courseLocked />
         </div>
         <div className="modal-actions">
           <button className="btn-secondary" onClick={onClose}>Cancelar</button>
@@ -601,19 +645,19 @@ export default function ModulosMatriculas() {
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </div>
-        <select className="filter-select" value={filterPeriodo} onChange={e => { setFilterPeriodo(e.target.value); setPage(1) }}>
+        <SelectBuscable className="filter-select" value={filterPeriodo} onChange={e => { setFilterPeriodo(e.target.value); setPage(1) }}>
           <option value="">Todos los periodos</option>
           {periodos.map(p => <option key={p} value={p}>{p}</option>)}
-        </select>
-        <select className="filter-select" value={filterPrograma} onChange={e => { setFilterPrograma(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterPrograma} onChange={e => { setFilterPrograma(e.target.value); setPage(1) }}>
           <option value="">Todos los programas</option>
           {programas.map(p => <option key={p} value={p}>{p}</option>)}
-        </select>
-        <select className="filter-select" value={filterRol} onChange={e => { setFilterRol(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterRol} onChange={e => { setFilterRol(e.target.value); setPage(1) }}>
           <option value="">Todos los roles</option>
           {roles.map(r => <option key={r} value={r}>{ROLE_OPTIONS.find(o => o.value === r)?.label || r}</option>)}
-        </select>
-        <select className="filter-select" value={filterEstado} onChange={e => { setFilterEstado(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterEstado} onChange={e => { setFilterEstado(e.target.value); setPage(1) }}>
           <option value="">Todos los estados</option>
           <option value="sincronizado">Sincronizado</option>
           <option value="solo_bd">Solo en BD</option>
@@ -622,7 +666,7 @@ export default function ModulosMatriculas() {
           <option value="error">Error</option>
           <option value="traslado">Duplicado (cambió de curso)</option>
           <option value="desmatriculando">Desmatriculando...</option>
-        </select>
+        </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
         {/* allRows ya no es "todo el dataset" (no cabe en memoria): exporta solo la página cargada. */}
         <ExportMenu title="Módulo Matrículas" columns={EXPORT_COLUMNS} rows={filtered} allRows={items} selectedRows={selectedEnrollments} />

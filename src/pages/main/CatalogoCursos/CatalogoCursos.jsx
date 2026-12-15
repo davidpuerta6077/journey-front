@@ -15,6 +15,7 @@ import { actualizarAsignatura } from '../../../services/courseCatalog/actualizar
 import { borrarAsignatura } from '../../../services/courseCatalog/borrarAsignatura'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import '../../../styles/main/CatalogoCursos/CatalogoCursos.css'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
 
@@ -368,10 +369,10 @@ export default function CatalogoCursos() {
           <input className="filter-input" placeholder="Buscar asignatura, código o programa..."
             value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPage(1) }} aria-label="Buscar en el catálogo" />
         </div>
-        <select className="filter-select" value={programa} onChange={(e) => { setPrograma(e.target.value); setPage(1) }} aria-label="Programa">
+        <SelectBuscable className="filter-select" value={programa} onChange={(e) => { setPrograma(e.target.value); setPage(1) }} aria-label="Programa">
           <option value="">Todos los programas</option>
           {programas.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-        </select>
+        </SelectBuscable>
         {conFiltro && <button className="btn-secondary" onClick={() => { setBusqueda(''); setPrograma(''); setPage(1) }}><X size={14} /> Limpiar</button>}
         <div className="cat-filtros-fin">
           <span className="results-count">{filtradas.length} asignatura{filtradas.length !== 1 ? 's' : ''}</span>

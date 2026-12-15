@@ -7,6 +7,7 @@ import useColumnFilters from '../../../components/useColumnFilters'
 import ExportMenu from '../../../components/ExportMenu'
 import { fetchSicauNovedades } from '../../../services/matriculas/fetchSicauNovedades'
 import { humanize, nombreNovedadSicau, claseNovedad, NIVEL_LABEL } from './novedadNombres'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 // Novedades tal como las reporta SICAU (ya calculadas de su lado). Solo
 // lectura: la lógica de Nexo sigue por `estado`; esto muestra el "por qué"
@@ -97,14 +98,14 @@ export default function NovedadesSicau() {
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </div>
-        <select className="filter-select" value={filterNivel} onChange={e => { setFilterNivel(e.target.value); setPage(1) }} aria-label="Nivel de la novedad">
+        <SelectBuscable className="filter-select" value={filterNivel} onChange={e => { setFilterNivel(e.target.value); setPage(1) }} aria-label="Nivel de la novedad">
           <option value="">Todos los niveles</option>
           {nivelesPresentes.map(n => <option key={n} value={n}>{NIVEL_LABEL[n] || humanize(n)}</option>)}
-        </select>
-        <select className="filter-select" value={filterTipo} onChange={e => { setFilterTipo(e.target.value); setPage(1) }} aria-label="Tipo de novedad">
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterTipo} onChange={e => { setFilterTipo(e.target.value); setPage(1) }} aria-label="Tipo de novedad">
           <option value="">Todos los tipos de novedad</option>
           {tiposPresentes.map(t => <option key={t} value={t}>{t}</option>)}
-        </select>
+        </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
         <ExportMenu title="Novedades SICAU" columns={EXPORT_COLUMNS} rows={filtered} allRows={rows} />
         <span className="results-count">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</span>

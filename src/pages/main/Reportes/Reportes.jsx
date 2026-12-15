@@ -5,6 +5,8 @@ import { fetchTiposReporte } from '../../../services/reportes/fetchTiposReporte'
 import { createReporte } from '../../../services/reportes/createReporte'
 import { deleteReporte } from '../../../services/reportes/deleteReporte'
 import { runReporteAdHoc } from '../../../services/reportes/runReporteAdHoc'
+import Paginacion from '../../../components/Paginacion'
+import usePaginacion from '../../../components/usePaginacion'
 import ReporteDashboard from './ReporteDashboard'
 import { confirmEliminar, toastExito } from '../../../services/alerts'
 import '../../../styles/main/Reportes/ReporteDetalle.css'
@@ -56,6 +58,7 @@ export default function Reportes() {
   }
 
   useEffect(() => { cargar() }, [])
+  const pag = usePaginacion(reportes)
 
   const onTipoChange = (code) => {
     setTipoCode(code)
@@ -138,7 +141,7 @@ export default function Reportes() {
           <tbody>
             {reportes.length === 0 ? (
               <tr><td colSpan={4}>No hay reportes guardados</td></tr>
-            ) : reportes.map((r) => (
+            ) : pag.visibles.map((r) => (
               <tr key={r.id}>
                 <td data-label="Nombre">{r.nombre}</td>
                 <td data-label="Tipo">{(tipos.find((t) => t.tipo === r.tipo) || {}).label || r.tipo}</td>
@@ -152,6 +155,7 @@ export default function Reportes() {
           </tbody>
         </table>
       )}
+      {!loading && !error && <Paginacion {...pag.props} />}
 
       {showForm && (
         <div className="reportes-form">
