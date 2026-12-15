@@ -14,12 +14,14 @@ import { fetchIAConfig } from '../../../services/settings/fetchIAConfig'
 import { saveIAConfig } from '../../../services/settings/saveIAConfig'
 import { probarIA } from '../../../services/settings/probarIA'
 import { fetchEstadoMoodle } from '../../../services/settings/fetchEstadoMoodle'
+import { fetchMoodleCategorias } from '../../../services/admin/fetchMoodleCategorias'
 import TabGoogle from './TabGoogle'
 import { clearCache } from '../../../services/swrCache'
 import { confirmEliminar, confirmAccion, alertError, toastExito } from '../../../services/alerts'
 import '../../../styles/main/Sync/SyncUsuariosP.css'
 import '../../../styles/main/Sync/SyncMatriculas.css'
 import '../../../styles/main/Integracion/IntegracionApis.css'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const asMap = (settings) => Object.fromEntries((settings || []).map(s => [s.clave, s.valor]))
 
@@ -508,10 +510,17 @@ function EstadoConexionesMoodle() {
 }
 
 function TabMoodle() {
-  const [form, setForm] = useState({ moodle_url: '', moodle_token: '' })
+  const [form, setForm] = useState({ moodle_url: '', moodle_token: '', categoria_semillas: '' })
   const [token, setToken] = useState({ configurado: false }) // la API nunca devuelve el token
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [categorias, setCategorias] = useState(null) // null = no se pudieron leer de Moodle
+
+  useEffect(() => {
+    fetchMoodleCategorias()
+      .then(cats => setCategorias([...cats].sort((a, b) => a.name.localeCompare(b.name, 'es'))))
+      .catch(e => console.error('Error cargando categorías de Moodle:', e.message))
+  }, [])
 
   useEffect(() => {
     fetchSettings('moodle')
@@ -529,9 +538,9 @@ function TabMoodle() {
   const handleSave = async () => {
     setSaving(true)
     try {
-      const entries = Object.entries(form).filter(([, v]) => v !== '')
-      await Promise.all(entries.map(([clave, valor]) => saveSetting('moodle', clave, valor)))
-      toastExito('Conexión a Moodle guardada')
+      const entries = Object.entries(form).filter(([, v]) => v !== '' && v !== null && v !== undefined)
+      await Promise.all(entries.map(([clave, valor]) => saveSetting('moodle', clave, clave === 'categoria_semillas' ? Number(valor) : valor)))
+      toastExito('Configuración de Moodle guardada')
       if (form.moodle_token) {
         setToken({ configurado: true, ultimos: form.moodle_token.slice(-4) })
         setForm(f => ({ ...f, moodle_token: '' }))
@@ -559,6 +568,18 @@ function TabMoodle() {
           placeholder={token.configurado ? `Configurado (termina en ${token.ultimos}) — dejar vacío para no cambiarlo` : 'Token del webservice'} />
       </div>
       <p className="modal-hint">Si se deja vacío, se usa el valor por defecto configurado en el servidor. El cambio tarda hasta 1 minuto en aplicar (caché interna).</p>
+      <div className="modal-field">
+        <label htmlFor="moodle-categoria-semillas">Categoría de cursos semilla</label>
+        {categorias ? (
+          <select id="moodle-categoria-semillas" name="categoria_semillas" value={String(form.categoria_semillas ?? '')} onChange={handleChange}>
+            <option value="">Sin configurar (usa la categoría 1)</option>
+            {categorias.map(c => <option key={c.id} value={String(c.id)}>{c.name} (id {c.id})</option>)}
+          </select>
+        ) : (
+          <input id="moodle-categoria-semillas" name="categoria_semillas" type="number" min={1} value={form.categoria_semillas ?? ''} onChange={handleChange} placeholder="ID de la categoría en Moodle" />
+        )}
+      </div>
+      <p className="modal-hint">Categoría de Moodle (y sus subcategorías) donde Nexo busca las semillas para duplicar cursos: la usan Reglas, Plantillas y Módulo Cursos.</p>
       <div className="modal-actions" style={{ justifyContent: 'flex-start', paddingLeft: 0 }}>
         <button className="btn-primary" onClick={handleSave} disabled={saving}>{saving ? 'Guardando...' : 'Guardar cambios'}</button>
       </div>
@@ -753,9 +774,9 @@ function TabSistema() {
         <>
           <div className="modal-field">
             <label>Zona horaria</label>
-            <select className="filter-select" value={zonaHoraria} onChange={e => setZonaHoraria(e.target.value)}>
+            <SelectBuscable className="filter-select" value={zonaHoraria} onChange={e => setZonaHoraria(e.target.value)}>
               {ZONAS_HORARIAS.map(z => <option key={z.value} value={z.value}>{z.label}</option>)}
-            </select>
+            </SelectBuscable>
           </div>
           <div className="modal-field">
             <label>Tiempo máximo de sesión (horas)</label>

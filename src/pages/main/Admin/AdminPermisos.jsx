@@ -9,6 +9,7 @@ import { revokePermiso } from '../../../services/admin/revokePermiso'
 import { confirmAccion, toastExito } from '../../../services/alerts'
 import "../../../styles/main/Sync/SyncUsuariosP.css"
 import "../../../styles/main/Admin/AdminPermisos.css"
+import SelectBuscable from '../../../components/SelectBuscable'
 
 // Descripciones cortas por módulo (mismo texto usado en el home de Bravo Hub).
 const MODULE_DESCRIPTIONS = {
@@ -223,9 +224,9 @@ export default function AdminPermisos() {
       </p>
 
       <div className="permisos-role-bar">
-        <select className="filter-select" value={roleId} onChange={e => handleRoleChange(e.target.value)}>
+        <SelectBuscable className="filter-select" value={roleId} onChange={e => handleRoleChange(e.target.value)}>
           {data.roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-        </select>
+        </SelectBuscable>
         <span className={`badge ${isSystemRole ? 'badge-db' : 'badge-pending'}`}>
           {isSystemRole ? 'Rol de sistema' : 'Rol personalizado'}
         </span>

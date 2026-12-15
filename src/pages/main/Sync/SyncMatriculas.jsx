@@ -9,6 +9,7 @@ import { syncEnrollments } from '../../../services/matriculas/syncEnrollments'
 import { getCached, setCached } from '../../../services/swrCache'
 import "../../../styles/main/Sync/SyncMatriculas.css"
 import { useNavigate } from 'react-router-dom'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 // Misma key que Sync Novedades: las dos consultan exactamente el mismo
 // preview de matrículas, así que lo que cargó una sirve de vista inicial
@@ -89,7 +90,14 @@ export default function SyncMatriculas() {
   const estados   = [...new Set(enrollments.map(e => e.estado).filter(Boolean))]
 
   const baseFiltered = useMemo(() => {
-    let data = [...enrollments]
+    // Lo ya sincronizado se consulta en Módulo Matrículas, no aquí.
+    // Una baja (estado no activo) ya marcada y fuera de Moodle también está lista.
+    let data = enrollments.filter(e => {
+      if (['error', 'traslado', 'desmatriculando'].includes(e.estado_sync)) return true
+      if (e._syncStatus?.inMoodle) return false
+      const activa = ['matriculado', 'matriculada', 'activa', 'pendiente'].includes((e.estado || '').trim().toLowerCase())
+      return activa || !(e.sincronizado && e.estado_sync === 'sincronizado')
+    })
     if (search) {
       const q = search.toLowerCase()
       data = data.filter(e => Object.values(e).some(v =>
@@ -100,7 +108,6 @@ export default function SyncMatriculas() {
     if (filterPrograma) data = data.filter(e => e.programa === filterPrograma)
     if (filterEstado)   data = data.filter(e => e.estado === filterEstado)
     if (filterRol)      data = data.filter(e => e.role === filterRol)
-    if (filterSync === 'sincronizado')   data = data.filter(e => e._syncStatus?.inMoodle)
     if (filterSync === 'solo_bd')        data = data.filter(e => e.sincronizado && !e._syncStatus?.inMoodle)
     if (filterSync === 'pendiente')      data = data.filter(e => !e.sincronizado)
     if (filterSync === 'sin_usuario')    data = data.filter(e => !e.userExistsInMoodle)
@@ -177,33 +184,32 @@ export default function SyncMatriculas() {
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </div>
-        <select className="filter-select" value={filterPeriodo} onChange={e => { setFilterPeriodo(e.target.value); setPage(1) }}>
+        <SelectBuscable className="filter-select" value={filterPeriodo} onChange={e => { setFilterPeriodo(e.target.value); setPage(1) }}>
           <option value="">Todos los períodos</option>
           {periodos.map(p => <option key={p} value={p}>{p}</option>)}
-        </select>
-        <select className="filter-select" value={filterPrograma} onChange={e => { setFilterPrograma(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterPrograma} onChange={e => { setFilterPrograma(e.target.value); setPage(1) }}>
           <option value="">Todos los programas</option>
           {programas.map(p => <option key={p} value={p}>{p}</option>)}
-        </select>
-        <select className="filter-select" value={filterEstado} onChange={e => { setFilterEstado(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterEstado} onChange={e => { setFilterEstado(e.target.value); setPage(1) }}>
           <option value="">Todos los estados</option>
           {estados.map(e => <option key={e} value={e}>{e}</option>)}
-        </select>
-        <select className="filter-select" value={filterRol} onChange={e => { setFilterRol(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterRol} onChange={e => { setFilterRol(e.target.value); setPage(1) }}>
           <option value="">Todos los roles</option>
           <option value="student">Estudiante</option>
           <option value="editingteacher">Profesor</option>
           <option value="teacher">Tutor</option>
-        </select>
-        <select className="filter-select" value={filterSync} onChange={e => { setFilterSync(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterSync} onChange={e => { setFilterSync(e.target.value); setPage(1) }}>
           <option value="">Todos</option>
-          <option value="sincronizado">Sincronizado</option>
           <option value="solo_bd">Solo en BD</option>
           <option value="pendiente">Pendiente</option>
           <option value="sin_usuario">Sin usuario en Moodle</option>
           <option value="traslado">Duplicado (cambió de curso)</option>
           <option value="desmatriculando">Desmatriculando...</option>
-        </select>
+        </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
         <ExportMenu title="Matrículas Plataforma" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={enrollments} selectedRows={enrollments.filter(r => selected[r.id])} />
         <span className="results-count">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</span>

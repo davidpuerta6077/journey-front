@@ -40,3 +40,18 @@
 .moodle-hint { display: inline-block; margin-top: 6px; }
 
 .badge-syncing { background: #dbeafe; color: #1d4ed8; }
+
+/* Formulario de matrícula: los avisos de rol/estado son largos y .badge no
+   parte el texto, lo que desbordaba el modal en celular. */
+.moodle-hint { white-space: normal; max-width: 100%; }
+.matricula-curso-resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px 16px;
+  margin: 0 0 14px;
+  padding: 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+}
+.matricula-curso-resumen dt { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.matricula-curso-resumen dd { margin: 2px 0 0; font-size: 0.88rem; color: var(--text-primary); overflow-wrap: anywhere; }

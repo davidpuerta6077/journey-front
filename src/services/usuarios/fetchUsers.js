@@ -8,10 +8,11 @@ const BASE = config.api_domain.url_base
 // previewStudents): search/jornada se resuelven en el servidor, page/perPage
 // traen solo esa porción. flaggedOnly trae TODA la cola de novedades/correo
 // pendiente de SICAU (siempre chica, no necesita paginar).
-export const fetchUsers = async ({ search = '', jornada = '', flaggedOnly = false, page = 1, perPage = 10 } = {}) => {
+// pendingOnly: solo los que aún no están en Moodle (pantalla de Sync).
+export const fetchUsers = async ({ search = '', jornada = '', flaggedOnly = false, pendingOnly = false, page = 1, perPage = 10 } = {}) => {
   try {
     const token = awsAuth.getToken()
-    const res = await axios.post(`${BASE}/users/sync/preview/`, { search, jornada, flaggedOnly, page, perPage }, {
+    const res = await axios.post(`${BASE}/users/sync/preview/`, { search, jornada, flaggedOnly, pendingOnly, page, perPage }, {
       headers: { Authorization: `Bearer ${token}` }
     })
     const body = res.data?.body || { items: [], total: 0 }

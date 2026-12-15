@@ -15,6 +15,7 @@ import { useLocation } from 'react-router-dom'
 import { humanize } from './novedadNombres'
 import { confirmAccion, confirmEliminar, alertError, toastExito } from '../../../services/alerts'
 import "../../../styles/main/Sync/SyncUsuariosP.css"
+import SelectBuscable from '../../../components/SelectBuscable'
 
 // Ver nota en ModulosUsuarios.jsx: con ~22k usuarios ya no se carga el
 // dataset completo, así que esta lista tampoco se deriva de él.
@@ -203,7 +204,7 @@ export default function SyncUsuariosP() {
     try {
       const { items: data, total: count } = esModoCola
         ? await fetchUsers({ flaggedOnly: true })
-        : await fetchUsers({ search: searchDebounced, jornada: filterJornada, page, perPage })
+        : await fetchUsers({ search: searchDebounced, jornada: filterJornada, pendingOnly: true, page, perPage })
       if (id !== ultimaCarga.current) return
       setItems(data)
       setTotal(count)
@@ -232,8 +233,9 @@ export default function SyncUsuariosP() {
       if (filterEstado === 'novedad')       data = data.filter(u => u.novedad_datos?.length > 0)
       else if (filterEstado === 'cambio_correo') data = data.filter(u => !!u.correo_pendiente)
     } else {
-      if (filterEstado === 'sincronizado')   data = data.filter(u => u._synced || (u._syncStatus?.inDB && u._syncStatus?.inMoodle))
-      else if (filterEstado === 'solo_bd')   data = data.filter(u => !u._synced && u._syncStatus?.inDB && !u._syncStatus?.inMoodle)
+      // Lo ya sincronizado se consulta en Módulo Usuarios, no aquí.
+      data = data.filter(u => u._synced || u._status || !(u._syncStatus?.inDB && u._syncStatus?.inMoodle))
+      if (filterEstado === 'solo_bd')   data = data.filter(u => !u._synced && u._syncStatus?.inDB && !u._syncStatus?.inMoodle)
       else if (filterEstado === 'pendiente') data = data.filter(u => !u._syncStatus?.inMoodle && !u._synced)
     }
     data.sort((a, b) => {
@@ -378,18 +380,17 @@ export default function SyncUsuariosP() {
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </div>
-        <select className="filter-select" value={filterJornada} onChange={e => { setFilterJornada(e.target.value); setPage(1) }}>
+        <SelectBuscable className="filter-select" value={filterJornada} onChange={e => { setFilterJornada(e.target.value); setPage(1) }}>
           <option value="">Todas las jornadas</option>
           {jornadas.map(j => <option key={j} value={j}>{j}</option>)}
-        </select>
-        <select className="filter-select" value={filterEstado} onChange={e => { setFilterEstado(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterEstado} onChange={e => { setFilterEstado(e.target.value); setPage(1) }}>
           <option value="">Todos los estados</option>
-          <option value="sincronizado">Sincronizado</option>
           <option value="solo_bd">Solo en BD</option>
           <option value="pendiente">Pendiente</option>
           <option value="novedad">Novedad</option>
           <option value="cambio_correo">Cambio de correo</option>
-        </select>
+        </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
         <ExportMenu title="Usuarios Plataforma" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={items} selectedRows={selectedUsers} />
         <span className="results-count">{esModoCola ? filtered.length : total} resultado{(esModoCola ? filtered.length : total) !== 1 ? 's' : ''}</span>

@@ -5,6 +5,8 @@ import { crearNivel } from '../../../services/asignia/crearNivel'
 import { actualizarNivel } from '../../../services/asignia/actualizarNivel'
 import { borrarNivel } from '../../../services/asignia/borrarNivel'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
+import Paginacion from '../../../components/Paginacion'
+import usePaginacion from '../../../components/usePaginacion'
 
 const NIVEL_VACIO = { id: null, nombre: '', min_horas: '', max_horas: '' }
 
@@ -16,6 +18,7 @@ export function NivelesAcademicos({ puedeEditar, onCambio }) {
   const [guardando, setGuardando] = useState(false)
   const cargar = useCallback(() => listarNiveles().then(setLista).catch((e) => { setLista([]); alertError(e.message) }), [])
   useEffect(() => { cargar() }, [cargar])
+  const pag = usePaginacion(lista || [])
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
   const listo = () => { cargar(); onCambio?.() }
   const rangoMal = form.min_horas !== '' && form.max_horas !== '' && Number(form.min_horas) > Number(form.max_horas)
@@ -71,7 +74,7 @@ export function NivelesAcademicos({ puedeEditar, onCambio }) {
             <table className="data-table">
               <thead><tr><th>Nivel</th><th>Mínimo</th><th>Máximo</th><th>Profesores</th>{puedeEditar && <th>Acciones</th>}</tr></thead>
               <tbody>
-                {lista.map(n => (
+                {pag.visibles.map(n => (
                   <tr key={n.id}>
                     <td data-label="Nivel">{n.nombre}</td>
                     <td data-label="Mínimo">{n.min_horas} h</td>
@@ -89,6 +92,7 @@ export function NivelesAcademicos({ puedeEditar, onCambio }) {
                 ))}
               </tbody>
             </table>
+            <Paginacion {...pag.props} />
           </div>
         )}
     </section>

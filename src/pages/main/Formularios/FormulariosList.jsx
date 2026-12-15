@@ -13,6 +13,7 @@ import Paginacion from '../../../components/Paginacion'
 import '../../../styles/main/Sync/SyncUsuariosP.css'
 import '../../../styles/main/Formularios/Formularios.css'
 import '../../../styles/main/Informes/Informes.css'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const ESTADOS = { borrador: 'Borrador', publicado: 'Publicado', cerrado: 'Cerrado' }
 const BADGE_BY_ESTADO = { borrador: 'badge-pending', publicado: 'badge-synced', cerrado: 'badge-error' }
@@ -120,10 +121,10 @@ export default function FormulariosList() {
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </div>
-        <select className="filter-select" value={estado} onChange={e => { setEstado(e.target.value); setPage(1) }}>
+        <SelectBuscable className="filter-select" value={estado} onChange={e => { setEstado(e.target.value); setPage(1) }}>
           <option value="">Todos los estados</option>
           {Object.entries(ESTADOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
+        </SelectBuscable>
         <span className="results-count">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</span>
       </div>
 

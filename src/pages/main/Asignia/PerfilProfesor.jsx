@@ -7,6 +7,7 @@ import { descargarSolicitudHoras } from '../../../services/asignia/solicitudHora
 import { registrarSolicitudHoras } from '../../../services/asignia/registrarSolicitudHoras'
 import { marcarSolicitudHoras } from '../../../services/asignia/marcarSolicitudHoras'
 import { alertError, toastExito } from '../../../services/alerts'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 // Piezas de Mi cátedra compartidas entre la vista del líder y la del profesor:
 // indicador de coincidencias, avatar, requerimientos y alerta de horas por nivel.
@@ -125,11 +126,11 @@ export function MisHabilidades({ ident, perfil, onGuardado }) {
             <li key={h.id}>
               <span>{h.nombre}</span>
               <label className="asignia-dato" htmlFor={`hab-nivel-${h.id}`}>Nivel</label>
-              <select id={`hab-nivel-${h.id}`} className="filter-select" value={h.nivel} aria-invalid={!h.nivel}
+              <SelectBuscable id={`hab-nivel-${h.id}`} className="filter-select" value={h.nivel} aria-invalid={!h.nivel}
                 onChange={(e) => setLista(l => l.map(x => (x.id === h.id ? { ...x, nivel: e.target.value } : x)))}>
                 <option value="">Elige…</option>
                 {Array.from({ length: 10 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}</option>)}
-              </select>
+              </SelectBuscable>
               <button type="button" className="btn-icon" onClick={() => setLista(l => l.filter(x => x.id !== h.id))} aria-label={`Quitar ${h.nombre}`}><X size={15} /></button>
             </li>
           ))}

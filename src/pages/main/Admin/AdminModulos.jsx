@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Pencil, Boxes, Layers } from 'lucide-react'
+import Paginacion from '../../../components/Paginacion'
+import usePaginacion from '../../../components/usePaginacion'
 import { fetchModulos } from '../../../services/admin/fetchModulos'
 import { createModulo } from '../../../services/admin/createModulo'
 import { updateModulo } from '../../../services/admin/updateModulo'
@@ -7,6 +9,7 @@ import { fetchSubmodulos } from '../../../services/admin/fetchSubmodulos'
 import { createSubmodulo } from '../../../services/admin/createSubmodulo'
 import { updateSubmodulo } from '../../../services/admin/updateSubmodulo'
 import "../../../styles/main/Sync/SyncUsuariosP.css"
+import SelectBuscable from '../../../components/SelectBuscable'
 
 function ModuloModal({ title, initial, onClose, onSave }) {
   const [form, setForm] = useState(initial)
@@ -148,6 +151,8 @@ export default function AdminModulos() {
     if (!filterModulo) return submodulos
     return submodulos.filter(s => String(s.module_id) === filterModulo)
   }, [submodulos, filterModulo])
+  const modPag = usePaginacion(modulos)
+  const subPag = usePaginacion(filteredSubs)
 
   return (
     <div className="sync-page">
@@ -169,7 +174,7 @@ export default function AdminModulos() {
                 <tr><th>Código</th><th>Nombre</th><th>Acciones</th></tr>
               </thead>
               <tbody>
-                {modulos.map(m => (
+                {modPag.visibles.map(m => (
                   <tr key={m.id}>
                     <td data-label="Código"><code>{m.code}</code></td>
                     <td data-label="Nombre">{m.name}</td>
@@ -185,16 +190,17 @@ export default function AdminModulos() {
               </tbody>
             </table>
           </div>
+          <Paginacion {...modPag.props} />
 
           <div className="sync-page-header" style={{ marginTop: 24 }}>
             <h3 style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Layers size={16} /> Submódulos</h3>
             <button className="btn-secondary" onClick={() => setShowCreateSub(true)}>Crear Submódulo</button>
           </div>
           <div className="filters-bar">
-            <select className="filter-select" value={filterModulo} onChange={e => setFilterModulo(e.target.value)}>
+            <SelectBuscable className="filter-select" value={filterModulo} onChange={e => setFilterModulo(e.target.value)}>
               <option value="">Todos los módulos</option>
               {modulos.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
+            </SelectBuscable>
             <span className="results-count">{filteredSubs.length} resultado{filteredSubs.length !== 1 ? 's' : ''}</span>
           </div>
           <div className="table-wrapper">
@@ -203,7 +209,7 @@ export default function AdminModulos() {
                 <tr><th>Módulo</th><th>Código</th><th>Nombre</th><th>Acciones</th></tr>
               </thead>
               <tbody>
-                {filteredSubs.map(s => (
+                {subPag.visibles.map(s => (
                   <tr key={s.id}>
                     <td data-label="Módulo">{s.module_name}</td>
                     <td data-label="Código"><code>{s.code}</code></td>
@@ -220,6 +226,7 @@ export default function AdminModulos() {
               </tbody>
             </table>
           </div>
+          <Paginacion {...subPag.props} />
         </>
       )}
 

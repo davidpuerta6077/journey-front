@@ -4,6 +4,7 @@ import { createRegistroDesdeCorreo } from '../../../services/onix/createRegistro
 import { alertError, toastExito } from '../../../services/alerts'
 import { MESES } from './periodo'
 import { plural, tituloDe } from './evidencias'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const fecha = (c) => new Date(c.fecha).toLocaleDateString('es-CO', { weekday: 'short', day: '2-digit', month: '2-digit' })
 const para = (c) => (c.para.length ? `a ${c.para.slice(0, 3).join(', ')}${c.para.length > 3 ? ` y ${c.para.length - 3} más` : ''}` : '')
@@ -100,7 +101,7 @@ export default function TraerCorreoModal({ actividad, periodo, registros = [], o
             <div className="onix-logs-destino">
               <div className="modal-field">
                 <label htmlFor="correo-destino">¿Dónde agregarlos?</label>
-                <select id="correo-destino" className="filter-select" value={destinoEf} onChange={(e) => setDestino(e.target.value)}>
+                <SelectBuscable id="correo-destino" className="filter-select" value={destinoEf} onChange={(e) => setDestino(e.target.value)}>
                   <option value="una">Una sola subactividad nueva</option>
                   {variosElegidos && <option value="cada">Una subactividad nueva por cada conversación ({seleccion.length})</option>}
                   {registros.length > 0 && (
@@ -108,7 +109,7 @@ export default function TraerCorreoModal({ actividad, periodo, registros = [], o
                       {registros.map((r) => <option key={r.id} value={r.id}>{tituloDe(r)}</option>)}
                     </optgroup>
                   )}
-                </select>
+                </SelectBuscable>
               </div>
               {destinoEf === 'una' && (
                 <div className="modal-field">
