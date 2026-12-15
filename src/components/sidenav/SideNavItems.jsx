@@ -1,9 +1,9 @@
 import {
   RefreshCw, BookOpen, FileText,
   Activity, Upload, Shield, Globe, BarChart2, Settings,
-  Search, ClipboardList, FlaskConical, History,
+  ClipboardList, FlaskConical, History,
   Users, GraduationCap, UserX, Bell, LayoutGrid, ListChecks, LayoutTemplate, Database, Server, Mountain,
-  ShieldCheck, KeyRound, CalendarCheck, UserCheck, BookCheck, Workflow
+  ShieldCheck, KeyRound, CalendarCheck, UserCheck, BookCheck, Workflow, Mail
 } from 'lucide-react'
 import BeaverIcon from './BeaverIcon'
 
@@ -58,7 +58,8 @@ export const menuItems = [
           { label: 'Reglas activas', icon: ListChecks, path: '/reglas/activas', submoduleCode: 'rules_active' },
           { label: 'Plantillas', icon: LayoutTemplate, path: '/reglas/plantillas', submoduleCode: 'rules_templates' },
       ]},
-      { label: 'Búsqueda', icon: Search, path: '/busqueda', submoduleCode: 'search' },
+      // Búsqueda no va en el menú: se abre desde el buscador del inicio de Nexo (/busqueda).
+      { label: 'Correos', icon: Mail, path: '/correos', submoduleCode: 'nexo_correos' },
   ]},
 
   { type: 'divider' },
