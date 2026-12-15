@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Pencil, Trash2, Plus, ChevronDown, SlidersHorizontal, RefreshCw, FileText, Palette, House, Menu, Server, GraduationCap, School, AtSign, Sparkles, CalendarDays, Globe, Puzzle, Database, Loader2, Search, Bell, Users, Settings } from 'lucide-react'
+import { Pencil, Trash2, Plus, ChevronDown, SlidersHorizontal, RefreshCw, FileText, Palette, House, Menu, Server, GraduationCap, School, AtSign, Sparkles, CalendarDays, Globe, Puzzle, Database, Loader2, Search, Bell, Users, Settings, Mail } from 'lucide-react'
 import { fetchSettings } from '../../../services/settings/fetchSettings'
 import { saveSetting } from '../../../services/settings/saveSetting'
 import { uploadLogo } from '../../../services/settings/uploadLogo'
@@ -16,6 +16,7 @@ import { probarIA } from '../../../services/settings/probarIA'
 import { fetchEstadoMoodle } from '../../../services/settings/fetchEstadoMoodle'
 import { fetchMoodleCategorias } from '../../../services/admin/fetchMoodleCategorias'
 import TabGoogle from './TabGoogle'
+import TabCorreo from './TabCorreo'
 import { clearCache } from '../../../services/swrCache'
 import { confirmEliminar, confirmAccion, alertError, toastExito } from '../../../services/alerts'
 import '../../../styles/main/Sync/SyncUsuariosP.css'
@@ -867,6 +868,7 @@ const GRUPOS = [
       { key: 'home',       label: 'Home', Icon: House, desc: 'La frase de bienvenida que ve cada persona al entrar.' },
       { key: 'menu',        label: 'Menú', Icon: Menu, desc: 'Accesos a sitios externos que aparecen en el menú lateral.' },
       { key: 'sistema',     label: 'Sistema', Icon: Server, desc: 'Zona horaria, duración de la sesión y caché de pantallas.' },
+      { key: 'correo',      label: 'Correo', Icon: Mail, desc: 'Servicio con el que el sitio envía correos (SMTP o Amazon SES) y correo de prueba.' },
   ]},
   { key: 'nexo', label: 'Nexo', Icon: RefreshCw, tabs: [
       { key: 'academico',      label: 'Académico', Icon: GraduationCap, desc: 'Periodo académico vigente y cierre de semestre.' },
@@ -949,6 +951,7 @@ export default function Configuracion() {
           {tab === 'home' && <TabHome />}
           {tab === 'menu' && <TabMenu />}
           {tab === 'sistema' && <TabSistema />}
+          {tab === 'correo' && <TabCorreo />}
           {tab === 'academico' && <TabAcademico />}
           {tab === 'moodle' && <TabMoodle />}
           {tab === 'dominio_correo' && <TabDominioCorreo />}

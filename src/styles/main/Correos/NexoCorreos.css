@@ -1,0 +1,69 @@
+/* Nexo > Correos: indicador discreto del servicio de correo. */
+.correo-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+.correo-estado-punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex: none;
+}
+.correo-estado.is-activo { color: var(--text-primary); }
+.correo-estado.is-activo .correo-estado-punto {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+  animation: correo-pulso 2.4s ease-in-out infinite;
+}
+.correo-estado.is-inactivo .correo-estado-punto { background: #ef4444; box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16); }
+.correo-estado.is-pausa .correo-estado-punto { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18); }
+.correo-estado-cola {
+  padding-left: 8px;
+  margin-left: 2px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+@keyframes correo-pulso {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18); }
+  50%      { box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .correo-estado.is-activo .correo-estado-punto { animation: none; }
+}
+
+/* Encabezado: título a la izquierda, estado del servicio a la derecha. */
+.correo-estado { margin: 0; }
+.correos-intro { margin: -8px 0 18px; max-width: 720px; color: var(--text-muted); font-size: 0.88rem; line-height: 1.5; }
+
+/* Barra de acciones: selección a la izquierda, botones a la derecha, misma altura. */
+.correos-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+}
+.correos-seleccion { color: var(--text-muted); font-size: 0.85rem; }
+.correos-limpiar {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--primary, #5b84ff);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.correos-botones { display: flex; gap: 10px; flex-wrap: wrap; }
+.correos-botones > button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; }
+@media (max-width: 600px) {
+  .correos-botones, .correos-botones > button { width: 100%; }
+}
