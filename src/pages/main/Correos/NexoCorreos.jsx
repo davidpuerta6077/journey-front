@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Search, Send, GraduationCap, Presentation } from 'lucide-react'
+import { Search, Send, GraduationCap, Presentation, Inbox, MailCheck, RotateCcw } from 'lucide-react'
 import Paginacion from '../../../components/Paginacion'
 import SelectBuscable from '../../../components/SelectBuscable'
 import { fetchCorreos } from '../../../services/correos/fetchCorreos'
@@ -59,7 +59,10 @@ export default function NexoCorreos() {
   const [searchDebounced, setSearchDebounced] = useState('')
   const [periodo, setPeriodo] = useState('')
   const [periodos, setPeriodos] = useState([])
-  const [estadoEnvio, setEstadoEnvio] = useState('sin_enviar')
+  // Bandejas: 'por_enviar' (sin enviar, en cola, con error) y 'enviados'.
+  const [bandeja, setBandeja] = useState('por_enviar')
+  const [estadoFiltro, setEstadoFiltro] = useState('por_enviar')
+  const estadoEnvio = bandeja === 'enviados' ? 'enviado' : estadoFiltro
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(10)
   const [selected, setSelected] = useState({})
@@ -103,7 +106,10 @@ export default function NexoCorreos() {
     return () => clearInterval(t)
   }, [enCola, cargar])
 
-  const cambiarTipo = (t) => { setTipo(t); setPeriodo(''); setPage(1); setSelected({}); setLoading(true) }
+  // Volver a pulsar la pestaña activa no recarga (sin cambio de deps quedaría en "Cargando").
+  const cambiarTipo = (t) => { if (t === tipo) return; setTipo(t); setPeriodo(''); setPage(1); setSelected({}); setLoading(true) }
+  const cambiarBandeja = (b) => { if (b === bandeja) return; setBandeja(b); setEstadoFiltro('por_enviar'); setPage(1); setSelected({}); setLoading(true) }
+  const enviadosCount = resumen?.conteos?.[tipo]?.enviado || 0
   const toggle = (id) => setSelected(s => ({ ...s, [id]: !s[id] }))
   const todosPagina = items.length > 0 && items.every(r => selected[r.id])
   const togglePagina = () => {
@@ -113,10 +119,12 @@ export default function NexoCorreos() {
   }
   const seleccionados = Object.keys(selected).filter(k => selected[k]).map(Number)
   const info = TABS[tipo]
-  const reenviar = estadoEnvio === 'enviado' || items.some(r => selected[r.id] && r.envio_estado === 'enviado')
+  const reenviar = bandeja === 'enviados'
 
-  const enviar = async (todos) => {
-    const cuantos = todos ? total : seleccionados.length
+  // soloId: reenviar una sola fila desde su botón en la bandeja Enviados.
+  const enviar = async (todos, soloId) => {
+    const ids = soloId ? [soloId] : seleccionados
+    const cuantos = todos ? total : ids.length
     const ok = await confirmAccion({
       title: `¿${reenviar ? 'Reenviar' : 'Enviar'} el correo a ${cuantos.toLocaleString('es-CO')} ${cuantos === 1 ? info.persona : info.personas}?`,
       text: resumen?.activo
@@ -129,7 +137,7 @@ export default function NexoCorreos() {
     try {
       const r = await encolarCorreos(todos
         ? { tipo, todos: true, periodo, search: searchDebounced, estadoEnvio, reenviar }
-        : { tipo, ids: seleccionados, reenviar })
+        : { tipo, ids, reenviar })
       toastExito(r.encolados ? `${r.encolados} correo(s) en cola de envío` : 'No había correos nuevos para enviar')
       setSelected({})
       await cargar()
@@ -158,6 +166,16 @@ export default function NexoCorreos() {
         ))}
       </div>
 
+      <div className="correos-bandejas" role="tablist" aria-label="Bandeja">
+        <button type="button" role="tab" aria-selected={bandeja === 'por_enviar'} className={bandeja === 'por_enviar' ? 'active' : ''} onClick={() => cambiarBandeja('por_enviar')}>
+          <Inbox size={15} aria-hidden="true" /> Por enviar
+        </button>
+        <button type="button" role="tab" aria-selected={bandeja === 'enviados'} className={bandeja === 'enviados' ? 'active' : ''} onClick={() => cambiarBandeja('enviados')}>
+          <MailCheck size={15} aria-hidden="true" /> Enviados
+          {enviadosCount > 0 && <span className="correos-bandeja-n">{enviadosCount.toLocaleString('es-CO')}</span>}
+        </button>
+      </div>
+
       <div className="filters-bar">
         <div className="filter-input-wrapper">
           <Search size={15} className="filter-icon" />
@@ -168,13 +186,14 @@ export default function NexoCorreos() {
           <option value="">Todos los periodos</option>
           {periodos.map(p => <option key={p} value={p}>{p}</option>)}
         </SelectBuscable>
-        <SelectBuscable className="filter-select" value={estadoEnvio} aria-label="Estado del correo" onChange={e => { setEstadoEnvio(e.target.value); setPage(1); setSelected({}) }}>
-          <option value="sin_enviar">Sin enviar</option>
-          <option value="pendiente">En cola</option>
-          <option value="enviado">Enviados</option>
-          <option value="error">Con error</option>
-          <option value="">Todos</option>
-        </SelectBuscable>
+        {bandeja === 'por_enviar' && (
+          <SelectBuscable className="filter-select" value={estadoFiltro} aria-label="Estado del correo" onChange={e => { setEstadoFiltro(e.target.value); setPage(1); setSelected({}) }}>
+            <option value="por_enviar">Todos por enviar</option>
+            <option value="sin_enviar">Sin enviar</option>
+            <option value="pendiente">En cola</option>
+            <option value="error">Con error</option>
+          </SelectBuscable>
+        )}
         <span className="results-count">
           {total.toLocaleString('es-CO')} resultado{total !== 1 ? 's' : ''}
         </span>
@@ -210,12 +229,13 @@ export default function NexoCorreos() {
                   <th>Curso</th>
                   <th>Grupo / Periodo</th>
                   <th>Estado del correo</th>
-                  <th>Enviado</th>
+                  <th>{bandeja === 'enviados' ? 'Enviado el' : 'Último envío'}</th>
+                  {bandeja === 'enviados' && <th aria-label="Acciones"></th>}
                 </tr>
               </thead>
               <tbody>
                 {items.length === 0 && (
-                  <tr><td colSpan={7} style={{ textAlign: 'center', color: '#94a3b8' }}>No hay matrículas con este filtro.</td></tr>
+                  <tr><td colSpan={8} style={{ textAlign: 'center', color: '#94a3b8' }}>{bandeja === 'enviados' ? 'Todavía no se han enviado correos con este filtro.' : 'No hay correos por enviar con este filtro.'}</td></tr>
                 )}
                 {items.map(r => {
                   const est = ESTADOS[r.envio_estado || 'sin_enviar'] || ESTADOS.sin_enviar
@@ -227,7 +247,18 @@ export default function NexoCorreos() {
                       <td data-label="Curso">{r.nombre_asignatura || '-'}<span className="asignatura-code">{r.codigo_journey}</span></td>
                       <td data-label="Grupo / Periodo">{r.grupo || '-'} / {r.periodo || '-'}</td>
                       <td data-label="Estado del correo"><span className={`badge ${est.clase}`} title={r.ultimo_error || ''}>{est.label}</span></td>
-                      <td data-label="Enviado">{fecha(r.enviado_at)}</td>
+                      <td data-label={bandeja === 'enviados' ? 'Enviado el' : 'Último envío'}>
+                        {fecha(r.enviado_at)}
+                        {bandeja === 'enviados' && r.solicitado_por && <span className="asignatura-code" title="Enviado por">por {r.solicitado_por.split('@')[0]}</span>}
+                      </td>
+                      {bandeja === 'enviados' && (
+                        <td data-label="Acciones">
+                          <button type="button" className="btn-secondary correos-reenviar" disabled={enviando || r.envio_estado === 'pendiente' || r.envio_estado === 'enviando'}
+                            onClick={() => enviar(false, r.id)} aria-label={`Reenviar a ${r.firstname} ${r.lastname}`}>
+                            <RotateCcw size={14} aria-hidden="true" /> Reenviar
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   )
                 })}
