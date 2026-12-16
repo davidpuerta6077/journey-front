@@ -129,7 +129,9 @@ export default function FormulariosList() {
       </div>
 
       {loading ? (
-        <div className="loading-box"><span className="loader"></span>Cargando formularios...</div>
+        // El texto va en su propio <span>: suelto, el traductor del navegador lo
+        // reemplaza y React revienta con removeChild al quitar el loader.
+        <div className="loading-box"><span className="loader"></span><span>Cargando formularios...</span></div>
       ) : (
         <section className="onix-mes onix-seccion" aria-labelledby="formularios-titulo">
           <h4 id="formularios-titulo" className="onix-oculto">Formularios</h4>

@@ -32,17 +32,40 @@
   color: var(--danger, #f87171);
 }
 
+/* Ícono dentro de un disco de color suave: da el punto focal de la pantalla
+   sin romper el estilo de marca (borde fino, esquinas rectas en la caja). */
+.pantalla-estado-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+  background: var(--bg-surface-alt, #f1f5f9);
+  border: 1px solid var(--border-soft, #e2e8f0);
+  color: var(--text-muted, #64748b);
+}
+
+.pantalla-estado-badge--error {
+  background: color-mix(in srgb, var(--danger, #f87171) 12%, transparent);
+  border-color: color-mix(in srgb, var(--danger, #f87171) 35%, transparent);
+  color: var(--danger, #f87171);
+}
+
 .pantalla-estado-box h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--text-primary, #1e293b);
 }
 
 .pantalla-estado-box p {
   margin: 0;
-  font-size: 13.5px;
-  line-height: 1.6;
+  max-width: 42ch;
+  font-size: 14px;
+  line-height: 1.65;
 }
 
 /* Datos del contexto (rol, sección solicitada) */
@@ -55,10 +78,10 @@
 }
 
 .pantalla-estado-datos span {
-  padding: 4px 10px;
+  padding: 5px 12px;
   font-size: 12px;
   background: var(--bg-surface-alt, #f8fafc);
-  border: 1px solid var(--border-softer, #f1f5f9);
+  border: 1px solid var(--border-soft, #e2e8f0);
   color: var(--text-secondary, #475569);
 }
 
@@ -87,41 +110,6 @@
   margin-top: 4px;
   font-size: 12px;
   color: var(--text-muted, #64748b);
-}
-
-/* Detalle técnico plegable (solo en ErrorBoundary) */
-.pantalla-estado-detalle {
-  width: 100%;
-  margin-top: 10px;
-  text-align: left;
-  border-top: 1px solid var(--border-softer, #f1f5f9);
-  padding-top: 12px;
-}
-
-.pantalla-estado-detalle summary {
-  cursor: pointer;
-  font-size: 12px;
-  color: var(--text-muted, #64748b);
-}
-
-.pantalla-estado-detalle pre {
-  max-height: 180px;
-  overflow: auto;
-  margin: 10px 0;
-  padding: 10px;
-  font-size: 11px;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  word-break: break-word;
-  background: var(--bg-surface-alt, #f8fafc);
-  border: 1px solid var(--border-softer, #f1f5f9);
-  color: var(--text-secondary, #475569);
-}
-
-.pantalla-estado-detalle .btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
 @media (max-width: 480px) {

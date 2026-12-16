@@ -131,7 +131,7 @@ export default function FormularioInscritos() {
       </div>
 
       {loading ? (
-        <div className="loading-box"><span className="loader"></span>Cargando inscritos...</div>
+        <div className="loading-box"><span className="loader"></span><span>Cargando inscritos...</span></div>
       ) : (
         <div className="table-wrapper">
           <table className="data-table">

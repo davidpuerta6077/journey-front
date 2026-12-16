@@ -11,7 +11,9 @@ const NoAutorizado = () => {
     return (
         <div className="pantalla-estado">
             <div className="pantalla-estado-box">
-                <ShieldAlert size={40} className="pantalla-estado-icon" />
+                <div className="pantalla-estado-badge">
+                    <ShieldAlert size={28} strokeWidth={1.75} />
+                </div>
                 <h2>No tienes permiso para esta sección</h2>
                 <p>
                     Tu rol no incluye el acceso a esta parte del Hub. Si la necesitas para tu

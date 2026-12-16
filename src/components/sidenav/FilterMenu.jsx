@@ -18,6 +18,9 @@ const MenuIcon = ({ item }) => {
 // el mismo código de submódulo (p. ej. varios módulos usan "access"); comparar solo el
 // código de submódulo permitiría que un permiso de un módulo "desbloqueara" otro módulo
 // distinto que casualmente use el mismo código.
+const tienePermiso = (submoduleCode, moduleCode, allowedPairs) =>
+  [].concat(submoduleCode).some(code => allowedPairs.has(`${moduleCode}::${code}`))
+
 export const filterMenuByPermissions = (items, allowedModuleCodes, allowedPairs, inheritedModuleCode = null) => {
   return items.reduce((acc, item) => {
     if (item.type === 'divider') {
@@ -35,7 +38,9 @@ export const filterMenuByPermissions = (items, allowedModuleCodes, allowedPairs,
     // Ítem (hoja o grupo) con submoduleCode propio: se valida el permiso puntual
     // como par (módulo, submódulo). Cubre enlaces externos, "comingSoon" y grupos
     // sin hijos reales, que antes se mostraban con solo pasar el filtro de moduleCode.
-    if (item.submoduleCode && !allowedPairs.has(`${moduleCode}::${item.submoduleCode}`)) {
+    // submoduleCode puede ser una lista (basta con tener uno), igual que en
+    // PrivateRoute: así el menú exige exactamente lo mismo que la ruta.
+    if (item.submoduleCode && !tienePermiso(item.submoduleCode, moduleCode, allowedPairs)) {
       return acc
     }
 
@@ -55,7 +60,7 @@ export const filterMenuByPermissions = (items, allowedModuleCodes, allowedPairs,
     }
 
     if (item.path) {
-      if (item.path === '/' || !item.submoduleCode || allowedPairs.has(`${moduleCode}::${item.submoduleCode}`)) {
+      if (item.path === '/' || !item.submoduleCode || tienePermiso(item.submoduleCode, moduleCode, allowedPairs)) {
         acc.push(item)
       }
       return acc
