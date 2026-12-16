@@ -3,7 +3,8 @@ import {
   Activity, Upload, Shield, Globe, BarChart2, Settings,
   ClipboardList, FlaskConical, History,
   Users, GraduationCap, UserX, Bell, LayoutGrid, ListChecks, LayoutTemplate, Database, Server, Mountain,
-  ShieldCheck, KeyRound, CalendarCheck, UserCheck, BookCheck, ClipboardCheck, Workflow, Mail
+  ShieldCheck, KeyRound, CalendarCheck, UserCheck, BookCheck, ClipboardCheck, Workflow, Mail,
+  ArrowLeftRight
 } from 'lucide-react'
 import BeaverIcon from './BeaverIcon'
 
@@ -45,14 +46,19 @@ export const menuItems = [
           { label: 'Cursos', icon: BookOpen, path: '/modulos/cursos', submoduleCode: 'module_courses' },
           { label: 'Matrículas', icon: GraduationCap, path: '/modulos/matriculas', submoduleCode: 'module_enrollments' },
       ]},
+      // Carga Masiva CREA registros nuevos; Migraciones solo VINCULA a Nexo lo que ya
+      // existe en Moodle. Son dos grupos separados porque subir el archivo de migración
+      // en el módulo de creación deja cursos/usuarios duplicados en estado pendiente.
       { label: 'Carga Masiva', icon: Upload, children: [
           { label: 'Usuarios', icon: Users, path: '/carga/usuarios', submoduleCode: 'bulk_upload_users' },
-          { label: 'Migrar Usuarios', icon: UserCheck, path: '/carga/usuarios-existentes', submoduleCode: 'bulk_upload_users_existentes' },
           { label: 'Cursos', icon: BookOpen, path: '/carga/cursos', submoduleCode: 'bulk_upload_courses' },
-          { label: 'Migrar Cursos', icon: BookCheck, path: '/carga/cursos-existentes', submoduleCode: 'bulk_upload_courses_existentes' },
           { label: 'Matrículas', icon: GraduationCap, path: '/carga/matriculas', submoduleCode: 'bulk_upload_enrollments' },
-          { label: 'Migrar Matrículas', icon: ClipboardCheck, path: '/carga/matriculas-existentes', submoduleCode: 'bulk_upload_enrollments_existentes' },
           { label: 'Cancelaciones', icon: UserX, path: '/carga/cancelaciones', submoduleCode: 'bulk_upload_unenrollments' },
+      ]},
+      { label: 'Migraciones', icon: ArrowLeftRight, children: [
+          { label: 'Usuarios', icon: UserCheck, path: '/migraciones/usuarios', submoduleCode: 'bulk_upload_users_existentes' },
+          { label: 'Cursos', icon: BookCheck, path: '/migraciones/cursos', submoduleCode: 'bulk_upload_courses_existentes' },
+          { label: 'Matrículas', icon: ClipboardCheck, path: '/migraciones/matriculas', submoduleCode: 'bulk_upload_enrollments_existentes' },
       ]},
       { label: 'Asignaturas y Programas', icon: Database, path: '/catalogo/cursos', submoduleCode: 'course_catalog' },
       { label: 'Reglas', icon: Shield, children: [
@@ -69,8 +75,11 @@ export const menuItems = [
   { label: 'Onix-IA', icon: iconInformesOnix, beta: true, path: '/informes', moduleCode: 'onix_reports', submoduleCode: 'onix_reports_use' },
   { label: 'Acudex', icon: ClipboardList, path: '/formularios', moduleCode: 'attendance_forms', submoduleCode: 'attendance_forms_manage' },
   { label: 'C0deX', icon: LayoutTemplate, path: '/codex', moduleCode: 'codex', submoduleCode: 'codex_use' },
-  // Sin submoduleCode: basta cualquiera de los permisos de Mi cátedra (código interno asignia_*: view/load/manage).
-  { label: 'Mi cátedra', icon: CalendarCheck, path: '/mi-catedra', moduleCode: 'asignia' },
+  // Basta cualquiera de los permisos de Mi cátedra (código interno asignia_*). La lista
+  // es la misma que valida la ruta en App.jsx: con solo el moduleCode, un rol con
+  // cualquier permiso del módulo veía el ítem aunque la ruta luego se lo negara.
+  { label: 'Mi cátedra', icon: CalendarCheck, path: '/mi-catedra', moduleCode: 'asignia',
+    submoduleCode: ['asignia_view', 'asignia_load', 'asignia_postulaciones', 'asignia_config', 'asignia_manage'] },
 
   { type: 'divider' },
 

@@ -187,7 +187,7 @@ export default function FormularioEditor() {
     setSaving(false)
   }
 
-  if (loading) return <div className="sync-page"><div className="loading-box"><span className="loader"></span>Cargando...</div></div>
+  if (loading) return <div className="sync-page"><div className="loading-box"><span className="loader"></span><span>Cargando...</span></div></div>
 
   if (isEdit && !isOwner) {
     return (

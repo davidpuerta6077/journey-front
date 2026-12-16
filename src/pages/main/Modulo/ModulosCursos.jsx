@@ -291,6 +291,7 @@ export default function ModulosCursos() {
   const [page, setPage]           = useState(1)
   const [showCreate, setShowCreate] = useState(false)
   const [perPage, setPerPage] = useState(10)
+  const [selected, setSelected]   = useState({})
   const refreshCourses = useCallback(async () => {
     try {
       const data = await fetchCourses()
@@ -335,6 +336,7 @@ export default function ModulosCursos() {
   }
 
   const [finalizingId, setFinalizingId] = useState(null)
+  const [finalizingBulk, setFinalizingBulk] = useState(false)
 
   const handleFinalizeEnrollments = async (course) => {
     const ok = await confirmAccion({
@@ -387,6 +389,47 @@ export default function ModulosCursos() {
 
   const toggleExpand = (id) => setExpandedRows(prev => ({ ...prev, [id]: !prev[id] }))
 
+  const toggleSelect = (id) => setSelected(prev => ({ ...prev, [id]: !prev[id] }))
+  const selectAll = () => {
+    const allSelected = paginated.every(c => selected[c.id])
+    const next = { ...selected }
+    paginated.forEach(c => { next[c.id] = !allSelected })
+    setSelected(next)
+  }
+  const allPageSelected = paginated.length > 0 && paginated.every(c => selected[c.id])
+  const selectedCourses = filtered.filter(c => selected[c.id])
+
+  // Cierre de semestre en masa. Solo con más de uno seleccionado: para un curso
+  // suelto ya está el ícono de la fila.
+  const handleBulkFinalize = async () => {
+    if (selectedCourses.length <= 1) return
+    const ok = await confirmAccion({
+      title: `¿Cerrar el semestre de ${selectedCourses.length} cursos?`,
+      text: 'Las matrículas activas de esos cursos pasarán a Finalizado. Moodle las desmatricula sola en el próximo cron (vía BD externa); no se puede deshacer desde aquí.',
+      confirmButtonText: 'Sí, cerrar semestre',
+    })
+    if (!ok) return
+    setFinalizingBulk(true)
+    // De a 5: con una selección grande, mandar todas las peticiones juntas satura la API.
+    const results = []
+    for (let i = 0; i < selectedCourses.length; i += 5) {
+      const lote = selectedCourses.slice(i, i + 5)
+      results.push(...await Promise.allSettled(lote.map(c => finalizeCourseEnrollments(c.id))))
+    }
+    setFinalizingBulk(false)
+    const fallidos = results.filter(r => r.status === 'rejected')
+    const finalizadas = results
+      .filter(r => r.status === 'fulfilled')
+      .reduce((total, r) => total + (r.value?.finalizadas || 0), 0)
+    setSelected({})
+    if (fallidos.length) {
+      alertError(`${fallidos.length} de ${selectedCourses.length} cursos no se pudieron cerrar. ${finalizadas} matrícula(s) finalizada(s).`)
+    } else {
+      toastExito(`${finalizadas} matrícula(s) finalizada(s) en ${selectedCourses.length} cursos`)
+    }
+    refreshCourses()
+  }
+
   return (
     <div className="sync-page">
       <div className="sync-page-header">
@@ -397,6 +440,17 @@ export default function ModulosCursos() {
           </button>
           <button className="btn-primary" onClick={() => setShowCreate(true)}>
             <BookPlus size={15} /> Crear Curso
+          </button>
+          <button
+            className="btn-secondary"
+            onClick={handleBulkFinalize}
+            disabled={selectedCourses.length <= 1 || finalizingBulk}
+            title={selectedCourses.length <= 1
+              ? 'Selecciona más de un curso para cerrar el semestre en masa (para uno solo usa el ícono de la fila)'
+              : `Cerrar el semestre de ${selectedCourses.length} cursos`}
+          >
+            <FlagOff size={15} />
+            {finalizingBulk ? 'Cerrando...' : `Cerrar semestre (${selectedCourses.length})`}
           </button>
         </div>
       </div>
@@ -426,7 +480,7 @@ export default function ModulosCursos() {
           {deptos.map(d => <option key={d} value={d}>{d}</option>)}
         </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
-        <ExportMenu title="Módulo Cursos" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={courses} />
+        <ExportMenu title="Módulo Cursos" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={courses} selectedRows={selectedCourses} />
         <span className="results-count">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</span>
       </div>
 
@@ -438,6 +492,7 @@ export default function ModulosCursos() {
             <table className="data-table">
               <thead>
                 <tr>
+                  <th><input type="checkbox" checked={allPageSelected} onChange={selectAll} /></th>
                   {COLUMNS.map(col => (
                     <th key={col.key} onClick={() => handleSort(col.key)} className="sortable">
                       <ColumnFilter {...colProps(col.key)}>
@@ -454,11 +509,12 @@ export default function ModulosCursos() {
               </thead>
               <tbody>
                 {paginated.length === 0 && (
-                  <tr><td colSpan={COLUMNS.length + 2} style={{ textAlign: 'center', color: '#94a3b8' }}>No hay cursos sincronizados todavía.</td></tr>
+                  <tr><td colSpan={COLUMNS.length + 3} style={{ textAlign: 'center', color: '#94a3b8' }}>No hay cursos sincronizados todavía.</td></tr>
                 )}
                 {paginated.map(course => (
                   <Fragment key={course.id}>
-                    <tr>
+                    <tr className={selected[course.id] ? 'row-selected' : ''}>
+                      <td data-label="Seleccionar"><input type="checkbox" checked={!!selected[course.id]} onChange={() => toggleSelect(course.id)} /></td>
                       {COLUMNS.map(col => <td data-label={col.label} key={col.key}>{course[col.key] || '-'}</td>)}
                       <td data-label="Estado"><StatusBadge row={course} /></td>
                       <td data-label="Acciones">
@@ -488,7 +544,7 @@ export default function ModulosCursos() {
                     </tr>
                     {expandedRows[course.id] && (
                       <tr className="expand-row">
-                        <td colSpan={COLUMNS.length + 2}>
+                        <td colSpan={COLUMNS.length + 3}>
                           <div className="expand-content">
                             <div className="expand-grid">
                               <div className="expand-item">
