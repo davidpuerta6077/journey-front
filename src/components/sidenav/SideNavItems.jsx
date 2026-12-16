@@ -3,7 +3,7 @@ import {
   Activity, Upload, Shield, Globe, BarChart2, Settings,
   ClipboardList, FlaskConical, History,
   Users, GraduationCap, UserX, Bell, LayoutGrid, ListChecks, LayoutTemplate, Database, Server, Mountain,
-  ShieldCheck, KeyRound, CalendarCheck, UserCheck, BookCheck, Workflow, Mail
+  ShieldCheck, KeyRound, CalendarCheck, UserCheck, BookCheck, ClipboardCheck, Workflow, Mail
 } from 'lucide-react'
 import BeaverIcon from './BeaverIcon'
 
@@ -51,6 +51,7 @@ export const menuItems = [
           { label: 'Cursos', icon: BookOpen, path: '/carga/cursos', submoduleCode: 'bulk_upload_courses' },
           { label: 'Migrar Cursos', icon: BookCheck, path: '/carga/cursos-existentes', submoduleCode: 'bulk_upload_courses_existentes' },
           { label: 'Matrículas', icon: GraduationCap, path: '/carga/matriculas', submoduleCode: 'bulk_upload_enrollments' },
+          { label: 'Migrar Matrículas', icon: ClipboardCheck, path: '/carga/matriculas-existentes', submoduleCode: 'bulk_upload_enrollments_existentes' },
           { label: 'Cancelaciones', icon: UserX, path: '/carga/cancelaciones', submoduleCode: 'bulk_upload_unenrollments' },
       ]},
       { label: 'Asignaturas y Programas', icon: Database, path: '/catalogo/cursos', submoduleCode: 'course_catalog' },

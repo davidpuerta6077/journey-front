@@ -5,6 +5,7 @@ import { usePermissions } from '../../services/PermissionsContext'
 import { ChevronDown, Menu, ChevronsLeft, User, LogOut, X, ExternalLink, Sun, Moon, Search, Bell, CheckCheck, ClipboardList, UserMinus, CalendarClock, CircleCheck, CircleX, MessageSquare, AtSign, ListChecks, Cake, TriangleAlert, Clock, ChartColumn, Hourglass } from 'lucide-react'
 import { menuItems } from './SideNavItems';
 import { filterMenuByPermissions, SidebarItem } from './FilterMenu';
+import ErrorBoundary from '../ErrorBoundary'
 import MegaMenuPanel from './MegaMenuPanel'
 import SectionNav from './SectionNav'
 import { fetchSettings } from '../../services/settings/fetchSettings'
@@ -435,7 +436,11 @@ const Layout = () => {
         {/* Nexo y Administrador usan el estilo de Onix-IA (esquinas rectas, títulos azul oscuro): solo apariencia, ver .estilo-hub en Layout.css */}
         <main className={`main-content${['Nexo', 'Administrador'].includes(seccionActual?.label) ? ' estilo-hub' : ''}`}>
           {seccionActual && <SectionNav key={seccionActual.label} item={seccionActual} />}
-          <Outlet />
+          {/* key por ruta: al navegar a otra página se reinicia el boundary y no queda
+              pegado el error de la anterior. Así un fallo de una página no tumba el menú. */}
+          <ErrorBoundary key={location.pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

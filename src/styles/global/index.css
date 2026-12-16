@@ -128,6 +128,7 @@ svg.lucide { stroke: url(#app-icon-grad) currentColor; }
   .btn-icon-delete, .btn-icon-warning, .api-status-summary, .api-status-badge,
   .api-status-card.is-error .api-status-icon, .api-status-card.is-advertencia .api-status-icon
 ) svg.lucide { stroke: currentColor; }
+:root svg.lucide.pantalla-estado-icon { stroke: currentColor; }
 button.btn-icon-delete { color: #dc2626; }
 :root[data-theme="dark"] button.btn-icon-delete { color: #f87171; }
 
