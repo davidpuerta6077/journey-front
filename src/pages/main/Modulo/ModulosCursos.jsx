@@ -4,23 +4,28 @@ import Paginacion from '../../../components/Paginacion'
 import ColumnFilter from '../../../components/ColumnFilter'
 import useColumnFilters from '../../../components/useColumnFilters'
 import ExportMenu from '../../../components/ExportMenu'
-import { ChevronDown, ChevronUp, Search, RefreshCw, BookPlus, UploadCloud, FlagOff } from 'lucide-react'
+import { ChevronDown, ChevronUp, ExternalLink, Search, RefreshCw, BookPlus, UploadCloud, FlagOff } from 'lucide-react'
 import { fetchCourses } from '../../../services/cursos/fetchCourses'
 import { createCourseManual } from '../../../services/cursos/createCourseManual'
 import { pushCourseUpdate } from '../../../services/cursos/pushCourseUpdate'
 import { finalizeCourseEnrollments } from '../../../services/cursos/finalizeCourseEnrollments'
 import { fetchMoodleCategorias } from '../../../services/admin/fetchMoodleCategorias'
 import { fetchMoodleSemillas } from '../../../services/admin/fetchMoodleSemillas'
+import { listarDepartamentos } from '../../../services/courseCatalog/listarDepartamentos'
+import { listarProgramas } from '../../../services/courseCatalog/listarProgramas'
+import { listarAsignaturas } from '../../../services/courseCatalog/listarAsignaturas'
 import { getCached, setCached } from '../../../services/swrCache'
 import { alertError, confirmAccion, confirmGuardarCambios, toastExito } from '../../../services/alerts'
 import { humanize } from '../Sync/novedadNombres'
 import "../../../styles/main/Sync/SyncUsuariosP.css"
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const CACHE_KEY = 'courses-list'
 
 function StatusBadge({ row }) {
   if (row.estado_sync === 'novedad')     return <span className="badge badge-novedad" title={row.ultimo_error_sync || ''}>Novedad</span>
   if (row.estado_sync === 'sincronizando') return <span className="badge badge-pending">Actualizando...</span>
+  if (row.estado_sync === 'historico')   return <span className="badge badge-pending" title="Historial del antiguo SIADI, no sincroniza con Moodle">Histórico</span>
   return <span className="badge badge-synced">Sincronizado</span>
 }
 
@@ -30,6 +35,8 @@ const COLUMNS = [
   { key: 'idnumber',     label: 'Código' },
   { key: 'nombre_profesor', label: 'Profesor' },
   { key: 'periodo',      label: 'Periodo' },
+  { key: 'departamento', label: 'Departamento' },
+  { key: 'programa',     label: 'Programa' },
   { key: 'moodle_id',    label: 'Moodle ID' },
 ]
 
@@ -42,22 +49,89 @@ const EMPTY_FORM = {
   codigo_asignatura: '', nombre_asignatura: '', fecha_inicio: '', fecha_fin: ''
 }
 
+const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+
+// Buscador de asignatura por nombre o código: al elegir una, llena nombre_asignatura
+// y deja sus códigos disponibles para el <select> de Código Asignatura.
+function AsignaturaBuscador({ asignaturas, nombre, onElegir, id }) {
+  const [q, setQ] = useState('')
+  const [abierto, setAbierto] = useState(false)
+  const busca = sinTildes(q)
+  const opciones = busca
+    ? asignaturas.filter(a => sinTildes(a.nombre).includes(busca) || a.codigos.some(c => sinTildes(c).includes(busca))).slice(0, 15)
+    : []
+  return (
+    <div className="asignia-reqsel">
+      <input id={id} type="text" placeholder="Busca por nombre o código (ej. Base de Datos 1)..."
+        value={q || nombre} onChange={(e) => { setQ(e.target.value); setAbierto(true) }} onFocus={() => setAbierto(true)}
+        onBlur={() => setTimeout(() => setAbierto(false), 150)} />
+      {abierto && opciones.length > 0 && (
+        <ul className="asignia-reqsel-lista" role="listbox" aria-label="Asignaturas encontradas">
+          {opciones.map(a => (
+            <li key={a.id} role="option" aria-selected="false">
+              <button type="button" onMouseDown={(e) => e.preventDefault()}
+                onClick={() => { onElegir(a); setQ(''); setAbierto(false) }}>
+                {a.nombre} <span className="asignia-dato">({a.codigos.join(', ')})</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 function CreateCourseModal({ onClose, onSave }) {
   const [form, setForm]         = useState(EMPTY_FORM)
   const [categorias, setCategorias] = useState([])
   const [semillas, setSemillas]     = useState([])
+  const [departamentos, setDepartamentos] = useState([])
+  const [programas, setProgramas] = useState([])
+  const [asignaturas, setAsignaturas] = useState([])
+  const [codigosDisponibles, setCodigosDisponibles] = useState([])
   const [loadingCatalog, setLoadingCatalog] = useState(true)
   const [saving, setSaving]     = useState(false)
   const [error, setError]       = useState('')
 
   useEffect(() => {
-    Promise.all([fetchMoodleCategorias(), fetchMoodleSemillas()])
-      .then(([cats, seeds]) => { setCategorias(cats); setSemillas(seeds) })
+    Promise.all([fetchMoodleCategorias(), fetchMoodleSemillas(), listarDepartamentos(), listarProgramas(), listarAsignaturas()])
+      .then(([cats, seeds, deptos, progs, asigs]) => {
+        setCategorias(cats); setSemillas(seeds); setDepartamentos(deptos); setProgramas(progs); setAsignaturas(asigs)
+      })
       .catch(e => setError(e.message))
       .finally(() => setLoadingCatalog(false))
   }, [])
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
+
+  // El curso guarda departamento/programa como texto (igual que la Carga Masiva), no como id:
+  // el catálogo solo se usa aquí para armar los desplegables y filtrar en cascada.
+  const departamentoElegido = departamentos.find(d => d.nombre === form.departamento)
+
+  // Cambiar el departamento limpia el programa si ya no pertenece a él.
+  const handleDepartamento = (e) => {
+    const nombreDepto = e.target.value
+    const depto = departamentos.find(d => d.nombre === nombreDepto)
+    setForm(f => {
+      const progActual = programas.find(p => p.nombre === f.programa)
+      const sigueValido = progActual && depto && progActual.departamento_id === depto.id
+      return { ...f, departamento: nombreDepto, programa: sigueValido ? f.programa : '' }
+    })
+  }
+
+  const programasDelDepartamento = departamentoElegido
+    ? programas.filter(p => p.departamento_id === departamentoElegido.id)
+    : []
+
+  // Asignaturas visibles en el buscador: si hay programa elegido, solo las de ese programa.
+  const asignaturasFiltradas = form.programa
+    ? asignaturas.filter(a => a.programas.some(p => p.nombre === form.programa))
+    : asignaturas
+
+  const elegirAsignatura = (a) => {
+    setCodigosDisponibles(a.codigos)
+    setForm(f => ({ ...f, nombre_asignatura: a.nombre, codigo_asignatura: a.codigos.length === 1 ? a.codigos[0] : '' }))
+  }
 
   const handleSubmit = async () => {
     if (!form.seed_shortname || !form.categoryid || !form.fullname || !form.shortname) {
@@ -149,21 +223,32 @@ function CreateCourseModal({ onClose, onSave }) {
               <div className="modal-row">
                 <div className="modal-field">
                   <label>Departamento</label>
-                  <input name="departamento" value={form.departamento} onChange={handleChange} />
+                  <select value={form.departamento} onChange={handleDepartamento}>
+                    <option value="">Elige un departamento</option>
+                    {departamentos.map(d => <option key={d.id} value={d.nombre}>{d.nombre}</option>)}
+                  </select>
                 </div>
                 <div className="modal-field">
                   <label>Programa</label>
-                  <input name="programa" value={form.programa} onChange={handleChange} />
+                  <select name="programa" value={form.programa} onChange={handleChange} disabled={!form.departamento}>
+                    <option value="">{form.departamento ? 'Elige un programa' : 'Elige primero un departamento'}</option>
+                    {programasDelDepartamento.map(p => <option key={p.id} value={p.nombre}>{p.nombre}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="modal-row">
+                <div className="modal-field">
+                  <label htmlFor="cc-buscar-asig">Nombre Asignatura</label>
+                  <AsignaturaBuscador id="cc-buscar-asig" asignaturas={asignaturasFiltradas} nombre={form.nombre_asignatura} onElegir={elegirAsignatura} />
                 </div>
               </div>
               <div className="modal-row">
                 <div className="modal-field">
                   <label>Código Asignatura</label>
-                  <input name="codigo_asignatura" value={form.codigo_asignatura} onChange={handleChange} />
-                </div>
-                <div className="modal-field">
-                  <label>Nombre Asignatura</label>
-                  <input name="nombre_asignatura" value={form.nombre_asignatura} onChange={handleChange} />
+                  <select name="codigo_asignatura" value={form.codigo_asignatura} onChange={handleChange} disabled={!codigosDisponibles.length}>
+                    <option value="">{codigosDisponibles.length ? 'Elige un código' : 'Busca primero la asignatura'}</option>
+                    {codigosDisponibles.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
                 </div>
               </div>
               <div className="modal-section-title">Fechas</div>
@@ -332,14 +417,14 @@ export default function ModulosCursos() {
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </div>
-        <select className="filter-select" value={filterPeriodo} onChange={e => { setFilterPeriodo(e.target.value); setPage(1) }}>
+        <SelectBuscable className="filter-select" value={filterPeriodo} onChange={e => { setFilterPeriodo(e.target.value); setPage(1) }}>
           <option value="">Todos los periodos</option>
           {periodos.map(p => <option key={p} value={p}>{p}</option>)}
-        </select>
-        <select className="filter-select" value={filterDepto} onChange={e => { setFilterDepto(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterDepto} onChange={e => { setFilterDepto(e.target.value); setPage(1) }}>
           <option value="">Todos los departamentos</option>
           {deptos.map(d => <option key={d} value={d}>{d}</option>)}
-        </select>
+        </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
         <ExportMenu title="Módulo Cursos" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={courses} />
         <span className="results-count">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</span>
@@ -415,12 +500,18 @@ export default function ModulosCursos() {
                                 <span className="expand-value">{course.grupo || '-'}</span>
                               </div>
                               <div className="expand-item">
-                                <span className="expand-label">Departamento</span>
-                                <span className="expand-value">{course.departamento || '-'}</span>
+                                <span className="expand-label">Link del curso en Moodle</span>
+                                <span className="expand-value">
+                                  {course.moodle_course_url
+                                    ? <a href={course.moodle_course_url} target="_blank" rel="noopener noreferrer" className="expand-link">
+                                        Abrir en Moodle <ExternalLink size={12} />
+                                      </a>
+                                    : '-'}
+                                </span>
                               </div>
                               <div className="expand-item">
-                                <span className="expand-label">Programa</span>
-                                <span className="expand-value">{course.programa || '-'}</span>
+                                <span className="expand-label">Fecha sincronizado</span>
+                                <span className="expand-value">{course.synced_at ? String(course.synced_at).split('T')[0] : '-'}</span>
                               </div>
                               <div className="expand-item">
                                 <span className="expand-label">Fecha Inicio</span>

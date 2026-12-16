@@ -4,10 +4,13 @@ import { listarPostulacionesPeriodo } from '../../../services/asignia/listarPost
 import { aprobarPostulacion } from '../../../services/asignia/aprobarPostulacion'
 import { borrarPostulacion } from '../../../services/asignia/borrarPostulacion'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
+import Paginacion from '../../../components/Paginacion'
+import usePaginacion from '../../../components/usePaginacion'
 import RechazoPostulacion from './RechazoPostulacion'
 import { ESTADO_POST, horarioTexto } from './asigniaUtil'
 import { VerCalificacion } from './CalificacionSidem'
 import { CoincidenciaDetalle } from './PerfilProfesor'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const FILTROS_ESTADO = [
   { v: '', label: 'Todas' },
@@ -42,6 +45,7 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
     return (lista || []).filter(p => (!estado || p.estado === estado) && (!programa || p.programa === programa)
       && (!q || [p.nombre, p.documento, p.correo, p.codigo, p.curso].some(v => String(v || '').toLowerCase().includes(q))))
   }, [lista, estado, programa, busqueda])
+  const pag = usePaginacion(filtradas)
 
   if (lista === null) return <div className="loading-box"><span className="loader"></span>Cargando postulaciones...</div>
 
@@ -97,10 +101,10 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
           <Search size={15} className="filter-icon" />
           <input className="filter-input" placeholder="Buscar profesor, documento, correo o curso..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} aria-label="Buscar" />
         </div>
-        <select className="filter-select" value={programa} onChange={(e) => setPrograma(e.target.value)} aria-label="Programa">
+        <SelectBuscable className="filter-select" value={programa} onChange={(e) => setPrograma(e.target.value)} aria-label="Programa">
           <option value="">Todos los programas</option>
           {programas.map(p => <option key={p} value={p}>{p}</option>)}
-        </select>
+        </SelectBuscable>
         {(busqueda || programa) && <button type="button" className="btn-secondary asignia-btn-fila" onClick={() => { setBusqueda(''); setPrograma('') }}><X size={14} /> Limpiar</button>}
         <span className="results-count">{filtradas.length} postulaci{filtradas.length !== 1 ? 'ones' : 'ón'}</span>
       </div>
@@ -116,7 +120,7 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
           <tbody>
             {filtradas.length === 0 ? (
               <tr><td colSpan={columnas} className="asignia-sin-filas">No hay postulaciones con estos filtros.</td></tr>
-            ) : filtradas.map(p => {
+            ) : pag.visibles.map(p => {
               const abierto = ABIERTO.includes(p.verificacion)
               return (
                 <Fragment key={p.id}>
@@ -181,6 +185,7 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
           </tbody>
         </table>
       </div>
+      <Paginacion {...pag.props} />
     </>
   )
 }

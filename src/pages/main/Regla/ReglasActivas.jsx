@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
-import { Pencil, Trash2, Power } from 'lucide-react'
+import { Pencil, Trash2, Power, Plus } from 'lucide-react'
+import Paginacion from '../../../components/Paginacion'
+import usePaginacion from '../../../components/usePaginacion'
 import ColumnFilter from '../../../components/ColumnFilter'
 import useColumnFilters from '../../../components/useColumnFilters'
 import ExportMenu from '../../../components/ExportMenu'
@@ -109,7 +111,7 @@ function SemillaSearchSelect({ semillas, value, onSelect }) {
       {open && (
         <div className="searchable-select-dropdown">
           {filtered.length === 0
-            ? <div className="searchable-select-empty">Sin coincidencias — se usará el texto tal cual</div>
+            ? <div className="searchable-select-empty">Sin coincidencias: se usará el texto tal cual</div>
             : filtered.map(s => (
               <div key={s.id} className="searchable-select-option" onMouseDown={() => pick(s)}>
                 {s.fullname} <span style={{ opacity: 0.6 }}>({s.shortname})</span>
@@ -208,7 +210,7 @@ function ReglaModal({ title, initial, categorias, semillas, asignaturas, onClose
               onSelect={(cat) => setForm(f => ({ ...f, categoryid: cat ? String(cat.id) : '' }))}
             />
             <p className="modal-hint">
-              Las categorías se crean y administran directo en Moodle — este buscador solo elige
+              Las categorías se crean y administran directo en Moodle: este buscador solo elige
               entre las que ya existen. Consúltalas en Reglas &gt; Plantillas.
             </p>
           </div>
@@ -267,6 +269,7 @@ export default function ReglasActivas() {
   const [semillas, setSemillas]       = useState([])
   const [asignaturas, setAsignaturas] = useState([])
   const { filtered, colProps } = useColumnFilters(reglas, COL_GETTERS)
+  const pag = usePaginacion(filtered)
 
   const loadReglas = useCallback(async () => {
     setLoading(true)
@@ -330,7 +333,7 @@ export default function ReglasActivas() {
         <h2>Reglas de Sincronización</h2>
         <div style={{ display: 'flex', gap: 8 }}>
           <ExportMenu title="Reglas de Sincronización" columns={EXPORT_COLUMNS} rows={filtered} allRows={reglas} />
-          <button className="btn-primary" onClick={() => setShowCreate(true)}>Crear Regla</button>
+          <button className="btn-primary" onClick={() => setShowCreate(true)}><Plus size={15} /> Crear Regla</button>
         </div>
       </div>
       <p className="permisos-intro">
@@ -359,13 +362,16 @@ export default function ReglasActivas() {
               {filtered.length === 0 && (
                 <tr><td colSpan={7} style={{ textAlign: 'center', color: '#94a3b8' }}>{reglas.length === 0 ? 'No hay reglas creadas todavía.' : 'Ninguna regla coincide con los filtros.'}</td></tr>
               )}
-              {filtered.map(r => (
+              {pag.visibles.map(r => (
                 <tr key={r.id}>
                   <td data-label="Código Asignatura">{r.codigo_asignatura || <em style={{ opacity: 0.5 }}>cualquiera</em>}</td>
                   <td data-label="Programa">{r.programa || <em style={{ opacity: 0.5 }}>cualquiera</em>}</td>
                   <td data-label="Departamento">{r.departamento || <em style={{ opacity: 0.5 }}>cualquiera</em>}</td>
                   <td data-label="Semilla"><code>{r.seed_shortname}</code></td>
-                  <td data-label="Categoría">{r.categoryid}</td>
+                  <td data-label="Categoría">{(() => {
+                    const nombre = categorias.find(c => String(c.id) === String(r.categoryid))?.name
+                    return nombre ? <>{nombre} <span style={{ color: 'var(--text-muted)' }}>(id {r.categoryid})</span></> : r.categoryid
+                  })()}</td>
                   <td data-label="Estado">
                     <span className={`badge ${r.activo ? 'badge-synced' : 'badge-pending'}`}>
                       {r.activo ? 'Activa' : 'Inactiva'}
@@ -390,6 +396,7 @@ export default function ReglasActivas() {
           </table>
         </div>
       )}
+      {!loading && <Paginacion {...pag.props} />}
 
       {showCreate && (
         <ReglaModal

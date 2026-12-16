@@ -1,9 +1,24 @@
 import { useAuth } from "react-oidc-context";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { usePermissions } from "../services/PermissionsContext";
+import { menuItems } from "./sidenav/SideNavItems";
+
+// Nombre de la sección tal como se llama en el menú, para que /no-autorizado pueda
+// decir a qué se intentó entrar en vez de solo "sin permisos".
+function nombreDeSeccion(items, pathname, trail = []) {
+  for (const item of items) {
+    if (item.path && item.path === pathname) return [...trail, item.label].join(' › ');
+    if (item.children) {
+      const encontrado = nombreDeSeccion(item.children, pathname, item.label ? [...trail, item.label] : trail);
+      if (encontrado) return encontrado;
+    }
+  }
+  return null;
+}
 
 export default function PrivateRoute({ children, submoduleCode }) {
   const auth = useAuth();
+  const location = useLocation();
   const { permissions, loadingPermissions, permissionsError } = usePermissions();
 
   if (auth.isLoading || loadingPermissions) {
@@ -32,7 +47,15 @@ export default function PrivateRoute({ children, submoduleCode }) {
     const hasAccess = permissions?.modules?.some((m) =>
       m.submodules.some((s) => codes.includes(s.submodule_code))
     );
-    if (!hasAccess) return <Navigate to="/no-autorizado" replace />;
+    if (!hasAccess) {
+      return (
+        <Navigate
+          to="/no-autorizado"
+          replace
+          state={{ seccion: nombreDeSeccion(menuItems, location.pathname) || location.pathname }}
+        />
+      );
+    }
   }
 
   return children;

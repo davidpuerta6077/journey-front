@@ -8,6 +8,7 @@ import { fetchUsers } from '../../../services/usuarios/fetchUsers'
 import { fetchSicauNovedades } from '../../../services/matriculas/fetchSicauNovedades'
 import { humanize, nombreNovedadSicau } from './novedadNombres'
 import { getCached, setCached } from '../../../services/swrCache'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 // Misma key que Sync > Usuarios / Módulo Usuarios: mismo preview exactamente.
 const CACHE_KEY = 'users-preview'
@@ -131,11 +132,11 @@ export default function NovedadesUsuarios() {
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </div>
-        <select className="filter-select" value={filterOrigen} onChange={e => { setFilterOrigen(e.target.value); setPage(1) }} aria-label="Origen de la novedad">
+        <SelectBuscable className="filter-select" value={filterOrigen} onChange={e => { setFilterOrigen(e.target.value); setPage(1) }} aria-label="Origen de la novedad">
           <option value="">Todos los orígenes</option>
           <option value="nexo">Detectada por Nexo</option>
           <option value="sicau">Reportada por SICAU</option>
-        </select>
+        </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
         <ExportMenu title="Novedades de usuarios" columns={EXPORT_COLUMNS} rows={filtered} allRows={rows} />
         <span className="results-count">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</span>

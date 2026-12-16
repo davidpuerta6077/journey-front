@@ -118,6 +118,19 @@ svg.lucide { stroke: url(#app-icon-grad) currentColor; }
 .atom-header-icon svg.lucide { stroke: url(#app-icon-grad-dark) currentColor; }
 :root[data-theme="dark"] .sidebar svg.lucide,
 :root[data-theme="dark"] .navbar-menu-block svg.lucide { stroke: currentColor; }
+/* Íconos que comunican un estado (alertas, errores, avisos, etiquetas de estado, acciones de
+   peligro) conservan su propio color y no toman el de Configuración > Apariencia. ":root" al
+   frente para ganar también a la regla del tema oscuro. Un aviso nuevo con ícono va aquí. */
+:root :is(
+  [role="alert"], .badge, [class*="badge-"], .modal-error, .sync-error, .reportes-error,
+  .public-form-error, .permisos-save-error, .cm-error, .cm-aviso, .asignia-aviso, .onix-aviso,
+  .crep-aviso, .cal-bloque-alerta, .cal-detalle-cruces-titulo, .asignia-btn-peligro,
+  .btn-icon-delete, .btn-icon-warning, .api-status-summary, .api-status-badge,
+  .api-status-card.is-error .api-status-icon, .api-status-card.is-advertencia .api-status-icon
+) svg.lucide { stroke: currentColor; }
+:root svg.lucide.pantalla-estado-icon { stroke: currentColor; }
+button.btn-icon-delete { color: #dc2626; }
+:root[data-theme="dark"] button.btn-icon-delete { color: #f87171; }
 
 /* ─── IDENTIDAD DE BOTONES ───
    Firma propia de Bravo Hub: esquinas rectas con la esquina superior derecha cortada

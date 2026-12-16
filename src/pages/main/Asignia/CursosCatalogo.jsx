@@ -22,6 +22,7 @@ import { actualizarHabilidad } from '../../../services/asignia/actualizarHabilid
 import { borrarHabilidad } from '../../../services/asignia/borrarHabilidad'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import '../../../styles/main/Asignia/CursosCatalogo.css'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const FORMATO_CURSOS = '/formatos/asignia/formato-cursos-asignia.xlsx'
 const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
@@ -517,14 +518,14 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
           <input className="filter-input" placeholder="Buscar curso, código, habilidad u observación..."
             value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPage(1) }} aria-label="Buscar en el catálogo de cursos" />
         </div>
-        <select className="filter-select" value={programa} onChange={(e) => { setPrograma(e.target.value); setPage(1) }} aria-label="Programa">
+        <SelectBuscable className="filter-select" value={programa} onChange={(e) => { setPrograma(e.target.value); setPage(1) }} aria-label="Programa">
           <option value="">Todos los programas</option>
           {programas.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-        </select>
-        <select className="filter-select" value={area} onChange={(e) => { setArea(e.target.value); setPage(1) }} aria-label="Área">
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={area} onChange={(e) => { setArea(e.target.value); setPage(1) }} aria-label="Área">
           <option value="">Todas las áreas</option>
           {areas.map(a => <option key={a.id} value={a.id}>{a.nombre}</option>)}
-        </select>
+        </SelectBuscable>
         {conFiltro && <button className="btn-secondary" onClick={() => { setBusqueda(''); setPrograma(''); setArea(''); setPage(1) }}><X size={14} /> Limpiar</button>}
         <div className="cat-filtros-fin">
           <ExportMenu title="Mi cátedra cursos" columns={COLUMNAS_EXPORT} rows={filtrados} allRows={cursos} />

@@ -5,6 +5,7 @@ import { createRegistroDesdeGoogle } from '../../../services/onix/createRegistro
 import { alertError, toastExito } from '../../../services/alerts'
 import { MESES } from './periodo'
 import { plural, tituloDe } from './evidencias'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const fecha = (e) => new Date(e.todoElDia ? `${e.inicio}T12:00:00` : e.inicio)
   .toLocaleDateString('es-CO', { weekday: 'short', day: '2-digit', month: '2-digit' })
@@ -159,7 +160,7 @@ export default function TraerGoogleModal({ actividad, periodo, registros = [], o
             <div className="onix-logs-destino">
               <div className="modal-field">
                 <label htmlFor="google-destino">¿Dónde agregarlos?</label>
-                <select id="google-destino" className="filter-select" value={destinoEf} onChange={(e) => setDestino(e.target.value)}>
+                <SelectBuscable id="google-destino" className="filter-select" value={destinoEf} onChange={(e) => setDestino(e.target.value)}>
                   <option value="una">Una sola subactividad nueva</option>
                   {porGrupo && <option value="grupo">Una subactividad nueva por cada reunión o evento ({gruposElegidos.length})</option>}
                   {registros.length > 0 && (
@@ -167,7 +168,7 @@ export default function TraerGoogleModal({ actividad, periodo, registros = [], o
                       {registros.map((r) => <option key={r.id} value={r.id}>{tituloDe(r)}</option>)}
                     </optgroup>
                   )}
-                </select>
+                </SelectBuscable>
               </div>
               {destinoEf === 'una' && (
                 <div className="modal-field">

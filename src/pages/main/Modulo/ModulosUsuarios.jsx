@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, Fragment } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef, Fragment } from 'react'
 import { useLocation } from 'react-router-dom'
 import Paginacion from '../../../components/Paginacion'
 import ColumnFilter from '../../../components/ColumnFilter'
@@ -12,13 +12,16 @@ import { updateUser } from '../../../services/usuarios/updateUser'
 import { createUser } from '../../../services/usuarios/createUser'
 import { resetPassword } from '../../../services/usuarios/resetPassword'
 import { getUserEnrollments } from '../../../services/usuarios/getUserEnrollments'
+import { listarDepartamentos } from '../../../services/courseCatalog/listarDepartamentos'
 import MoodleAccountPanel from './MoodleAccountPanel'
-import { getCached, setCached } from '../../../services/swrCache'
 import { confirmAccion, confirmEliminar, confirmGuardarCambios, alertError, alertExito, toastExito } from '../../../services/alerts'
 import "../../../styles/main/Sync/SyncUsuariosP.css"
+import SelectBuscable from '../../../components/SelectBuscable'
 
-// Misma key que Sync Usuarios: consultan exactamente el mismo preview.
-const CACHE_KEY = 'users-preview'
+// Valores reales usados hoy en el campo jornada (ver placeholder de Crear Usuario).
+// Ya no se derivan del dataset completo: con ~22k usuarios el front solo tiene
+// cargada la página actual (ver fetchUsers.js), no todos los valores posibles.
+const JORNADAS = ['VIRTUAL', 'DIURNA', 'NOCTURNA']
 
 const COLUMNS = [
   { key: 'nombre',     label: 'Nombre' },
@@ -48,7 +51,7 @@ function StatusBadge({ row }) {
   return <span className="badge badge-pending">Pendiente</span>
 }
 
-function CreateUserModal({ onClose, onSave }) {
+function CreateUserModal({ onClose, onSave, departamentos }) {
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -131,7 +134,10 @@ function CreateUserModal({ onClose, onSave }) {
           <div className="modal-row">
             <div className="modal-field">
               <label>Jornada</label>
-              <input name="jornada" value={form.jornada} onChange={handleChange} placeholder="VIRTUAL / DIURNA / NOCTURNA" />
+              <select name="jornada" value={form.jornada} onChange={handleChange}>
+                <option value="">Elige una jornada</option>
+                {JORNADAS.map(j => <option key={j} value={j}>{j}</option>)}
+              </select>
             </div>
             <div className="modal-field">
               <label>Ciudad</label>
@@ -140,7 +146,10 @@ function CreateUserModal({ onClose, onSave }) {
           </div>
           <div className="modal-field">
             <label>Departamento Académico</label>
-            <input name="departamento_academico" value={form.departamento_academico} onChange={handleChange} />
+            <select name="departamento_academico" value={form.departamento_academico} onChange={handleChange}>
+              <option value="">Elige un departamento</option>
+              {departamentos.map(d => <option key={d.id} value={d.nombre}>{d.nombre}</option>)}
+            </select>
           </div>
           <div className="modal-field">
             <label>Plan de Estudios</label>
@@ -159,7 +168,7 @@ function CreateUserModal({ onClose, onSave }) {
   )
 }
 
-function EditModal({ user, onClose, onSave }) {
+function EditModal({ user, onClose, onSave, departamentos }) {
   const [form, setForm] = useState({ ...user })
   const [error, setError] = useState('')
 
@@ -239,7 +248,10 @@ function EditModal({ user, onClose, onSave }) {
           <div className="modal-row">
             <div className="modal-field">
               <label>Jornada</label>
-              <input name="jornada" value={form.jornada || ''} onChange={handleChange} />
+              <select name="jornada" value={form.jornada || ''} onChange={handleChange}>
+                <option value="">Elige una jornada</option>
+                {JORNADAS.map(j => <option key={j} value={j}>{j}</option>)}
+              </select>
             </div>
             <div className="modal-field">
               <label>Ciudad</label>
@@ -248,7 +260,10 @@ function EditModal({ user, onClose, onSave }) {
           </div>
           <div className="modal-field">
             <label>Departamento Académico</label>
-            <input name="departamento_academico" value={form.departamento_academico || ''} onChange={handleChange} />
+            <select name="departamento_academico" value={form.departamento_academico || ''} onChange={handleChange}>
+              <option value="">Elige un departamento</option>
+              {departamentos.map(d => <option key={d.id} value={d.nombre}>{d.nombre}</option>)}
+            </select>
           </div>
           <div className="modal-field">
             <label>Plan de Estudios</label>
@@ -421,45 +436,61 @@ function UserDetailModal({ user, onClose }) {
 
 export default function ModulosUsuarios() {
   const location = useLocation()
-  const [users, setUsers]               = useState(() => getCached(CACHE_KEY) || [])
-  const [loading, setLoading]           = useState(() => !getCached(CACHE_KEY))
+  const [items, setItems]               = useState([])
+  const [total, setTotal]                = useState(0)
+  const [loading, setLoading]           = useState(true)
   const [syncing, setSyncing]           = useState(false)
   const [deleting, setDeleting]         = useState(false)
   // Llega desde Búsqueda (navigate con state.q) para dejar el resultado elegido ya filtrado.
   const [search, setSearch]             = useState(() => location.state?.q || '')
+  const [searchDebounced, setSearchDebounced] = useState(search)
   const [filterJornada, setFilterJornada]   = useState('')
   const [filterEstado, setFilterEstado]     = useState('')
   const [sortKey, setSortKey]           = useState('nombre')
   const [sortDir, setSortDir]           = useState('asc')
   const [expandedRows, setExpandedRows] = useState({})
+  const [departamentos, setDepartamentos] = useState([])
+
+  useEffect(() => { listarDepartamentos().then(setDepartamentos).catch(() => {}) }, [])
   const [selected, setSelected]         = useState({})
   const [page, setPage]                 = useState(1)
   const [showCreate, setShowCreate]     = useState(false)
   const [editUser, setEditUser]         = useState(null)
   const [detailUser, setDetailUser]     = useState(null)
   const [perPage, setPerPage] = useState(10)
+
+  // Búsqueda con pequeño debounce: cada letra ahora dispara una consulta al
+  // servidor (ya no es un filtro en memoria), sin esto se mandaría una
+  // petición por cada tecla.
+  useEffect(() => {
+    const t = setTimeout(() => setSearchDebounced(search), 400)
+    return () => clearTimeout(t)
+  }, [search])
+
+  // Solo cuenta la respuesta de la última petición: una búsqueda anterior más lenta
+  // no puede pisar el resultado de la actual.
+  const ultimaCarga = useRef(0)
   const loadUsers = useCallback(async () => {
+    const id = ++ultimaCarga.current
+    setLoading(true)
     try {
-      const data = await fetchUsers()
-      setCached(CACHE_KEY, data)
-      setUsers(data)
+      const { items: data, total: count } = await fetchUsers({ search: searchDebounced, jornada: filterJornada, page, perPage })
+      if (id !== ultimaCarga.current) return
+      setItems(data)
+      setTotal(count)
     } catch (e) {
       console.error('Error cargando usuarios:', e.message)
     }
     setLoading(false)
-  }, [])
+  }, [searchDebounced, filterJornada, page, perPage])
 
   useEffect(() => { loadUsers() }, [loadUsers])
 
+  // search/jornada/paginación ya los resolvió el servidor (selectUsersForSyncPage).
+  // estado y orden siguen en memoria, pero solo sobre la página actual: con
+  // ~22k usuarios ya no hay un dataset completo cargado para filtrar/ordenar.
   const baseFiltered = useMemo(() => {
-    let data = [...users]
-    if (search) {
-      const q = search.toLowerCase()
-      data = data.filter(u => Object.values(u).some(v =>
-        (typeof v === 'string' || typeof v === 'number') && String(v).toLowerCase().includes(q)
-      ))
-    }
-    if (filterJornada) data = data.filter(u => u.jornada === filterJornada)
+    let data = [...items]
     if (filterEstado === 'sincronizado')   data = data.filter(u => u._synced || (u._syncStatus?.inDB && u._syncStatus?.inMoodle))
     else if (filterEstado === 'solo_bd')   data = data.filter(u => !u._synced && u._syncStatus?.inDB && !u._syncStatus?.inMoodle)
     else if (filterEstado === 'pendiente') data = data.filter(u => !u._syncStatus?.inDB)
@@ -469,14 +500,14 @@ export default function ModulosUsuarios() {
       return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
     })
     return data
-  }, [users, search, filterJornada, filterEstado, sortKey, sortDir])
+  }, [items, filterEstado, sortKey, sortDir])
 
-  // Filtros por columna (estilo Excel) sobre lo que ya dejó pasar la barra de filtros.
+  // Filtros por columna (estilo Excel): ahora refinan dentro de la página actual, no de todo el dataset.
   const { filtered, colProps, anyFilter, clearFilters } = useColumnFilters(baseFiltered, COL_GETTERS, () => setPage(1))
 
-  const totalPages = Math.ceil(filtered.length / perPage)
-  const paginated  = filtered.slice((page - 1) * perPage, page * perPage)
-  const jornadas   = [...new Set(users.map(u => u.jornada).filter(Boolean))]
+  const totalPages = Math.ceil(total / perPage)
+  const paginated  = filtered
+  const jornadas   = JORNADAS
 
   const handleSort = (key) => {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
@@ -493,16 +524,18 @@ export default function ModulosUsuarios() {
     setSelected(next)
   }
 
-  const selectedUsers = users.filter(u => selected[u.id])
+  // Antes podía abarcar todo el dataset cargado; ahora solo la página actual
+  // (ver nota de arriba) — sincronizar/eliminar en masa se hace página por página.
+  const selectedUsers = items.filter(u => selected[u.id])
 
   const handleSync = async () => {
     if (selectedUsers.length === 0) return
     setSyncing(true)
     const syncingIds = new Set(selectedUsers.map(u => u.id))
-    setUsers(prev => prev.map(u => syncingIds.has(u.id) ? { ...u, _syncing: true } : u))
+    setItems(prev => prev.map(u => syncingIds.has(u.id) ? { ...u, _syncing: true } : u))
     try {
       await syncUsers(selectedUsers)
-      setUsers(prev => prev.map(u =>
+      setItems(prev => prev.map(u =>
         syncingIds.has(u.id)
           ? { ...u, _syncing: false, _syncStatus: { inDB: true, inMoodle: false }, _synced: true }
           : u
@@ -510,7 +543,7 @@ export default function ModulosUsuarios() {
       setSelected({})
     } catch (e) {
       console.error('Error sincronizando:', e.message)
-      setUsers(prev => prev.map(u =>
+      setItems(prev => prev.map(u =>
         syncingIds.has(u.id) ? { ...u, _syncing: false, _status: 'error' } : u
       ))
     }
@@ -587,11 +620,10 @@ export default function ModulosUsuarios() {
             {syncing ? 'Sincronizando...' : `Sincronizar (${selectedUsers.length})`}
           </button>
           <button
-            className="btn-icon btn-icon-delete"
+            className="btn-secondary"
             onClick={handleBulkDelete}
             disabled={selectedUsers.length <= 1 || deleting}
             title={selectedUsers.length <= 1 ? 'Selecciona más de un usuario para eliminar en masa (para uno solo usa el ícono de la fila)' : `Eliminar ${selectedUsers.length} usuarios`}
-            style={{ padding: '9px 14px', border: '1px solid #e2e8f0', borderRadius: 8 }}
           >
             <Trash2 size={15} />
             {deleting ? 'Eliminando...' : `Eliminar (${selectedUsers.length})`}
@@ -609,19 +641,20 @@ export default function ModulosUsuarios() {
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </div>
-        <select className="filter-select" value={filterJornada} onChange={e => { setFilterJornada(e.target.value); setPage(1) }}>
+        <SelectBuscable className="filter-select" value={filterJornada} onChange={e => { setFilterJornada(e.target.value); setPage(1) }}>
           <option value="">Todas las jornadas</option>
           {jornadas.map(j => <option key={j} value={j}>{j}</option>)}
-        </select>
-        <select className="filter-select" value={filterEstado} onChange={e => { setFilterEstado(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterEstado} onChange={e => { setFilterEstado(e.target.value); setPage(1) }}>
           <option value="">Todos los estados</option>
           <option value="sincronizado">Sincronizado</option>
           <option value="solo_bd">Solo en BD</option>
           <option value="pendiente">Pendiente</option>
-        </select>
+        </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
-        <ExportMenu title="Módulo Usuarios" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={users} selectedRows={users.filter(r => selected[r.id])} />
-        <span className="results-count">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</span>
+        {/* allRows ya no es "todo el dataset" (no cabe en memoria): exporta solo la página cargada. */}
+        <ExportMenu title="Módulo Usuarios" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={items} selectedRows={selectedUsers} />
+        <span className="results-count">{total} resultado{total !== 1 ? 's' : ''}</span>
       </div>
 
       {loading ? (
@@ -732,15 +765,15 @@ export default function ModulosUsuarios() {
             </table>
           </div>
 
-          <Paginacion page={page} totalPages={totalPages} total={filtered.length} perPage={perPage} onPage={setPage} onPerPage={n => { setPerPage(n); setPage(1) }} />
+          <Paginacion page={page} totalPages={totalPages} total={total} perPage={perPage} onPage={setPage} onPerPage={n => { setPerPage(n); setPage(1) }} />
         </>
       )}
 
       {showCreate && (
-        <CreateUserModal onClose={() => setShowCreate(false)} onSave={loadUsers} />
+        <CreateUserModal onClose={() => setShowCreate(false)} onSave={loadUsers} departamentos={departamentos} />
       )}
       {editUser && (
-        <EditModal user={editUser} onClose={() => setEditUser(null)} onSave={loadUsers} />
+        <EditModal user={editUser} onClose={() => setEditUser(null)} onSave={loadUsers} departamentos={departamentos} />
       )}
       {detailUser && (
         <UserDetailModal user={detailUser} onClose={() => setDetailUser(null)} />

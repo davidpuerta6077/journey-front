@@ -1,0 +1,7 @@
+/* Catálogo de cursos: fila de Programas (nombre + departamento), variante de
+   .cat-lista-agregar/.cat-lista-editar con una columna más para el <select>. */
+.ccat-programa-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.cat-lista-editar.ccat-programa-editar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; width: 100%; }
+
+/* Como página propia de Nexo el título va del tamaño de las demás (en Asignia es subtítulo de pestaña). */
+.cat-nexo .cat-titulo { font-size: 1.5rem; }

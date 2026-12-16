@@ -4,6 +4,8 @@ import { AvatarProfesor, PerfilAplica, MisHabilidades, Ayuda, BarraCarga } from 
 import { tutorVirtualProfesor } from '../../../services/asignia/tutorVirtualProfesor'
 import { guardarExperiencia } from '../../../services/asignia/guardarExperiencia'
 import { solicitarTutor } from '../../../services/asignia/solicitarTutor'
+import Paginacion from '../../../components/Paginacion'
+import usePaginacion from '../../../components/usePaginacion'
 import MiHorario from './calendario/MiHorario'
 import { TONOS, ESTADO_POST, DIAS_SEMANA as DIAS, FRANJAS, cumpleHorario } from './asigniaUtil'
 import { consultarProfesor } from '../../../services/asignia/consultarProfesor'
@@ -16,6 +18,7 @@ import '../../../styles/main/Sync/SyncMatriculas.css'
 import '../../../styles/main/Sync/SyncUsuariosP.css'
 import '../../../styles/main/Asignia/Asignia.css'
 import '../../../styles/main/Asignia/MiCatedraProfesor.css'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 // Colores y textos de estado: los mismos de toda Asignia (asigniaUtil.js).
 const B = TONOS
@@ -177,7 +180,9 @@ function CeldaEstado({ e, causal, motivo }) {
 // Tabla de cursos. Con `seleccion` agrega la columna de checkbox.
 function TablaCursos({ filas, vacio, seleccion, estado }) {
   const cols = seleccion ? 5 : 4
+  const pag = usePaginacion(filas)
   return (
+    <>
     <div className="table-wrapper">
       <table className="data-table asignia-tabla asignia-tabla-cursos">
         <thead>
@@ -194,7 +199,7 @@ function TablaCursos({ filas, vacio, seleccion, estado }) {
         <tbody>
           {filas.length === 0 ? (
             <tr><td colSpan={cols} className="asignia-sin-filas">{vacio}</td></tr>
-          ) : filas.map(({ key, c, ...resto }) => (
+          ) : pag.visibles.map(({ key, c, ...resto }) => (
             <tr key={key} className={seleccion?.sel.includes(c.id) ? 'asignia-fila-elegida' : undefined}>
               {seleccion && (
                 <td data-label="Seleccionar" className="asignia-col-check">
@@ -209,6 +214,8 @@ function TablaCursos({ filas, vacio, seleccion, estado }) {
         </tbody>
       </table>
     </div>
+    <Paginacion {...pag.props} />
+    </>
   )
 }
 
@@ -243,14 +250,14 @@ function Filtros({ f, setF, cursos, total, ocultarCruces }) {
         <Search size={15} className="filter-icon" />
         <input className="filter-input" placeholder="Buscar curso, código o programa..." value={f.q} onChange={set('q')} aria-label="Buscar" />
       </div>
-      <select className="filter-select" value={f.dia} onChange={set('dia')} aria-label="Día de la semana">
+      <SelectBuscable className="filter-select" value={f.dia} onChange={set('dia')} aria-label="Día de la semana">
         <option value="">Todos los días</option>
         {DIAS.map(d => <option key={d} value={d}>{d}</option>)}
-      </select>
-      <select className="filter-select" value={f.jornada} onChange={set('jornada')} aria-label="Jornada">
+      </SelectBuscable>
+      <SelectBuscable className="filter-select" value={f.jornada} onChange={set('jornada')} aria-label="Jornada">
         <option value="">Todas las jornadas</option>
         {jornadas.map(j => <option key={j} value={j}>{j}</option>)}
-      </select>
+      </SelectBuscable>
       <button type="button" className="btn-secondary asignia-btn-fila" aria-expanded={mas} onClick={() => setMas(m => !m)}>
         {mas ? 'Menos filtros' : `Más filtros${ocultos ? ` · ${ocultos}` : ''}`}
       </button>
@@ -262,22 +269,22 @@ function Filtros({ f, setF, cursos, total, ocultarCruces }) {
       )}
       {mas && (
       <div className="asignia-filtros-mas">
-      <select className="filter-select" value={f.programa} onChange={set('programa')} aria-label="Programa académico">
+      <SelectBuscable className="filter-select" value={f.programa} onChange={set('programa')} aria-label="Programa académico">
         <option value="">Todos los programas</option>
         {programas.map(p => <option key={p} value={p}>{p}</option>)}
-      </select>
-      <select className="filter-select" value={f.franja} onChange={set('franja')} aria-label="Horario">
+      </SelectBuscable>
+      <SelectBuscable className="filter-select" value={f.franja} onChange={set('franja')} aria-label="Horario">
         <option value="">Todo el horario</option>
         {FRANJAS.map(fr => <option key={fr.v} value={fr.v}>{fr.label}</option>)}
-      </select>
-      <select className="filter-select" value={f.horas} onChange={set('horas')} aria-label="Horas por semana">
+      </SelectBuscable>
+      <SelectBuscable className="filter-select" value={f.horas} onChange={set('horas')} aria-label="Horas por semana">
         <option value="">Todas las horas</option>
         {horas.map(h => <option key={h} value={h}>{h} h/semana</option>)}
-      </select>
-      <select className="filter-select" value={f.sede} onChange={set('sede')} aria-label="Sede">
+      </SelectBuscable>
+      <SelectBuscable className="filter-select" value={f.sede} onChange={set('sede')} aria-label="Sede">
         <option value="">Todas las sedes</option>
         {sedes.map(s => <option key={s} value={s}>{s}</option>)}
-      </select>
+      </SelectBuscable>
       </div>
       )}
       {activos && <button type="button" className="btn-secondary asignia-btn-fila" onClick={() => setF(SIN_FILTROS)}><X size={14} /> Limpiar filtros</button>}

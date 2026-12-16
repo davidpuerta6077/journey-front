@@ -9,6 +9,7 @@ import { revokePermiso } from '../../../services/admin/revokePermiso'
 import { confirmAccion, toastExito } from '../../../services/alerts'
 import "../../../styles/main/Sync/SyncUsuariosP.css"
 import "../../../styles/main/Admin/AdminPermisos.css"
+import SelectBuscable from '../../../components/SelectBuscable'
 
 // Descripciones cortas por módulo (mismo texto usado en el home de Bravo Hub).
 const MODULE_DESCRIPTIONS = {
@@ -28,12 +29,13 @@ const MODULE_DESCRIPTIONS = {
 
 // Nexo Sync tiene muchos submódulos: se agrupan por categoría para no
 // mostrar una lista larga. El resto de módulos se muestra como lista simple.
-const CATEGORY_ORDER = ['Usuarios', 'Cursos', 'Matrículas', 'Reglas', 'Integración', 'Reportes', 'Configuración']
+const CATEGORY_ORDER = ['Usuarios', 'Cursos', 'Matrículas', 'Correos', 'Reglas', 'Integración', 'Reportes', 'Configuración']
 
 function categorize(code) {
   if (code.includes('user')) return 'Usuarios'
   if (code.includes('course')) return 'Cursos'
   if (code.includes('enrollment')) return 'Matrículas'
+  if (code.includes('correo')) return 'Correos'
   if (code.startsWith('rules')) return 'Reglas'
   if (code.startsWith('integration')) return 'Integración'
   if (code === 'reports' || code === 'statistics') return 'Reportes'
@@ -223,9 +225,9 @@ export default function AdminPermisos() {
       </p>
 
       <div className="permisos-role-bar">
-        <select className="filter-select" value={roleId} onChange={e => handleRoleChange(e.target.value)}>
+        <SelectBuscable className="filter-select" value={roleId} onChange={e => handleRoleChange(e.target.value)}>
           {data.roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-        </select>
+        </SelectBuscable>
         <span className={`badge ${isSystemRole ? 'badge-db' : 'badge-pending'}`}>
           {isSystemRole ? 'Rol de sistema' : 'Rol personalizado'}
         </span>

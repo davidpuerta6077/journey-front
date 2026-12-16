@@ -11,12 +11,11 @@ import { createEnrollment } from '../../../services/matriculas/createEnrollment'
 import { updateEnrollment } from '../../../services/matriculas/updateEnrollment'
 import { deleteEnrollment } from '../../../services/matriculas/deleteEnrollment'
 import { searchUsers } from '../../../services/usuarios/searchUsers'
-import { getCached, setCached } from '../../../services/swrCache'
+import { fetchCourses } from '../../../services/cursos/fetchCourses'
 import { confirmAccion, confirmGuardarCambios, alertError, toastExito } from '../../../services/alerts'
 import "../../../styles/main/Sync/SyncUsuariosP.css"
 import "../../../styles/main/Modulo/ModulosMatriculas.css"
-
-const CACHE_KEY = 'enrollments-list'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const ROLE_OPTIONS = [
   { value: 'gestor',         label: 'Gestor' },
@@ -62,10 +61,10 @@ const ESTADO_ACADEMICO_OPTIONS = ['Matriculado', 'Cancelado', 'Finalizado', 'Des
 // al usuario del curso") -- no hay un Suspended real intermedio, Cancelado y
 // Finalizado desmatriculan igual que el viejo "Suspendido".
 const ESTADO_MOODLE_HINT = {
-  Matriculado:    'Moodle: Active — se matricula por BD externa en el próximo cron.',
-  Cancelado:      'Moodle: equivalente a Suspended — se desmatricula por BD externa en el próximo cron.',
+  Matriculado:    'Moodle: Active. Se matricula por BD externa en el próximo cron.',
+  Cancelado:      'Moodle: equivalente a Suspended. Se desmatricula por BD externa en el próximo cron.',
   Finalizado:     'Moodle: se desmatricula por BD externa en el próximo cron.',
-  Desmatriculado: 'Moodle: se desmatricula por BD externa en el próximo cron — mismo efecto que el botón "Desmatricular".',
+  Desmatriculado: 'Moodle: se desmatricula por BD externa en el próximo cron, mismo efecto que el botón "Desmatricular".',
   Suspendido:     'Moodle: se desmatricula por BD externa en el próximo cron. (estado legado, usa Cancelado)',
   Pendiente:   'Aún no se sincroniza con Moodle. (estado legado)',
 }
@@ -160,8 +159,74 @@ function StudentSearchSelect({ value, disabled, onSelect }) {
   )
 }
 
-function EnrollmentFormFields({ form, setForm, studentDisabled }) {
+// Cursos que existen en Nexo para matricular a mano: se elige uno y de él salen
+// asignatura, grupo, periodo y programa. "historico" (antiguo SIADI) no se
+// ofrece porque nunca llega a Moodle.
+function CourseSearchSelect({ value, onSelect }) {
+  const [cursos, setCursos] = useState(null)
+  const [query, setQuery] = useState(value || '')
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    fetchCourses()
+      .then(list => setCursos(list.filter(c => c.estado_sync !== 'historico' && c.idnumber)))
+      .catch(e => { console.error('Error cargando cursos:', e.message); setCursos([]) })
+  }, [])
+
+  const resultados = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!cursos || !q) return []
+    return cursos.filter(c => [c.idnumber, c.nombre_asignatura, c.fullname, c.codigo_asignatura, c.nombre_profesor]
+      .some(v => String(v || '').toLowerCase().includes(q))).slice(0, 30)
+  }, [cursos, query])
+
+  const pick = (c) => {
+    setQuery(cursoLabel(c))
+    setOpen(false)
+    onSelect(c)
+  }
+
+  return (
+    <div className="searchable-select">
+      <input
+        value={query}
+        onChange={e => { setQuery(e.target.value); setOpen(true); onSelect(null) }}
+        onFocus={() => query && setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        placeholder={cursos === null ? 'Cargando cursos...' : 'Buscar por código Nexo, asignatura o profesor...'}
+        disabled={cursos === null}
+        aria-label="Buscar curso"
+      />
+      {open && query.trim() && (
+        <div className="searchable-select-dropdown">
+          {resultados.length === 0
+            ? <div className="searchable-select-empty">Sin resultados</div>
+            : resultados.map(c => (
+              <div key={c.id} className="searchable-select-option" onMouseDown={() => pick(c)}>
+                <strong>{c.idnumber}</strong> — {c.nombre_asignatura || c.fullname}
+                <span className="asignatura-code">Grupo {c.grupo || '-'} · {c.periodo || '-'}{c.nombre_profesor ? ` · ${c.nombre_profesor}` : ''}</span>
+              </div>
+            ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+const cursoLabel = (c) => `${c.idnumber} — ${c.nombre_asignatura || c.fullname || ''}`
+
+function EnrollmentFormFields({ form, setForm, studentDisabled, courseLocked }) {
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
+
+  const elegirCurso = (c) => setForm(f => ({
+    ...f,
+    codigo_journey:    c?.idnumber || '',
+    codigo_asignatura: c?.codigo_asignatura || '',
+    nombre_asignatura: c?.nombre_asignatura || c?.fullname || '',
+    grupo:             c?.grupo || '',
+    periodo:           c?.periodo || '',
+    programa:          c?.programa || '',
+  }))
 
   return (
     <>
@@ -182,49 +247,34 @@ function EnrollmentFormFields({ form, setForm, studentDisabled }) {
         <span className="badge badge-moodle moodle-hint">{ROLE_MOODLE_HINT[form.role] || ''}</span>
       </div>
 
-      <div className="modal-section-title">Información Académica *</div>
-      <div className="modal-row">
+      <div className="modal-section-title">Curso *</div>
+      {!courseLocked && (
         <div className="modal-field">
-          <label>Código Asignatura *</label>
-          <input name="codigo_asignatura" value={form.codigo_asignatura} onChange={handleChange} placeholder="MAT101" />
+          <label>Curso (código Nexo) *</label>
+          <CourseSearchSelect value={form.codigo_journey ? cursoLabel({ idnumber: form.codigo_journey, nombre_asignatura: form.nombre_asignatura }) : ''} onSelect={elegirCurso} />
+          <p className="modal-hint">Elige un curso que ya exista en Nexo: la matrícula se hace con su código Nexo (idnumber en Moodle).</p>
         </div>
-        <div className="modal-field">
-          <label>Nombre Asignatura *</label>
-          <input name="nombre_asignatura" value={form.nombre_asignatura} onChange={handleChange} placeholder="Matemáticas I" />
-        </div>
-      </div>
-      <div className="modal-row">
-        <div className="modal-field">
-          <label>Grupo *</label>
-          <input name="grupo" value={form.grupo} onChange={handleChange} placeholder="01" />
-        </div>
-        <div className="modal-field">
-          <label>Periodo *</label>
-          <input name="periodo" value={form.periodo} onChange={handleChange} placeholder="2026-1" />
-        </div>
-      </div>
-      <div className="modal-row">
-        <div className="modal-field">
-          <label>Programa Académico *</label>
-          <input name="programa" value={form.programa} onChange={handleChange} placeholder="Ingeniería de Sistemas" />
-        </div>
-        <div className="modal-field">
-          <label>Estado Académico *</label>
-          <select name="estado" value={form.estado} onChange={handleChange}>
-            {ESTADO_ACADEMICO_OPTIONS.map(e => <option key={e} value={e}>{e}</option>)}
-            {form.estado && !ESTADO_ACADEMICO_OPTIONS.includes(form.estado) && (
-              <option value={form.estado}>{form.estado} (actual — gestionado desde Sync)</option>
-            )}
-          </select>
-          <span className="badge badge-moodle moodle-hint">{ESTADO_MOODLE_HINT[form.estado] || 'Cambios de estado distintos de "Matriculado" se gestionan desde Sync > Novedades.'}</span>
-        </div>
-      </div>
+      )}
+      {form.codigo_journey && (
+        <dl className="matricula-curso-resumen">
+          <div><dt>Código Nexo</dt><dd>{form.codigo_journey}</dd></div>
+          <div><dt>Asignatura</dt><dd>{form.nombre_asignatura || '-'}{form.codigo_asignatura ? ` (${form.codigo_asignatura})` : ''}</dd></div>
+          <div><dt>Grupo</dt><dd>{form.grupo || '-'}</dd></div>
+          <div><dt>Periodo</dt><dd>{form.periodo || '-'}</dd></div>
+          <div><dt>Programa</dt><dd>{form.programa || '-'}</dd></div>
+        </dl>
+      )}
+      {courseLocked && <p className="modal-hint">Para pasar al estudiante a otro curso, desmatricúlalo y créale una matrícula nueva.</p>}
 
-      <div className="modal-section-title">Integración con Moodle</div>
       <div className="modal-field">
-        <label>Código Nexo</label>
-        <input name="codigo_journey" value={form.codigo_journey} onChange={handleChange} placeholder="Se genera automáticamente si se deja vacío" />
-        <p className="modal-hint">Es el identificador (idnumber) del curso en Moodle: con él se realiza la matrícula. Se calcula como Código Asignatura + Periodo + Grupo si no lo escribes.</p>
+        <label>Estado Académico *</label>
+        <select name="estado" value={form.estado} onChange={handleChange}>
+          {ESTADO_ACADEMICO_OPTIONS.map(e => <option key={e} value={e}>{e}</option>)}
+          {form.estado && !ESTADO_ACADEMICO_OPTIONS.includes(form.estado) && (
+            <option value={form.estado}>{form.estado} (actual, gestionado desde Sync)</option>
+          )}
+        </select>
+        <span className="badge badge-moodle moodle-hint">{ESTADO_MOODLE_HINT[form.estado] || 'Cambios de estado distintos de "Matriculado" se gestionan desde Sync > Novedades.'}</span>
       </div>
       <p className="modal-hint">El estado inicial de la matrícula será "Solo en BD" hasta que se ejecute la sincronización.</p>
     </>
@@ -237,8 +287,8 @@ function CreateEnrollmentModal({ onClose, onSave }) {
   const [error, setError] = useState('')
 
   const handleSubmit = async () => {
-    if (!form.userid || !form.role || !form.codigo_asignatura || !form.nombre_asignatura || !form.grupo || !form.periodo || !form.programa) {
-      setError('Estudiante, rol, código y nombre de asignatura, grupo, periodo y programa son obligatorios.')
+    if (!form.userid || !form.role || !form.codigo_journey) {
+      setError('Elige el estudiante, el rol y el curso.')
       return
     }
     const decision = await confirmGuardarCambios({ title: '¿Guardar la matrícula nueva?' })
@@ -256,7 +306,7 @@ function CreateEnrollmentModal({ onClose, onSave }) {
         periodo: form.periodo,
         programa: form.programa,
         estado: form.estado,
-        codigo_journey: form.codigo_journey || undefined
+        codigo_journey: form.codigo_journey
       })
       onSave()
       onClose()
@@ -306,8 +356,8 @@ function EditEnrollmentModal({ enrollment, onClose, onSave }) {
   const [error, setError] = useState('')
 
   const handleSubmit = async () => {
-    if (!form.role || !form.codigo_asignatura || !form.nombre_asignatura || !form.grupo || !form.periodo || !form.programa) {
-      setError('Rol, código y nombre de asignatura, grupo, periodo y programa son obligatorios.')
+    if (!form.role) {
+      setError('El rol es obligatorio.')
       return
     }
     try {
@@ -340,7 +390,7 @@ function EditEnrollmentModal({ enrollment, onClose, onSave }) {
         </div>
         <div className="modal-form">
           {error && <div className="modal-error">{error}</div>}
-          <EnrollmentFormFields form={form} setForm={setForm} studentDisabled={true} />
+          <EnrollmentFormFields form={form} setForm={setForm} studentDisabled={true} courseLocked />
         </div>
         <div className="modal-actions">
           <button className="btn-secondary" onClick={onClose}>Cancelar</button>
@@ -353,12 +403,14 @@ function EditEnrollmentModal({ enrollment, onClose, onSave }) {
 
 export default function ModulosMatriculas() {
   const location = useLocation()
-  const [enrollments, setEnrollments] = useState(() => getCached(CACHE_KEY) || [])
-  const [loading, setLoading]         = useState(() => !getCached(CACHE_KEY))
+  const [items, setItems]             = useState([])
+  const [total, setTotal]              = useState(0)
+  const [loading, setLoading]         = useState(true)
   const [syncing, setSyncing]         = useState(false)
   const [deleting, setDeleting]       = useState(false)
   // Llega desde Búsqueda (navigate con state.q) para dejar el resultado elegido ya filtrado.
   const [search, setSearch]           = useState(() => location.state?.q || '')
+  const [searchDebounced, setSearchDebounced] = useState(search)
   const [filterPeriodo, setFilterPeriodo] = useState('')
   const [filterPrograma, setFilterPrograma] = useState('')
   const [filterRol, setFilterRol]     = useState('')
@@ -373,37 +425,46 @@ export default function ModulosMatriculas() {
   const [syncResults, setSyncResults] = useState({}) // { [enrollmentId]: { status, message } }
   const [retryingId, setRetryingId]   = useState(null)
   const [perPage, setPerPage] = useState(10)
+
+  // Búsqueda con debounce: con ~150k matrículas ahora es una consulta al
+  // servidor (ya no un filtro en memoria), sin esto se mandaría una petición
+  // por cada tecla.
+  useEffect(() => {
+    const t = setTimeout(() => setSearchDebounced(search), 400)
+    return () => clearTimeout(t)
+  }, [search])
+
   // Sin setLoading(true) al principio a propósito: esto se llama también
   // después de crear/editar/eliminar/sincronizar una fila, y forzar el
   // spinner de página completa cada vez volaba la tabla a blanco por una
   // sola fila cambiada. La tabla se queda visible (con el dato de antes)
   // hasta que llega el dato fresco.
+  // Solo cuenta la respuesta de la última petición: una búsqueda anterior más lenta
+  // no puede pisar el resultado de la actual.
+  const ultimaCarga = useRef(0)
   const loadEnrollments = useCallback(async () => {
+    const id = ++ultimaCarga.current
     try {
-      const data = await fetchEnrollmentsList()
-      setCached(CACHE_KEY, data)
-      setEnrollments(data)
+      const { items: data, total: count } = await fetchEnrollmentsList({
+        search: searchDebounced, periodo: filterPeriodo, programa: filterPrograma, role: filterRol, page, perPage
+      })
+      if (id !== ultimaCarga.current) return
+      setItems(data)
+      setTotal(count)
     } catch (e) {
       console.error('Error cargando matrículas:', e.message)
     }
     setLoading(false)
-  }, [])
+  }, [searchDebounced, filterPeriodo, filterPrograma, filterRol, page, perPage])
 
   useEffect(() => { loadEnrollments() }, [loadEnrollments])
 
+  // search/periodo/programa/rol/página ya los resolvió el servidor (incluye
+  // excluir Desmatriculadas, que siguen existiendo para historial/Sync
+  // Novedades). estado (depende de syncResults, solo conocido en el cliente)
+  // y orden siguen en memoria, pero solo sobre la página actual.
   const baseFiltered = useMemo(() => {
-    // Las desmatriculadas (borrado lógico: estado='Desmatriculado') no se muestran aquí
-    // — siguen existiendo para historial y re-sincronización en Sync Novedades.
-    let data = enrollments.filter(e => (e.estado || '').trim().toLowerCase() !== 'desmatriculado')
-    if (search) {
-      const q = search.toLowerCase()
-      data = data.filter(e => Object.values(e).some(v =>
-        (typeof v === 'string' || typeof v === 'number') && String(v).toLowerCase().includes(q)
-      ))
-    }
-    if (filterPeriodo)  data = data.filter(e => e.periodo === filterPeriodo)
-    if (filterPrograma) data = data.filter(e => e.programa === filterPrograma)
-    if (filterRol)      data = data.filter(e => e.role === filterRol)
+    let data = [...items]
     if (filterEstado === 'sincronizado')      data = data.filter(e => e.sincronizado && !syncResults[e.id])
     else if (filterEstado === 'solo_bd')      data = data.filter(e => !e.sincronizado && !syncResults[e.id])
     else if (filterEstado === 'pendiente')    data = data.filter(e => syncResults[e.id]?.status === 'pendiente')
@@ -417,16 +478,17 @@ export default function ModulosMatriculas() {
       return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
     })
     return data
-  }, [enrollments, search, filterPeriodo, filterPrograma, filterRol, filterEstado, syncResults, sortKey, sortDir])
+  }, [items, filterEstado, syncResults, sortKey, sortDir])
 
-  // Filtros por columna (estilo Excel) sobre lo que ya dejó pasar la barra de filtros.
+  // Filtros por columna (estilo Excel): ahora refinan dentro de la página actual, no de todo el dataset.
   const { filtered, colProps, anyFilter, clearFilters } = useColumnFilters(baseFiltered, COL_GETTERS, () => setPage(1))
 
-  const totalPages = Math.ceil(filtered.length / perPage)
-  const paginated  = filtered.slice((page - 1) * perPage, page * perPage)
-  const periodos   = [...new Set(enrollments.map(e => e.periodo).filter(Boolean))]
-  const programas  = [...new Set(enrollments.map(e => e.programa).filter(Boolean))]
-  const roles      = [...new Set(enrollments.map(e => e.role).filter(Boolean))]
+  const totalPages = Math.ceil(total / perPage)
+  const paginated  = filtered
+  // Ya no se derivan de todo el dataset (no cabe en memoria): catálogo fijo conocido.
+  const periodos   = [...new Set(items.map(e => e.periodo).filter(Boolean))]
+  const programas  = [...new Set(items.map(e => e.programa).filter(Boolean))]
+  const roles      = ROLE_OPTIONS.map(r => r.value)
 
   const handleSort = (key) => {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
@@ -443,7 +505,8 @@ export default function ModulosMatriculas() {
     setSelected(next)
   }
 
-  const selectedEnrollments = enrollments.filter(e => selected[e.id])
+  // Antes podía abarcar todo el dataset cargado; ahora solo la página actual.
+  const selectedEnrollments = items.filter(e => selected[e.id])
 
   const applySyncResults = (results) => {
     setSyncResults(prev => {
@@ -460,7 +523,7 @@ export default function ModulosMatriculas() {
     if (selectedEnrollments.length === 0) return
     setSyncing(true)
     const syncingIds = new Set(selectedEnrollments.map(e => e.id))
-    setEnrollments(prev => prev.map(e => syncingIds.has(e.id) ? { ...e, _syncing: true } : e))
+    setItems(prev => prev.map(e => syncingIds.has(e.id) ? { ...e, _syncing: true } : e))
     try {
       const res = await syncEnrollments(selectedEnrollments)
       const results = res?.body?.results || []
@@ -479,14 +542,14 @@ export default function ModulosMatriculas() {
     } catch (e) {
       console.error('Error sincronizando:', e.message)
       alertError('Error al sincronizar matrículas: ' + e.message)
-      setEnrollments(prev => prev.map(e => syncingIds.has(e.id) ? { ...e, _syncing: false } : e))
+      setItems(prev => prev.map(e => syncingIds.has(e.id) ? { ...e, _syncing: false } : e))
     }
     setSyncing(false)
   }
 
   const handleRetry = async (enrollment) => {
     setRetryingId(enrollment.id)
-    setEnrollments(prev => prev.map(e => e.id === enrollment.id ? { ...e, _syncing: true } : e))
+    setItems(prev => prev.map(e => e.id === enrollment.id ? { ...e, _syncing: true } : e))
     try {
       const res = await syncEnrollments([enrollment])
       const results = res?.body?.results || []
@@ -498,7 +561,7 @@ export default function ModulosMatriculas() {
     } catch (e) {
       console.error('Error reintentando:', e.message)
       alertError('Error al reintentar: ' + e.message)
-      setEnrollments(prev => prev.map(e => e.id === enrollment.id ? { ...e, _syncing: false } : e))
+      setItems(prev => prev.map(e => e.id === enrollment.id ? { ...e, _syncing: false } : e))
     }
     setRetryingId(null)
   }
@@ -553,19 +616,18 @@ export default function ModulosMatriculas() {
       <div className="sync-page-header">
         <h2>Módulo Matrículas</h2>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn-secondary" onClick={handleSync} disabled={selectedEnrollments.length === 0 || syncing}>
+          <button className="btn-secondary" onClick={() => setShowCreate(true)}>
+            <UserPlus size={15} /> Crear Matrícula
+          </button>
+          <button className="btn-primary" onClick={handleSync} disabled={selectedEnrollments.length === 0 || syncing}>
             <RefreshCw size={15} />
             {syncing ? 'Sincronizando...' : `Sincronizar (${selectedEnrollments.length})`}
           </button>
-          <button className="btn-primary" onClick={() => setShowCreate(true)}>
-            <UserPlus size={15} /> Crear Matrícula
-          </button>
           <button
-            className="btn-icon btn-icon-delete"
+            className="btn-secondary"
             onClick={handleBulkDelete}
             disabled={selectedEnrollments.length <= 1 || deleting}
             title={selectedEnrollments.length <= 1 ? 'Selecciona más de una matrícula para desmatricular en masa (para una sola usa el ícono de la fila)' : `Desmatricular ${selectedEnrollments.length} matrículas`}
-            style={{ padding: '9px 14px', border: '1px solid #e2e8f0', borderRadius: 8 }}
           >
             <Trash2 size={15} />
             {deleting ? 'Desmatriculando...' : `Desmatricular (${selectedEnrollments.length})`}
@@ -583,19 +645,19 @@ export default function ModulosMatriculas() {
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </div>
-        <select className="filter-select" value={filterPeriodo} onChange={e => { setFilterPeriodo(e.target.value); setPage(1) }}>
+        <SelectBuscable className="filter-select" value={filterPeriodo} onChange={e => { setFilterPeriodo(e.target.value); setPage(1) }}>
           <option value="">Todos los periodos</option>
           {periodos.map(p => <option key={p} value={p}>{p}</option>)}
-        </select>
-        <select className="filter-select" value={filterPrograma} onChange={e => { setFilterPrograma(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterPrograma} onChange={e => { setFilterPrograma(e.target.value); setPage(1) }}>
           <option value="">Todos los programas</option>
           {programas.map(p => <option key={p} value={p}>{p}</option>)}
-        </select>
-        <select className="filter-select" value={filterRol} onChange={e => { setFilterRol(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterRol} onChange={e => { setFilterRol(e.target.value); setPage(1) }}>
           <option value="">Todos los roles</option>
           {roles.map(r => <option key={r} value={r}>{ROLE_OPTIONS.find(o => o.value === r)?.label || r}</option>)}
-        </select>
-        <select className="filter-select" value={filterEstado} onChange={e => { setFilterEstado(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterEstado} onChange={e => { setFilterEstado(e.target.value); setPage(1) }}>
           <option value="">Todos los estados</option>
           <option value="sincronizado">Sincronizado</option>
           <option value="solo_bd">Solo en BD</option>
@@ -604,10 +666,11 @@ export default function ModulosMatriculas() {
           <option value="error">Error</option>
           <option value="traslado">Duplicado (cambió de curso)</option>
           <option value="desmatriculando">Desmatriculando...</option>
-        </select>
+        </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
-        <ExportMenu title="Módulo Matrículas" columns={EXPORT_COLUMNS} rows={filtered} allRows={enrollments.filter(e => (e.estado || '').trim().toLowerCase() !== 'desmatriculado')} selectedRows={enrollments.filter(r => selected[r.id])} />
-        <span className="results-count">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</span>
+        {/* allRows ya no es "todo el dataset" (no cabe en memoria): exporta solo la página cargada. */}
+        <ExportMenu title="Módulo Matrículas" columns={EXPORT_COLUMNS} rows={filtered} allRows={items} selectedRows={selectedEnrollments} />
+        <span className="results-count">{total} resultado{total !== 1 ? 's' : ''}</span>
       </div>
 
       {loading ? (
@@ -753,7 +816,7 @@ export default function ModulosMatriculas() {
             </table>
           </div>
 
-          <Paginacion page={page} totalPages={totalPages} total={filtered.length} perPage={perPage} onPage={setPage} onPerPage={n => { setPerPage(n); setPage(1) }} />
+          <Paginacion page={page} totalPages={totalPages} total={total} perPage={perPage} onPage={setPage} onPerPage={n => { setPerPage(n); setPage(1) }} />
         </>
       )}
 

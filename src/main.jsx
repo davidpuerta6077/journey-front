@@ -9,6 +9,7 @@ import "./services/http/apiClient";
 import { AuthProvider } from "react-oidc-context";
 import { WebStorageStateStore } from "oidc-client-ts";
 import { PermissionsProvider } from "./services/PermissionsContext";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
 
 const cognitoAuthConfig = {
   authority: "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_ynphSRVAg",
@@ -25,9 +26,11 @@ const cognitoAuthConfig = {
 };
 
 createRoot(document.getElementById("root")).render(
-  <AuthProvider {...cognitoAuthConfig}>
-    <PermissionsProvider>
-      <App />
-    </PermissionsProvider>
-  </AuthProvider>
+  <ErrorBoundary>
+    <AuthProvider {...cognitoAuthConfig}>
+      <PermissionsProvider>
+        <App />
+      </PermissionsProvider>
+    </AuthProvider>
+  </ErrorBoundary>
 );

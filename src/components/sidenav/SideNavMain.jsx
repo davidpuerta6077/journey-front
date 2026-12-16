@@ -1,10 +1,11 @@
 import { useState, useEffect, useMemo, useRef, useCallback, Fragment } from 'react'
 import { useAuth } from "react-oidc-context";
-import { Outlet, useNavigate, useLocation } from 'react-router-dom'
+import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom'
 import { usePermissions } from '../../services/PermissionsContext'
 import { ChevronDown, Menu, ChevronsLeft, User, LogOut, X, ExternalLink, Sun, Moon, Search, Bell, CheckCheck, ClipboardList, UserMinus, CalendarClock, CircleCheck, CircleX, MessageSquare, AtSign, ListChecks, Cake, TriangleAlert, Clock, ChartColumn, Hourglass } from 'lucide-react'
 import { menuItems } from './SideNavItems';
 import { filterMenuByPermissions, SidebarItem } from './FilterMenu';
+import ErrorBoundary from '../ErrorBoundary'
 import MegaMenuPanel from './MegaMenuPanel'
 import SectionNav from './SectionNav'
 import { fetchSettings } from '../../services/settings/fetchSettings'
@@ -15,6 +16,7 @@ import { buildNavSearchIndex, searchNavIndex } from './navSearchIndex'
 import { applyChartTheme } from '../charts/chartTheme'
 import config from "../../config.js";
 import { clearAppToken } from "../../services/auth/tokenManager";
+import { appDeRuta, appDeEnlace, registrarUso } from '../../services/usoApps'
 import logoPositivo from '../../assets/Recursos/Iconos/Para fondo claros/SVG/bravo_hub_positivo.svg'
 import logoNegativo from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/bravo_hub_negativo.svg'
 import logoPascualPositivo from '../../assets/Recursos/Iconos/Para fondo claros/SVG/logo_pascual_positivo.svg'
@@ -127,6 +129,24 @@ const Layout = () => {
   useEffect(() => {
     setUserMenuOpen(false)
   }, [location.pathname])
+
+  // Cuenta las entradas a cada aplicación para "Herramientas frecuentes" del Home: una vez
+  // al entrar (moverse dentro de la misma app no suma) y cada clic a un enlace externo del menú.
+  const correoUso = auth.user?.profile?.email
+  const appActual = useRef(null)
+  useEffect(() => {
+    const app = appDeRuta(location.pathname)
+    if (app && app !== appActual.current) registrarUso(correoUso, app)
+    appActual.current = app
+  }, [location.pathname, correoUso])
+  useEffect(() => {
+    const alClic = (e) => {
+      const a = e.target.closest?.('a[href]')
+      if (a) registrarUso(correoUso, appDeEnlace(a.getAttribute('href')))
+    }
+    document.addEventListener('click', alClic, true)
+    return () => document.removeEventListener('click', alClic, true)
+  }, [correoUso])
   const userMenuRef = useRef(null)
   useEffect(() => {
     if (!userMenuOpen) return
@@ -207,13 +227,14 @@ const Layout = () => {
           rectos (ancho o alto 0) se quedan sin pintar */}
       <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
         <linearGradient id="app-icon-grad" gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="24" y2="0">
-          <stop offset="0" stopColor="#5b7cfa" />
-          <stop offset="1" stopColor="#9b6cff" />
+          {/* Colores configurables en Configuración > Apariencia (ver services/settings/applyAppearance.js) */}
+          <stop offset="0" style={{ stopColor: 'var(--icono-desde, #5b7cfa)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--icono-hasta, #9b6cff)' }} />
         </linearGradient>
         {/* Para íconos sobre fondo oscuro: blanco a amarillo de marca (--nexo-yellow) */}
         <linearGradient id="app-icon-grad-dark" gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="24" y2="0">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="1" stopColor="#f9ec8f" />
+          <stop offset="0" style={{ stopColor: 'var(--icono-oscuro-desde, #ffffff)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--icono-oscuro-hasta, #f9ec8f)' }} />
         </linearGradient>
       </svg>
       <nav className="navbar">
@@ -223,12 +244,14 @@ const Layout = () => {
               negativo; al encogerlo solo queda la hamburguesa y el logo del tema pasa al navbar */}
           <div className={`navbar-menu-block ${sidebarMini ? 'navbar-menu-block-mini' : ''}`}>
             {!sidebarMini && (
-              <img
-                className="navbar-brand-logo navbar-brand-logo-sidebar"
-                src={(logoUrl && !logoFailed) ? `${config.api_domain.url_base}${logoUrl}` : logoNegativo}
-                alt={brandLogo}
-                onError={() => setLogoFailed(true)}
-              />
+              <Link to="/" className="navbar-brand-link" title="Ir al inicio" onClick={() => setMobileMenuOpen(false)}>
+                <img
+                  className="navbar-brand-logo navbar-brand-logo-sidebar"
+                  src={(logoUrl && !logoFailed) ? `${config.api_domain.url_base}${logoUrl}` : logoNegativo}
+                  alt={`${brandLogo}: ir al inicio`}
+                  onError={() => setLogoFailed(true)}
+                />
+              </Link>
             )}
             <button
               className="toggle-btn"
@@ -241,7 +264,7 @@ const Layout = () => {
               <span className="toggle-icon-mobile">{mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}</span>
             </button>
           </div>
-          <span className={`navbar-brand ${!sidebarMini ? 'navbar-brand-onsidebar' : ''}`}>
+          <Link to="/" title="Ir al inicio" onClick={() => setMobileMenuOpen(false)} className={`navbar-brand navbar-brand-link ${!sidebarMini ? 'navbar-brand-onsidebar' : ''}`}>
             <img
               className="navbar-brand-logo navbar-brand-logo-theme"
               // Logo de marca: viene empaquetado con el build (src/assets/Recursos),
@@ -252,10 +275,10 @@ const Layout = () => {
               // a oscuro con el tema, así que en dark se usa el "negativo" (texto
               // blanco) en vez del "positivo" (texto navy), que ahí sería ilegible.
               src={(logoUrl && !logoFailed) ? `${config.api_domain.url_base}${logoUrl}` : (theme === 'dark' ? logoNegativo : logoPositivo)}
-              alt={brandLogo}
+              alt={`${brandLogo}: ir al inicio`}
               onError={() => setLogoFailed(true)}
             />
-          </span>
+          </Link>
         </div>
         {/* Buscador + logo institucional, juntos en el centro del navbar */}
         <div className="navbar-center">
@@ -413,7 +436,11 @@ const Layout = () => {
         {/* Nexo y Administrador usan el estilo de Onix-IA (esquinas rectas, títulos azul oscuro): solo apariencia, ver .estilo-hub en Layout.css */}
         <main className={`main-content${['Nexo', 'Administrador'].includes(seccionActual?.label) ? ' estilo-hub' : ''}`}>
           {seccionActual && <SectionNav key={seccionActual.label} item={seccionActual} />}
-          <Outlet />
+          {/* key por ruta: al navegar a otra página se reinicia el boundary y no queda
+              pegado el error de la anterior. Así un fallo de una página no tumba el menú. */}
+          <ErrorBoundary key={location.pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

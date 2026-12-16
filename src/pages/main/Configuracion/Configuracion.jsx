@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Pencil, Trash2, Plus, ChevronDown, SlidersHorizontal, RefreshCw, FileText, Palette, House, Menu, Server, GraduationCap, School, AtSign, Sparkles, CalendarDays } from 'lucide-react'
+import { Pencil, Trash2, Plus, ChevronDown, SlidersHorizontal, RefreshCw, FileText, Palette, House, Menu, Server, GraduationCap, School, AtSign, Sparkles, CalendarDays, Globe, Puzzle, Database, Loader2, Search, Bell, Users, Settings, Mail } from 'lucide-react'
 import { fetchSettings } from '../../../services/settings/fetchSettings'
 import { saveSetting } from '../../../services/settings/saveSetting'
 import { uploadLogo } from '../../../services/settings/uploadLogo'
@@ -13,18 +13,45 @@ import { applyAppearance } from '../../../services/settings/applyAppearance'
 import { fetchIAConfig } from '../../../services/settings/fetchIAConfig'
 import { saveIAConfig } from '../../../services/settings/saveIAConfig'
 import { probarIA } from '../../../services/settings/probarIA'
+import { fetchEstadoMoodle } from '../../../services/settings/fetchEstadoMoodle'
+import { fetchMoodleCategorias } from '../../../services/admin/fetchMoodleCategorias'
 import TabGoogle from './TabGoogle'
+import TabCorreo from './TabCorreo'
 import { clearCache } from '../../../services/swrCache'
 import { confirmEliminar, confirmAccion, alertError, toastExito } from '../../../services/alerts'
 import '../../../styles/main/Sync/SyncUsuariosP.css'
 import '../../../styles/main/Sync/SyncMatriculas.css'
+import '../../../styles/main/Integracion/IntegracionApis.css'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 const asMap = (settings) => Object.fromEntries((settings || []).map(s => [s.clave, s.valor]))
 
 // ─── APARIENCIA ─────────────────────────────────────────────────────────────
 
+// Colores de íconos por defecto (los mismos de los degradados en SideNavMain.jsx).
+const ICONOS_POR_DEFECTO = { icono_modo: 'degradado', icono_color: '#5b7cfa', icono_color_2: '#9b6cff', icono_oscuro_color: '#ffffff', icono_oscuro_color_2: '#f9ec8f' }
+const ICONOS_MUESTRA = [Search, Bell, Users, FileText, Settings, House]
+
+// Vista previa con su propio degradado (no toca los íconos del resto de la app hasta guardar).
+function MuestraIconos({ id, desde, hasta, oscuro }) {
+  return (
+    <div className={`apariencia-muestra${oscuro ? ' es-oscura' : ''}`}>
+      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="24" y2="0">
+            <stop offset="0" stopColor={desde} />
+            <stop offset="1" stopColor={hasta} />
+          </linearGradient>
+        </defs>
+      </svg>
+      <span className="apariencia-muestra-etiqueta">{oscuro ? 'Modo oscuro' : 'Modo claro'}</span>
+      {ICONOS_MUESTRA.map((Icono, i) => <Icono key={i} size={20} aria-hidden="true" style={{ stroke: `url(#${id})` }} />)}
+    </div>
+  )
+}
+
 function TabApariencia() {
-  const [form, setForm] = useState({ logo_texto: '', logo_url: '', color_primario: '', color_secundario: '', color_menu: '', tipografia: '' })
+  const [form, setForm] = useState({ logo_texto: '', logo_url: '', color_primario: '', color_secundario: '', color_menu: '', tipografia: '', ...ICONOS_POR_DEFECTO })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploadingLogo, setUploadingLogo] = useState(false)
@@ -100,6 +127,50 @@ function TabApariencia() {
         <input name="tipografia" value={form.tipografia || ''} onChange={handleChange} placeholder="Segoe UI" />
       </div>
       <p className="modal-hint">El color primario se aplica a los botones principales. La barra superior (nav) usa el color fijo de la marca Bravo Hub y no es configurable.</p>
+
+      <fieldset className="apariencia-iconos">
+        <legend>Color de los íconos</legend>
+        <div className="apariencia-modo" role="radiogroup" aria-label="Tipo de color de los íconos">
+          {[['degradado', 'Degradado'], ['solido', 'Un solo color']].map(([valor, texto]) => (
+            <label key={valor} className={form.icono_modo === valor ? 'activo' : ''}>
+              <input type="radio" name="icono_modo" value={valor} checked={form.icono_modo === valor} onChange={handleChange} /> {texto}
+            </label>
+          ))}
+        </div>
+        <div className="modal-row">
+          <div className="modal-field">
+            <label>{form.icono_modo === 'solido' ? 'Color (modo claro)' : 'Desde (modo claro)'}</label>
+            <input type="color" name="icono_color" value={form.icono_color} onChange={handleChange} />
+          </div>
+          {form.icono_modo !== 'solido' && (
+            <div className="modal-field">
+              <label>Hasta (modo claro)</label>
+              <input type="color" name="icono_color_2" value={form.icono_color_2} onChange={handleChange} />
+            </div>
+          )}
+        </div>
+        <div className="modal-row">
+          <div className="modal-field">
+            <label>{form.icono_modo === 'solido' ? 'Color (modo oscuro y botones oscuros)' : 'Desde (modo oscuro y botones oscuros)'}</label>
+            <input type="color" name="icono_oscuro_color" value={form.icono_oscuro_color} onChange={handleChange} />
+          </div>
+          {form.icono_modo !== 'solido' && (
+            <div className="modal-field">
+              <label>Hasta (modo oscuro)</label>
+              <input type="color" name="icono_oscuro_color_2" value={form.icono_oscuro_color_2} onChange={handleChange} />
+            </div>
+          )}
+        </div>
+        <MuestraIconos id="muestra-iconos-claro" desde={form.icono_color} hasta={form.icono_modo === 'solido' ? form.icono_color : form.icono_color_2} />
+        <MuestraIconos id="muestra-iconos-oscuro" oscuro desde={form.icono_oscuro_color} hasta={form.icono_modo === 'solido' ? form.icono_oscuro_color : form.icono_oscuro_color_2} />
+        <p className="modal-hint">
+          Los íconos de alertas, errores, avisos, etiquetas de estado y acciones de peligro (como eliminar) conservan su propio color.
+          El menú lateral sigue en color plano.
+        </p>
+        <button type="button" className="btn-secondary" onClick={() => setForm(f => ({ ...f, ...ICONOS_POR_DEFECTO }))}>
+          <RefreshCw size={15} /> Restablecer colores de íconos
+        </button>
+      </fieldset>
       <div className="modal-actions" style={{ justifyContent: 'flex-start', paddingLeft: 0 }}>
         <button className="btn-primary" onClick={handleSave} disabled={saving}>{saving ? 'Guardando...' : 'Guardar cambios'}</button>
       </div>
@@ -360,11 +431,97 @@ function TabMenu() {
 
 // ─── MOODLE (conexión) ──────────────────────────────────────────────────────
 
+const ICONO_CONEXION = { webservice: Globe, plugin: Puzzle, bd_externa: RefreshCw, mysql: Database }
+const ETIQUETA_ESTADO = { ok: 'Funcionando', advertencia: 'Revisar', error: 'Falla', sin_configurar: 'Sin configurar' }
+
+// Prueba en vivo cada vía por la que Nexo habla con Moodle; si una falla, las demás se siguen mostrando.
+function EstadoConexionesMoodle() {
+  const [conexiones, setConexiones] = useState(null)
+  const [error, setError] = useState('')
+  const [probando, setProbando] = useState(true)
+
+  const probar = useCallback(async () => {
+    setProbando(true)
+    setError('')
+    try {
+      setConexiones(await fetchEstadoMoodle())
+    } catch (e) {
+      setError(e.message)
+    }
+    setProbando(false)
+  }, [])
+
+  // Primera prueba al abrir la pestaña (probando ya arranca en true).
+  useEffect(() => {
+    fetchEstadoMoodle()
+      .then(setConexiones)
+      .catch(e => setError(e.message))
+      .finally(() => setProbando(false))
+  }, [])
+
+  const fallas = (conexiones || []).filter(c => c.estado === 'error').length
+
+  return (
+    <section className="moodle-estado" aria-labelledby="moodle-estado-titulo">
+      <div className="moodle-estado-cabecera">
+        <div>
+          <h3 id="moodle-estado-titulo">Estado de las conexiones</h3>
+          <p className="modal-hint" role="status">
+            {probando ? 'Probando cada conexión...' : error ? error
+              : fallas ? `${fallas} conexión${fallas === 1 ? '' : 'es'} con falla.` : 'Todas las conexiones responden.'}
+          </p>
+        </div>
+        <button type="button" className="btn-secondary" onClick={probar} disabled={probando}>
+          <RefreshCw size={15} /> {probando ? 'Probando...' : 'Volver a probar'}
+        </button>
+      </div>
+
+      <div className="api-status-grid">
+        {(conexiones || [{ clave: 'webservice' }, { clave: 'plugin' }, { clave: 'bd_externa' }, { clave: 'mysql' }]).map(c => {
+          const cargando = probando || !c.estado
+          const estado = cargando ? 'loading' : c.estado
+          const Icono = ICONO_CONEXION[c.clave] || Server
+          return (
+            <article key={c.clave} className={`api-status-card is-${estado}`}>
+              <header className="api-status-card-header">
+                <span className="api-status-icon"><Icono size={20} /></span>
+                <div className="api-status-titles">
+                  <h3>{c.nombre || 'Conexión'}</h3>
+                  {c.uso && <p className="moodle-estado-uso">{c.uso}</p>}
+                </div>
+                <span className={`api-status-badge is-${estado}`}>
+                  {cargando ? <Loader2 size={13} className="api-status-spin" /> : <span className="api-status-dot" />}
+                  {cargando ? 'Probando' : ETIQUETA_ESTADO[c.estado] || c.estado}
+                </span>
+              </header>
+              {cargando ? (
+                <div className="api-status-skeleton"><span /><span /></div>
+              ) : (
+                <>
+                  <p className="api-status-message">{c.detalle}</p>
+                  <footer className="api-status-meta"><span>{c.ms} ms</span></footer>
+                </>
+              )}
+            </article>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 function TabMoodle() {
-  const [form, setForm] = useState({ moodle_url: '', moodle_token: '' })
+  const [form, setForm] = useState({ moodle_url: '', moodle_token: '', categoria_semillas: '' })
   const [token, setToken] = useState({ configurado: false }) // la API nunca devuelve el token
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [categorias, setCategorias] = useState(null) // null = no se pudieron leer de Moodle
+
+  useEffect(() => {
+    fetchMoodleCategorias()
+      .then(cats => setCategorias([...cats].sort((a, b) => a.name.localeCompare(b.name, 'es'))))
+      .catch(e => console.error('Error cargando categorías de Moodle:', e.message))
+  }, [])
 
   useEffect(() => {
     fetchSettings('moodle')
@@ -382,9 +539,9 @@ function TabMoodle() {
   const handleSave = async () => {
     setSaving(true)
     try {
-      const entries = Object.entries(form).filter(([, v]) => v !== '')
-      await Promise.all(entries.map(([clave, valor]) => saveSetting('moodle', clave, valor)))
-      toastExito('Conexión a Moodle guardada')
+      const entries = Object.entries(form).filter(([, v]) => v !== '' && v !== null && v !== undefined)
+      await Promise.all(entries.map(([clave, valor]) => saveSetting('moodle', clave, clave === 'categoria_semillas' ? Number(valor) : valor)))
+      toastExito('Configuración de Moodle guardada')
       if (form.moodle_token) {
         setToken({ configurado: true, ultimos: form.moodle_token.slice(-4) })
         setForm(f => ({ ...f, moodle_token: '' }))
@@ -398,6 +555,9 @@ function TabMoodle() {
   if (loading) return <div className="loading-box"><span className="loader"></span>Cargando...</div>
 
   return (
+    <>
+    <EstadoConexionesMoodle />
+    <h3 className="moodle-datos-titulo">Datos del servicio web</h3>
     <div className="modal-form" style={{ maxWidth: 480 }}>
       <div className="modal-field">
         <label>URL del webservice de Moodle</label>
@@ -409,10 +569,23 @@ function TabMoodle() {
           placeholder={token.configurado ? `Configurado (termina en ${token.ultimos}) — dejar vacío para no cambiarlo` : 'Token del webservice'} />
       </div>
       <p className="modal-hint">Si se deja vacío, se usa el valor por defecto configurado en el servidor. El cambio tarda hasta 1 minuto en aplicar (caché interna).</p>
+      <div className="modal-field">
+        <label htmlFor="moodle-categoria-semillas">Categoría de cursos semilla</label>
+        {categorias ? (
+          <select id="moodle-categoria-semillas" name="categoria_semillas" value={String(form.categoria_semillas ?? '')} onChange={handleChange}>
+            <option value="">Sin configurar (usa la categoría 1)</option>
+            {categorias.map(c => <option key={c.id} value={String(c.id)}>{c.name} (id {c.id})</option>)}
+          </select>
+        ) : (
+          <input id="moodle-categoria-semillas" name="categoria_semillas" type="number" min={1} value={form.categoria_semillas ?? ''} onChange={handleChange} placeholder="ID de la categoría en Moodle" />
+        )}
+      </div>
+      <p className="modal-hint">Categoría de Moodle (y sus subcategorías) donde Nexo busca las semillas para duplicar cursos: la usan Reglas, Plantillas y Módulo Cursos.</p>
       <div className="modal-actions" style={{ justifyContent: 'flex-start', paddingLeft: 0 }}>
         <button className="btn-primary" onClick={handleSave} disabled={saving}>{saving ? 'Guardando...' : 'Guardar cambios'}</button>
       </div>
     </div>
+    </>
   )
 }
 
@@ -602,9 +775,9 @@ function TabSistema() {
         <>
           <div className="modal-field">
             <label>Zona horaria</label>
-            <select className="filter-select" value={zonaHoraria} onChange={e => setZonaHoraria(e.target.value)}>
+            <SelectBuscable className="filter-select" value={zonaHoraria} onChange={e => setZonaHoraria(e.target.value)}>
               {ZONAS_HORARIAS.map(z => <option key={z.value} value={z.value}>{z.label}</option>)}
-            </select>
+            </SelectBuscable>
           </div>
           <div className="modal-field">
             <label>Tiempo máximo de sesión (horas)</label>
@@ -695,10 +868,11 @@ const GRUPOS = [
       { key: 'home',       label: 'Home', Icon: House, desc: 'La frase de bienvenida que ve cada persona al entrar.' },
       { key: 'menu',        label: 'Menú', Icon: Menu, desc: 'Accesos a sitios externos que aparecen en el menú lateral.' },
       { key: 'sistema',     label: 'Sistema', Icon: Server, desc: 'Zona horaria, duración de la sesión y caché de pantallas.' },
+      { key: 'correo',      label: 'Correo', Icon: Mail, desc: 'Servicio con el que el sitio envía correos (SMTP o Amazon SES) y correo de prueba.' },
   ]},
   { key: 'nexo', label: 'Nexo', Icon: RefreshCw, tabs: [
       { key: 'academico',      label: 'Académico', Icon: GraduationCap, desc: 'Periodo académico vigente y cierre de semestre.' },
-      { key: 'moodle',         label: 'Moodle', Icon: School, desc: 'Conexión con el webservice de Moodle.' },
+      { key: 'moodle',         label: 'Moodle', Icon: School, desc: 'Estado de cada conexión con Moodle y datos del servicio web.' },
       { key: 'dominio_correo', label: 'Dominio de correo', Icon: AtSign, desc: 'Dominio de correo institucional que usa Nexo.' },
   ]},
   { key: 'onix', label: 'Informes (Onix-IA)', Icon: FileText, tabs: [
@@ -777,6 +951,7 @@ export default function Configuracion() {
           {tab === 'home' && <TabHome />}
           {tab === 'menu' && <TabMenu />}
           {tab === 'sistema' && <TabSistema />}
+          {tab === 'correo' && <TabCorreo />}
           {tab === 'academico' && <TabAcademico />}
           {tab === 'moodle' && <TabMoodle />}
           {tab === 'dominio_correo' && <TabDominioCorreo />}

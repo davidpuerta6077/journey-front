@@ -9,27 +9,40 @@ import { menuItems } from '../components/sidenav/SideNavItems'
 import { filterMenuByPermissions } from '../components/sidenav/FilterMenu'
 // Tarjetas de "Herramientas frecuentes": fondo blanco, así que usan el set
 // "Para fondo claros" (mismo criterio que el logo positivo del nav).
-import iconNexoClaro from '../assets/Recursos/Iconos/Para fondo claros/SVG/nexo.svg'
 // C0deX es un constructor de páginas: ícono de plantilla de página en vez del birrete del set
 import iconCodexClaro from '../assets/Recursos/Iconos/Para fondo claros/SVG/codex_constructor.svg'
 import iconVisorClaro from '../assets/Recursos/Iconos/Para fondo claros/SVG/visor_1.svg'
 import iconHubClaro from '../assets/Recursos/Iconos/Para fondo claros/SVG/hub_1.svg'
 import iconBebrasClaro from '../assets/Recursos/Iconos/Para fondo claros/SVG/bebras_1.svg'
+import iconOnixClaro from '../assets/Recursos/Iconos/Para fondo claros/SVG/inforemes_onix.svg'
+import iconEncuestasClaro from '../assets/Recursos/Iconos/Para fondo claros/SVG/encuestas_1.svg'
+import iconSoporteClaro from '../assets/Recursos/Iconos/Para fondo claros/SVG/centro_de_soporte_1.svg'
+import iconAdminClaro from '../assets/Recursos/Iconos/Para fondo claros/SVG/administrador_1.svg'
+import { usosDe } from '../services/usoApps'
 import AtomWidget from '../components/atom/AtomWidget'
 import HomeAlertas from './HomeAlertas'
 
 /* ---------- Herramientas frecuentes ----------
-   Mismo destino (path/href) que ya tiene cada módulo en el sidebar
-   (SideNavItems.jsx) — no se duplica la URL a mano. */
-const findMenuItem = (label) => menuItems.find(m => m.label === label)
+   Las 6 aplicaciones que más abre la persona (services/usoApps.js las cuenta desde el menú);
+   si aún no hay historial se completan con las de siempre. Destino e ícono salen del mismo
+   ítem del sidebar (SideNavItems.jsx); las que tienen ícono en imagen usan su versión clara. */
+const CANTIDAD_HERRAMIENTAS = 6
+const POR_DEFECTO = ['Nexo', 'C0deX', 'Visor', 'Proyectos', 'Campus Bebras', 'Onix-IA', 'Mi cátedra', 'Acudex']
+const ICONO_CLARO = {
+  C0deX: iconCodexClaro, Visor: iconVisorClaro, Proyectos: iconHubClaro, 'Campus Bebras': iconBebrasClaro,
+  'Onix-IA': iconOnixClaro, Encuestas: iconEncuestasClaro, 'Centro de soporte': iconSoporteClaro, Administrador: iconAdminClaro,
+}
+const primerPath = (item) => item.path || item.children?.map(primerPath).find(Boolean)
 
-const tools = [
-  { name: 'Nexo',   icon: iconNexoClaro,   path: findMenuItem('Nexo')?.path },
-  { name: 'C0deX',  icon: iconCodexClaro,  path: findMenuItem('C0deX')?.path },
-  { name: 'Visor',  icon: iconVisorClaro,  href: findMenuItem('Visor')?.href },
-  { name: 'Proyectos', icon: iconHubClaro, href: findMenuItem('Proyectos')?.href },
-  { name: 'Campus Bebras', icon: iconBebrasClaro, href: findMenuItem('Campus Bebras')?.href },
-]
+function herramientasFrecuentes(menuPermitido, usos) {
+  const candidatas = menuPermitido
+    .filter(m => m.label !== 'Home' && !m.comingSoon && (m.href || primerPath(m)))
+    .map(m => ({ name: m.label, icon: ICONO_CLARO[m.label] || m.icon, href: m.href, path: m.href ? null : primerPath(m) }))
+  const preferencia = (n) => { const i = POR_DEFECTO.indexOf(n); return i === -1 ? POR_DEFECTO.length : i }
+  return candidatas
+    .sort((x, y) => (usos[y.name] || 0) - (usos[x.name] || 0) || preferencia(x.name) - preferencia(y.name))
+    .slice(0, CANTIDAD_HERRAMIENTAS)
+}
 
 /* ---------- Página ---------- */
 const FRASE_DEFAULT = 'Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod'
@@ -53,8 +66,9 @@ export default function Home() {
   const allowedPairs = new Set(
     (permissions?.modules || []).flatMap(m => m.submodules.map(s => `${m.module_code}::${s.submodule_code}`))
   )
-  const etiquetasPermitidas = new Set(filterMenuByPermissions(menuItems, allowedModuleCodes, allowedPairs).map(m => m.label))
-  const toolsVisibles = tools.filter(t => etiquetasPermitidas.has(t.name))
+  const menuPermitido = filterMenuByPermissions(menuItems, allowedModuleCodes, allowedPairs)
+  const etiquetasPermitidas = new Set(menuPermitido.map(m => m.label))
+  const toolsVisibles = herramientasFrecuentes(menuPermitido, usosDe(auth.user?.profile?.email))
   const [frase, setFrase] = useState(FRASE_DEFAULT)
   useEffect(() => {
     fetchSettings('home')
@@ -84,19 +98,21 @@ export default function Home() {
       <section className="hub-tools">
         <h2 className="hub-title">Herramientas frecuentes</h2>
         <div className="hub-tools-row">
-          {toolsVisibles.map((t, i) => {
+          {toolsVisibles.map((t) => {
             const content = (
               <>
-                <span className="hub-tool-icon" style={{ '--icon': `url("${t.icon}")` }} />
+                {typeof t.icon === 'string'
+                  ? <span className="hub-tool-icon" style={{ '--icon': `url("${t.icon}")` }} />
+                  : <t.icon size={32} className="hub-tool-icon-svg" aria-hidden="true" />}
                 {t.name}
               </>
             )
             return t.href ? (
-              <a key={i} href={t.href} target="_blank" rel="noopener noreferrer" className="hub-card hub-tool-card">
+              <a key={t.name} href={t.href} target="_blank" rel="noopener noreferrer" className="hub-card hub-tool-card">
                 {content}
               </a>
             ) : (
-              <button key={i} type="button" className="hub-card hub-tool-card" onClick={() => navigate(t.path)}>
+              <button key={t.name} type="button" className="hub-card hub-tool-card" onClick={() => navigate(t.path)}>
                 {content}
               </button>
             )

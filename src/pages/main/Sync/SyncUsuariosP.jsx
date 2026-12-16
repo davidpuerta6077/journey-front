@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, Fragment } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef, Fragment } from 'react'
 import Paginacion from '../../../components/Paginacion'
 import ColumnFilter from '../../../components/ColumnFilter'
 import useColumnFilters from '../../../components/useColumnFilters'
@@ -11,14 +11,21 @@ import { updateUser } from '../../../services/usuarios/updateUser'
 import { aplicarCorreoPendiente } from '../../../services/usuarios/aplicarCorreoPendiente'
 import { duplicarPorCorreoPendiente } from '../../../services/usuarios/duplicarPorCorreoPendiente'
 import { descartarCorreoPendiente } from '../../../services/usuarios/descartarCorreoPendiente'
-import { getCached, setCached } from '../../../services/swrCache'
 import { useLocation } from 'react-router-dom'
 import { humanize } from './novedadNombres'
 import { confirmAccion, confirmEliminar, alertError, toastExito } from '../../../services/alerts'
 import "../../../styles/main/Sync/SyncUsuariosP.css"
+import SelectBuscable from '../../../components/SelectBuscable'
 
-// Misma key que Módulos Usuarios: consultan exactamente el mismo preview.
-const CACHE_KEY = 'users-preview'
+// Ver nota en ModulosUsuarios.jsx: con ~22k usuarios ya no se carga el
+// dataset completo, así que esta lista tampoco se deriva de él.
+const JORNADAS = ['VIRTUAL', 'DIURNA', 'NOCTURNA']
+
+// "novedad"/"cambio_correo" son la cola de revisión de SICAU: siempre chica
+// por naturaleza (no todos los días cambia el correo de miles de personas),
+// así que para esos dos modos se trae TODA la cola de una vez (flaggedOnly)
+// en vez de paginar en el servidor como el resto de la lista.
+const MODOS_COLA = ['novedad', 'cambio_correo']
 
 const COLUMNS = [
   { key: 'nombre',     label: 'Nombre' },
@@ -159,10 +166,12 @@ function EditModal({ user, onClose, onSave }) {
 export default function SyncUsuariosP() {
   const location = useLocation()
 
-  const [users, setUsers]               = useState(() => getCached(CACHE_KEY) || [])
-  const [loading, setLoading]           = useState(() => !getCached(CACHE_KEY))
+  const [items, setItems]               = useState([])
+  const [total, setTotal]                = useState(0)
+  const [loading, setLoading]           = useState(true)
   const [syncing, setSyncing]           = useState(false)
   const [search, setSearch]             = useState('')
+  const [searchDebounced, setSearchDebounced] = useState('')
   const [filterJornada, setFilterJornada] = useState('')
   const [filterEstado, setFilterEstado]   = useState('')
   const [sortKey, setSortKey]           = useState('nombre')
@@ -178,47 +187,71 @@ export default function SyncUsuariosP() {
     if (documento) setSearch(documento)
   }, [location.search])
 
+  // Búsqueda con debounce: ahora es una consulta al servidor, no un filtro en memoria.
+  useEffect(() => {
+    const t = setTimeout(() => setSearchDebounced(search), 400)
+    return () => clearTimeout(t)
+  }, [search])
+
+  const esModoCola = MODOS_COLA.includes(filterEstado)
+
+  // Solo cuenta la respuesta de la última petición: una búsqueda anterior más lenta
+  // no puede pisar el resultado de la actual.
+  const ultimaCarga = useRef(0)
   const loadUsers = useCallback(async () => {
+    const id = ++ultimaCarga.current
+    setLoading(true)
     try {
-      const data = await fetchUsers()
-      setCached(CACHE_KEY, data)
-      setUsers(data)
+      const { items: data, total: count } = esModoCola
+        ? await fetchUsers({ flaggedOnly: true })
+        : await fetchUsers({ search: searchDebounced, jornada: filterJornada, pendingOnly: true, page, perPage })
+      if (id !== ultimaCarga.current) return
+      setItems(data)
+      setTotal(count)
     } catch (e) {
       console.error('Error cargando usuarios:', e.message)
     }
     setLoading(false)
-  }, [])
+  }, [esModoCola, searchDebounced, filterJornada, page, perPage])
 
   useEffect(() => { loadUsers() }, [loadUsers])
 
+  // En modo cola (novedad/cambio_correo) ya se trajo TODA la lista chica de
+  // golpe: la búsqueda/jornada/orden/paginación de esa vista siguen en
+  // memoria, igual que antes. Fuera de ese modo, search/jornada/página ya los
+  // resolvió el servidor; solo queda el sub-filtro de estado y el orden.
   const baseFiltered = useMemo(() => {
-    let data = [...users]
-    if (search) {
-      const q = search.toLowerCase()
-      data = data.filter(u => Object.values(u).some(v =>
-        (typeof v === 'string' || typeof v === 'number') && String(v).toLowerCase().includes(q)
-      ))
+    let data = [...items]
+    if (esModoCola) {
+      if (search) {
+        const q = search.toLowerCase()
+        data = data.filter(u => Object.values(u).some(v =>
+          (typeof v === 'string' || typeof v === 'number') && String(v).toLowerCase().includes(q)
+        ))
+      }
+      if (filterJornada) data = data.filter(u => u.jornada === filterJornada)
+      if (filterEstado === 'novedad')       data = data.filter(u => u.novedad_datos?.length > 0)
+      else if (filterEstado === 'cambio_correo') data = data.filter(u => !!u.correo_pendiente)
+    } else {
+      // Lo ya sincronizado se consulta en Módulo Usuarios, no aquí.
+      data = data.filter(u => u._synced || u._status || !(u._syncStatus?.inDB && u._syncStatus?.inMoodle))
+      if (filterEstado === 'solo_bd')   data = data.filter(u => !u._synced && u._syncStatus?.inDB && !u._syncStatus?.inMoodle)
+      else if (filterEstado === 'pendiente') data = data.filter(u => !u._syncStatus?.inMoodle && !u._synced)
     }
-    if (filterJornada) data = data.filter(u => u.jornada === filterJornada)
-    if (filterEstado === 'sincronizado')   data = data.filter(u => u._synced || (u._syncStatus?.inDB && u._syncStatus?.inMoodle))
-    else if (filterEstado === 'solo_bd')   data = data.filter(u => !u._synced && u._syncStatus?.inDB && !u._syncStatus?.inMoodle)
-    else if (filterEstado === 'pendiente') data = data.filter(u => !u._syncStatus?.inMoodle && !u._synced)
-    else if (filterEstado === 'novedad')       data = data.filter(u => u.novedad_datos?.length > 0)
-    else if (filterEstado === 'cambio_correo') data = data.filter(u => !!u.correo_pendiente)
     data.sort((a, b) => {
       const av = a[sortKey] || ''
       const bv = b[sortKey] || ''
       return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
     })
     return data
-  }, [users, search, filterJornada, filterEstado, sortKey, sortDir])
+  }, [items, esModoCola, search, filterJornada, filterEstado, sortKey, sortDir])
 
   // Filtros por columna (estilo Excel) sobre lo que ya dejó pasar la barra de filtros.
   const { filtered, colProps, anyFilter, clearFilters } = useColumnFilters(baseFiltered, COL_GETTERS, () => setPage(1))
 
-  const totalPages = Math.ceil(filtered.length / perPage)
-  const paginated  = filtered.slice((page - 1) * perPage, page * perPage)
-  const jornadas   = [...new Set(users.map(u => u.jornada).filter(Boolean))]
+  const totalPages = esModoCola ? Math.ceil(filtered.length / perPage) : Math.ceil(total / perPage)
+  const paginated  = esModoCola ? filtered.slice((page - 1) * perPage, page * perPage) : filtered
+  const jornadas   = JORNADAS
 
   const handleSort = (key) => {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
@@ -235,16 +268,16 @@ export default function SyncUsuariosP() {
     setSelected(next)
   }
 
-  const selectedUsers = users.filter(u => selected[u.id])
+  const selectedUsers = items.filter(u => selected[u.id])
 
   const handleSync = async () => {
     if (selectedUsers.length === 0) return
     setSyncing(true)
     const syncingIds = new Set(selectedUsers.map(u => u.id))
-    setUsers(prev => prev.map(u => syncingIds.has(u.id) ? { ...u, _syncing: true } : u))
+    setItems(prev => prev.map(u => syncingIds.has(u.id) ? { ...u, _syncing: true } : u))
     try {
       await syncUsers(selectedUsers)
-      setUsers(prev => prev.map(u =>
+      setItems(prev => prev.map(u =>
         syncingIds.has(u.id)
           ? { ...u, _syncing: false, _syncStatus: { inDB: true, inMoodle: false }, _synced: true }
           : u
@@ -252,7 +285,7 @@ export default function SyncUsuariosP() {
       setSelected({})
     } catch (e) {
       console.error('Error sincronizando:', e.message)
-      setUsers(prev => prev.map(u =>
+      setItems(prev => prev.map(u =>
         syncingIds.has(u.id) ? { ...u, _syncing: false, _status: 'error' } : u
       ))
     }
@@ -347,21 +380,20 @@ export default function SyncUsuariosP() {
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </div>
-        <select className="filter-select" value={filterJornada} onChange={e => { setFilterJornada(e.target.value); setPage(1) }}>
+        <SelectBuscable className="filter-select" value={filterJornada} onChange={e => { setFilterJornada(e.target.value); setPage(1) }}>
           <option value="">Todas las jornadas</option>
           {jornadas.map(j => <option key={j} value={j}>{j}</option>)}
-        </select>
-        <select className="filter-select" value={filterEstado} onChange={e => { setFilterEstado(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterEstado} onChange={e => { setFilterEstado(e.target.value); setPage(1) }}>
           <option value="">Todos los estados</option>
-          <option value="sincronizado">Sincronizado</option>
           <option value="solo_bd">Solo en BD</option>
           <option value="pendiente">Pendiente</option>
           <option value="novedad">Novedad</option>
           <option value="cambio_correo">Cambio de correo</option>
-        </select>
+        </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
-        <ExportMenu title="Usuarios Plataforma" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={users} selectedRows={users.filter(r => selected[r.id])} />
-        <span className="results-count">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</span>
+        <ExportMenu title="Usuarios Plataforma" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={items} selectedRows={selectedUsers} />
+        <span className="results-count">{esModoCola ? filtered.length : total} resultado{(esModoCola ? filtered.length : total) !== 1 ? 's' : ''}</span>
       </div>
 
       {loading ? (

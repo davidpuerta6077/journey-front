@@ -1,13 +1,11 @@
-import axios from 'axios'
 import config from '../../config'
-import awsAuth from '../AwsAuthService'
+import { procesarPorLotes } from './porLotes'
 
 const BASE = config.api_domain.url_base
 
-export async function processExcelNovedades(filePath) {
+export async function processExcelNovedades(filePath, onProgreso) {
     try {
-        const res = await axios.post(`${BASE}/enrollments/process-novedades`, { filePath }, { headers: { Authorization: `Bearer ${awsAuth.getToken()}` } })
-        return res.data.body
+        return await procesarPorLotes(`${BASE}/enrollments/process-novedades`, filePath, onProgreso)
     } catch (error) {
         console.error(error)
         throw new Error(error.response?.data?.body || 'Error al procesar el archivo', { cause: error })

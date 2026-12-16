@@ -172,6 +172,9 @@ export const SidebarItem = ({ item, depth, onOpenMega, megaLabel, onExpandir }) 
     )
   }
 
+  // Home no va en el menú: el logo Bravo Hub lleva al inicio (SideNavMain.jsx)
+  if (item.inicio) return null
+
   return (
     <li>
       <NavLink to={item.path} end={item.path === '/'} title={item.label} className={({ isActive }) => isActive ? 'active' : ''}>

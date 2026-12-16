@@ -8,8 +8,9 @@ const BASE = config.api_domain.url_base
 // "novedad" pendiente (p.ej. cambió el profesor en SICAU) -siguen existiendo
 // en Moodle, solo falta empujarles la metadata nueva-. Los que nunca se han
 // creado (pendiente) o fallaron sin llegar a existir (error) viven en Sync
-// Cursos, no aquí.
-const VISIBLE_STATES = ['sincronizado', 'novedad', 'sincronizando']
+// Cursos, no aquí. "historico" son cursos del antiguo SIADI (backfill desde
+// Matrículas): nunca se sincronizan con Moodle, pero sí se catalogan aquí.
+const VISIBLE_STATES = ['sincronizado', 'novedad', 'sincronizando', 'historico']
 
 export const fetchCourses = async () => {
   try {

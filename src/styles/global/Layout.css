@@ -442,6 +442,11 @@
   font-weight: 600;
 }
 
+/* ─── Sin Home en el menú (el logo lleva al inicio): NEXO arranca con un poco de aire ─── */
+.sidebar > ul > li:first-child { margin-top: 10px; }
+.navbar-brand-link { text-decoration: none; cursor: pointer; }
+.navbar-brand-link:focus-visible { outline: 2px solid #9b6cff; outline-offset: 3px; }
+
 /* ─── GRUPO CON HOME PROPIO (texto navega, flecha expande) ─── */
 .sidebar-group-row { padding: 0 !important; }
 .sidebar-group-link {
@@ -465,11 +470,30 @@
   cursor: pointer;
 }
 
-/* ─── NEXO SYNC ─── */
+/* ─── NEXO SYNC ───
+   La aplicación principal resalta en el menú: NEXO en mayúsculas, blanco con un toque de morado. */
 .nexo-toggle {
-  font-weight: 600 !important;
-  font-size: 0.92rem !important;
+  font-weight: 650 !important;
+  font-size: 0.95rem !important;
 }
+.nexo-toggle .sidebar-group-link > span,
+.nexo-toggle > span {
+  font-size: 1.02rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: linear-gradient(100deg, #ffffff 35%, #d8ccff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:root .sidebar .nexo-toggle svg.lucide.sidebar-icon {
+  width: 20px;
+  height: 20px;
+  stroke: #e6deff;
+  stroke-width: 2.25;
+}
+.nexo-toggle .sidebar-chevron-btn { color: #e6deff; }
 .nexo-toggle:hover {
   background: rgba(125,211,252,0.07) !important;
  
@@ -925,7 +949,14 @@
 /* Superficies planas: borde, sin sombra en reposo */
 .estilo-hub .nexo-card,
 .estilo-hub .atom-card,
+.estilo-hub .table-wrapper,
 .hub-atom.estilo-hub { box-shadow: none; }
+/* Los filtros nunca se encogen por debajo de su texto ("Todos los programas"): si no caben, bajan de línea. */
+.estilo-hub .filters-bar .filter-select { min-width: max-content; }
+/* Encabezados en una sola línea hacían que las tablas de Nexo (9 columnas) pasaran del ancho y
+   escondieran Estado y Acciones tras un scroll horizontal: se dejan partir en dos líneas. */
+.estilo-hub .data-table th { white-space: normal; }
+.estilo-hub .data-table th, .estilo-hub .data-table td { padding-left: 12px; padding-right: 12px; }
 .hub-atom.estilo-hub { border-radius: 0; }
 /* En celular estas barras van en una sola fila que se desliza (la de Nexo no: sus menús desplegables se cortarían) */
 @media (max-width: 600px) {
@@ -1023,3 +1054,15 @@ main.main-content .nexo-home-header h1 { font-size: 1.5rem; }
 main.main-content .nexo-kpi-value,
 main.main-content .nexo-trend-summary-value,
 main.main-content .atom-count-chip:not(.atom-count-vencidas):not(.atom-count-completadas) strong { color: var(--titulo); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Configuración > Apariencia: color de los íconos */
+.apariencia-iconos { grid-column: 1 / -1; border: 1px solid var(--border-soft); padding: 14px 16px 16px; margin: 8px 0 0; display: flex; flex-direction: column; gap: 12px; }
+.apariencia-iconos legend { padding: 0 6px; font-weight: 600; color: var(--hub-titulo, #2d4375); }
+.apariencia-iconos > .btn-secondary { align-self: flex-start; }
+.apariencia-modo { display: flex; flex-wrap: wrap; gap: 8px; }
+.apariencia-modo label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--border-soft); cursor: pointer; font-size: 0.88rem; color: var(--text-primary); }
+.apariencia-modo label.activo { border-color: #5b7cfa; background: var(--bg-surface-alt); }
+.apariencia-muestra { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid var(--border-soft); background: #ffffff; }
+.apariencia-muestra.es-oscura { background: #1e293b; border-color: #1e293b; }
+.apariencia-muestra-etiqueta { font-size: 0.78rem; color: #64748b; min-width: 92px; }
+.apariencia-muestra.es-oscura .apariencia-muestra-etiqueta { color: #cbd5e1; }

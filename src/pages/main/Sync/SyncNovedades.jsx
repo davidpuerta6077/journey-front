@@ -13,6 +13,7 @@ import NovedadesSicau from './NovedadesSicau'
 import NovedadesUsuarios from './NovedadesUsuarios'
 import { fetchSicauNovedades } from '../../../services/matriculas/fetchSicauNovedades'
 import { nombreCambioEstado, esEstadoDeNovedad, nombreNovedadSicau, claseNovedad, TIPOS_SICAU_CONOCIDOS } from './novedadNombres'
+import SelectBuscable from '../../../components/SelectBuscable'
 
 // Misma key que Sync Matrículas: mismo preview de matrículas exactamente.
 const CACHE_KEY = 'enrollments-preview'
@@ -210,7 +211,9 @@ export default function SyncNovedades() {
   const tipos    = [...new Set(novedades.map(e => e._tipoNovedad).filter(Boolean))]
 
   const baseFiltered = useMemo(() => {
-    let data = [...novedades]
+    // Las novedades ya sincronizadas (marcadas en Nexo para el cron de Moodle)
+    // no se muestran aquí; los duplicados siguen hasta que alguien los resuelva.
+    let data = novedades.filter(e => e._duplicadoCon || !(e.sincronizado && e.estado_sync === 'sincronizado'))
     if (search) {
       const q = search.toLowerCase()
       data = data.filter(e => Object.values(e).some(v =>
@@ -219,7 +222,6 @@ export default function SyncNovedades() {
     }
     if (filterPeriodo) data = data.filter(e => e.periodo === filterPeriodo)
     if (filterTipo)    data = data.filter(e => e._tipoNovedad === filterTipo)
-    if (filterSync === 'sincronizado')    data = data.filter(e => e._syncStatus?.inMoodle)
     if (filterSync === 'pendiente')       data = data.filter(e => !e.sincronizado)
     if (filterSync === 'error')           data = data.filter(e => e.estado_sync === 'error')
     if (filterSync === 'desmatriculando') data = data.filter(e => e.estado_sync === 'desmatriculando')
@@ -300,7 +302,7 @@ export default function SyncNovedades() {
       <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: 16 }}>
         Matrículas cuyo estado cambió y ya no es "Matriculado": traslados de grupo/curso, cancelaciones,
         retiros, finalizaciones y suspensiones. Selecciona filas y sincroniza para aplicar el cambio en Moodle
-        desde Nexo — un traslado desmatricula del curso viejo y matricula en el nuevo; una cancelación deja al
+        desde Nexo: un traslado desmatricula del curso viejo y matricula en el nuevo; una cancelación deja al
         estudiante suspendido en el curso sin desmatricularlo.
       </p>
 
@@ -314,21 +316,20 @@ export default function SyncNovedades() {
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </div>
-        <select className="filter-select" value={filterPeriodo} onChange={e => { setFilterPeriodo(e.target.value); setPage(1) }}>
+        <SelectBuscable className="filter-select" value={filterPeriodo} onChange={e => { setFilterPeriodo(e.target.value); setPage(1) }}>
           <option value="">Todos los períodos</option>
           {periodos.map(p => <option key={p} value={p}>{p}</option>)}
-        </select>
-        <select className="filter-select" value={filterTipo} onChange={e => { setFilterTipo(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterTipo} onChange={e => { setFilterTipo(e.target.value); setPage(1) }}>
           <option value="">Todos los tipos de novedad</option>
           {tipos.map(t => <option key={t} value={t}>{t}</option>)}
-        </select>
-        <select className="filter-select" value={filterSync} onChange={e => { setFilterSync(e.target.value); setPage(1) }}>
+        </SelectBuscable>
+        <SelectBuscable className="filter-select" value={filterSync} onChange={e => { setFilterSync(e.target.value); setPage(1) }}>
           <option value="">Todos</option>
-          <option value="sincronizado">Sincronizado</option>
           <option value="pendiente">Pendiente</option>
           <option value="error">Error</option>
           <option value="desmatriculando">Desmatriculando...</option>
-        </select>
+        </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
         <ExportMenu title="Novedades" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={novedades} selectedRows={novedades.filter(r => selected[r.id])} />
         <span className="results-count">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</span>

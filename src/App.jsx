@@ -23,11 +23,16 @@ import CargaUsuarios from './pages/main/CargaMasiva/CargaUsuarios'
 import CargaMatriculas from './pages/main/CargaMasiva/CargaMatriculas'
 import CargaCancelaciones from './pages/main/CargaMasiva/CargaCancelaciones'
 import CargaCursos from './pages/main/CargaMasiva/CargaCursos'
+import CargaCursosExistentes from './pages/main/CargaMasiva/CargaCursosExistentes'
+import CargaUsuariosExistentes from './pages/main/CargaMasiva/CargaUsuariosExistentes'
+import CargaMatriculasExistentes from './pages/main/CargaMasiva/CargaMatriculasExistentes'
+import CatalogoCursos from './pages/main/CatalogoCursos/CatalogoCursos'
 
 import ReglasActivas from './pages/main/Regla/ReglasActivas'
 import ReglasPlantillas from './pages/main/Regla/ReglasPlantillas'
 
 import Busqueda from './pages/main/Busqueda/Busqueda'
+import NexoCorreos from './pages/main/Correos/NexoCorreos'
 
 // ─── ADMINISTRADOR (BRAVO HUB) ───────────────────────────────────────────────
 import AdminUsuarios from './pages/main/Admin/AdminUsuarios'
@@ -131,14 +136,34 @@ function App() {
               <CargaCursos />
             </PrivateRoute>
           } />
+          <Route path="carga/cursos-existentes" element={
+            <PrivateRoute submoduleCode="bulk_upload_courses_existentes">
+              <CargaCursosExistentes />
+            </PrivateRoute>
+          } />
+          <Route path="carga/usuarios-existentes" element={
+            <PrivateRoute submoduleCode="bulk_upload_users_existentes">
+              <CargaUsuariosExistentes />
+            </PrivateRoute>
+          } />
           <Route path="carga/matriculas" element={
             <PrivateRoute submoduleCode="bulk_upload_enrollments">
               <CargaMatriculas />
             </PrivateRoute>
           } />
+          <Route path="carga/matriculas-existentes" element={
+            <PrivateRoute submoduleCode="bulk_upload_enrollments_existentes">
+              <CargaMatriculasExistentes />
+            </PrivateRoute>
+          } />
           <Route path="carga/cancelaciones" element={
             <PrivateRoute submoduleCode="bulk_upload_unenrollments">
               <CargaCancelaciones />
+            </PrivateRoute>
+          } />
+          <Route path="catalogo/cursos" element={
+            <PrivateRoute submoduleCode="course_catalog">
+              <CatalogoCursos />
             </PrivateRoute>
           } />
 
@@ -153,6 +178,11 @@ function App() {
             </PrivateRoute>
           } />
 
+          <Route path="correos" element={
+            <PrivateRoute submoduleCode="nexo_correos">
+              <NexoCorreos />
+            </PrivateRoute>
+          } />
           <Route path="busqueda" element={
             <PrivateRoute submoduleCode="search">
               <Busqueda />

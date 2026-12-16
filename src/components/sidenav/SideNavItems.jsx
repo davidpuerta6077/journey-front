@@ -1,9 +1,9 @@
 import {
   RefreshCw, BookOpen, FileText,
   Activity, Upload, Shield, Globe, BarChart2, Settings,
-  Search, ClipboardList, FlaskConical, History,
+  ClipboardList, FlaskConical, History,
   Users, GraduationCap, UserX, Bell, LayoutGrid, ListChecks, LayoutTemplate, Database, Server, Mountain,
-  ShieldCheck, KeyRound, CalendarCheck
+  ShieldCheck, KeyRound, CalendarCheck, UserCheck, BookCheck, ClipboardCheck, Workflow, Mail
 } from 'lucide-react'
 import BeaverIcon from './BeaverIcon'
 
@@ -15,7 +15,6 @@ import BeaverIcon from './BeaverIcon'
 // Virtuales, Formularios de Asistencia, Ver Logs, Integración, Reportes,
 // Estadísticas, Configuración) se quedan con su ícono de lucide-react.
 import iconInicio from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/inicio.svg'
-import iconNexo from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/naxo.svg'
 import iconCentroSoporte from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/centro_de_soporte.svg'
 import iconHub from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/hub.svg'
 import iconVisor from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/visor.svg'
@@ -32,8 +31,9 @@ import iconModulos from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/mod
 import iconPermisos from '../../assets/Recursos/Iconos/Para fondo oscuros/SVG/permisos.svg'
 
 export const menuItems = [
-  { label: 'Home', icon: iconInicio, path: '/' },
-  { label: 'Nexo', icon: iconNexo, nexoApp: true, moduleCode: 'nexo_sync', path: '/HomeNexo', children: [
+  // Home no se pinta en el menú (se llega con clic en el logo Bravo Hub); se deja aquí para el buscador
+  { label: 'Home', icon: iconInicio, path: '/', inicio: true },
+  { label: 'Nexo', icon: Workflow, nexoApp: true, moduleCode: 'nexo_sync', path: '/HomeNexo', children: [
       { label: 'Sincronización', icon: RefreshCw, children: [
           { label: 'Cursos', icon: BookOpen, path: '/sync/cursos', submoduleCode: 'sync_courses' },
           { label: 'Usuarios', icon: Users, path: '/sync/usuarios', submoduleCode: 'sync_users' },
@@ -47,15 +47,20 @@ export const menuItems = [
       ]},
       { label: 'Carga Masiva', icon: Upload, children: [
           { label: 'Usuarios', icon: Users, path: '/carga/usuarios', submoduleCode: 'bulk_upload_users' },
+          { label: 'Migrar Usuarios', icon: UserCheck, path: '/carga/usuarios-existentes', submoduleCode: 'bulk_upload_users_existentes' },
           { label: 'Cursos', icon: BookOpen, path: '/carga/cursos', submoduleCode: 'bulk_upload_courses' },
+          { label: 'Migrar Cursos', icon: BookCheck, path: '/carga/cursos-existentes', submoduleCode: 'bulk_upload_courses_existentes' },
           { label: 'Matrículas', icon: GraduationCap, path: '/carga/matriculas', submoduleCode: 'bulk_upload_enrollments' },
+          { label: 'Migrar Matrículas', icon: ClipboardCheck, path: '/carga/matriculas-existentes', submoduleCode: 'bulk_upload_enrollments_existentes' },
           { label: 'Cancelaciones', icon: UserX, path: '/carga/cancelaciones', submoduleCode: 'bulk_upload_unenrollments' },
       ]},
+      { label: 'Asignaturas y Programas', icon: Database, path: '/catalogo/cursos', submoduleCode: 'course_catalog' },
       { label: 'Reglas', icon: Shield, children: [
           { label: 'Reglas activas', icon: ListChecks, path: '/reglas/activas', submoduleCode: 'rules_active' },
           { label: 'Plantillas', icon: LayoutTemplate, path: '/reglas/plantillas', submoduleCode: 'rules_templates' },
       ]},
-      { label: 'Búsqueda', icon: Search, path: '/busqueda', submoduleCode: 'search' },
+      // Búsqueda no va en el menú: se abre desde el buscador del inicio de Nexo (/busqueda).
+      { label: 'Correos', icon: Mail, path: '/correos', submoduleCode: 'nexo_correos' },
   ]},
 
   { type: 'divider' },

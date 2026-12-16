@@ -2,11 +2,9 @@ import { useNavigate } from 'react-router-dom'
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import {
   Users, BookOpen, GraduationCap, RefreshCw, Upload, Shield,
-  Search, Calendar, ArrowUpRight, PlusCircle, Pencil, Trash2,
+  Search, ArrowUpRight, PlusCircle, Pencil, Trash2, Workflow,
 } from 'lucide-react'
-import { fetchIndicadorUsuarios } from '../../services/home/fetchIndicadorUsuarios'
-import { fetchIndicadorCursos } from '../../services/home/fetchIndicadorCursos'
-import { fetchIndicadorMatriculas } from '../../services/home/fetchIndicadorMatriculas'
+import { fetchIndicadoresNexo } from '../../services/home/fetchIndicadoresNexo'
 import { fetchActividadRecienteNexo } from '../../services/home/fetchActividadRecienteNexo'
 import ChartBase from '../../components/charts/ChartBase'
 import { colors, exportingOptions } from '../../components/charts/chartTheme'
@@ -14,34 +12,12 @@ import '../../styles/main/NexoHome.css'
 
 const numero = (n) => (n || 0).toLocaleString('es-CO')
 
-// Tendencia de evolución: sin un endpoint de serie histórica todavía, se
-// genera una curva creciente que SIEMPRE termina en el valor real actual
-// (fetchIndicador*) para no mostrar un número final inventado. Reemplazar
-// por datos reales en cuanto exista un endpoint de histórico por día.
-function buildTrend(actual, puntos) {
-  if (!actual) return Array.from({ length: puntos }, () => 0)
-  const inicio = Math.round(actual * 0.82)
-  return Array.from({ length: puntos }, (_, i) => {
-    const t = i / (puntos - 1)
-    const base = inicio + (actual - inicio) * t
-    const oscilacion = Math.sin(i * 1.7) * (actual - inicio) * 0.04
-    return i === puntos - 1 ? actual : Math.max(0, Math.round(base + oscilacion))
-  })
-}
-
-function buildCategorias(rangoDias, puntos) {
-  const paso = rangoDias / (puntos - 1)
-  return Array.from({ length: puntos }, (_, i) => {
-    const d = new Date()
-    d.setDate(d.getDate() - Math.round(rangoDias - i * paso))
-    return d.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit' })
-  })
-}
-
+// Resumen general: serie real (GET /admin/nexo-indicadores) con el total de usuarios,
+// cursos y matrículas en Nexo al cierre de cada día del rango.
 const RANGOS = [
-  { key: 7, label: '7 días', puntos: 7 },
-  { key: 30, label: '30 días', puntos: 10 },
-  { key: 90, label: '90 días', puntos: 12 },
+  { key: 7, label: '7 días' },
+  { key: 30, label: '30 días' },
+  { key: 90, label: '90 días' },
 ]
 
 // Actividad reciente: log real (GET /admin/logs/recent-nexo, gateado con
@@ -94,30 +70,26 @@ function KpiCard({ icon: Icon, accent, iconColor, value, label, delta, neutral }
 
 export default function HomeNexo() {
   const navigate = useNavigate()
-  const [indicadores, setIndicadores] = useState({ usuarios: 0, cursos: 0, matriculas: 0 })
+  const [datos, setDatos] = useState({ serie: [], pendientes: { usuarios: 0, cursos: 0, matriculas: 0 } })
+  const [errorIndicadores, setErrorIndicadores] = useState(false)
   const [loadingIndicadores, setLoadingIndicadores] = useState(true)
   const [rango, setRango] = useState(30)
   const [busqueda, setBusqueda] = useState('')
-  const [fecha, setFecha] = useState(() => new Date().toISOString().slice(0, 10))
   const [actividad, setActividad] = useState([])
   const [loadingActividad, setLoadingActividad] = useState(true)
 
-  const cargarIndicadores = useCallback(async () => {
+  const cargarIndicadores = useCallback(async (dias) => {
     setLoadingIndicadores(true)
     try {
-      const [usuarios, cursos, matriculas] = await Promise.all([
-        fetchIndicadorUsuarios(),
-        fetchIndicadorCursos(),
-        fetchIndicadorMatriculas(),
-      ])
-      setIndicadores({ usuarios, cursos, matriculas })
+      setDatos(await fetchIndicadoresNexo(dias))
+      setErrorIndicadores(false)
     } catch {
-      setIndicadores(prev => ({ ...prev }))
+      setErrorIndicadores(true)
     }
     setLoadingIndicadores(false)
   }, [])
 
-  useEffect(() => { cargarIndicadores() }, [cargarIndicadores])
+  useEffect(() => { cargarIndicadores(rango) }, [cargarIndicadores, rango])
 
   useEffect(() => {
     fetchActividadRecienteNexo(8)
@@ -126,30 +98,35 @@ export default function HomeNexo() {
       .finally(() => setLoadingActividad(false))
   }, [])
 
-  const rangoActivo = RANGOS.find(r => r.key === rango)
+  const ultimo = datos.serie[datos.serie.length - 1] || { usuarios: 0, cursos: 0, matriculas: 0 }
+  const indicadores = { usuarios: ultimo.usuarios, cursos: ultimo.cursos, matriculas: ultimo.matriculas }
+  const pendientes = datos.pendientes
+  const totalPendientes = pendientes.usuarios + pendientes.cursos + pendientes.matriculas
 
-  const trend = useMemo(() => {
-    const puntos = rangoActivo.puntos
-    return {
-      categorias: buildCategorias(rango, puntos),
-      usuarios: buildTrend(indicadores.usuarios, puntos),
-      cursos: buildTrend(indicadores.cursos, puntos),
-      matriculas: buildTrend(indicadores.matriculas, puntos),
-    }
-  }, [rango, rangoActivo, indicadores])
+  const trend = useMemo(() => ({
+    categorias: datos.serie.map(p => new Date(p.dia).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit' })),
+    usuarios: datos.serie.map(p => p.usuarios),
+    cursos: datos.serie.map(p => p.cursos),
+    matriculas: datos.serie.map(p => p.matriculas),
+  }), [datos])
 
-  const deltaPct = (serie) => {
-    if (!serie.length || !serie[0]) return null
-    return Math.round(((serie[serie.length - 1] - serie[0]) / serie[0]) * 100)
+  // Variación real entre el primer y el último día del rango elegido.
+  const variacion = (serie) => {
+    if (errorIndicadores) return 'Sin datos'
+    if (serie.length < 2) return '—'
+    const nuevos = serie[serie.length - 1] - serie[0]
+    if (!nuevos) return `Sin cambios en ${rango} días`
+    const pct = serie[0] ? ` (${nuevos > 0 ? '+' : ''}${Math.round((nuevos / serie[0]) * 100)}%)` : ''
+    return `${nuevos > 0 ? '+' : ''}${numero(nuevos)} en ${rango} días${pct}`
   }
 
   const chartOptions = {
-    chart: { type: 'line', height: 260 },
+    chart: { type: 'line', height: 260, spacingTop: 34 },
     exporting: exportingOptions('resumen-general-nexo'),
     xAxis: { categories: trend.categorias },
     yAxis: [
-      { title: { text: undefined }, min: 0 },
-      { title: { text: undefined }, min: 0, opposite: true, gridLineWidth: 0 },
+      { title: { text: undefined }, min: 0, allowDecimals: false },
+      { title: { text: undefined }, min: 0, allowDecimals: false, opposite: true, gridLineWidth: 0 },
     ],
     tooltip: { shared: true },
     plotOptions: { line: { marker: { radius: 3 }, lineWidth: 2.5 } },
@@ -171,14 +148,10 @@ export default function HomeNexo() {
       {/* ── Encabezado ── */}
       <div className="nexo-home-header">
         <div>
-          <h1>Nexo</h1>
+          <h1 className="nexo-marca"><Workflow size={30} strokeWidth={2.25} aria-hidden="true" /><span>Nexo</span></h1>
           <p>Gestiona, sincroniza y mantén la información de tus procesos académicos en un solo lugar.</p>
         </div>
         <div className="nexo-home-header-actions">
-          <label className="nexo-input-wrap nexo-date-wrap">
-            <Calendar size={15} />
-            <input type="date" value={fecha} onChange={e => setFecha(e.target.value)} />
-          </label>
           <form className="nexo-input-wrap nexo-search-wrap" onSubmit={handleBuscarSubmit}>
             <Search size={15} />
             <input
@@ -196,26 +169,26 @@ export default function HomeNexo() {
         <KpiCard
           icon={Users} accent="var(--nexo-primary)"
           value={loadingIndicadores ? '—' : numero(indicadores.usuarios)}
-          label="Usuarios en BD"
-          delta={deltaPct(trend.usuarios) != null ? `+${deltaPct(trend.usuarios)}% vs. mes anterior` : 'Sin datos'}
+          label="Usuarios"
+          delta={variacion(trend.usuarios)}
         />
         <KpiCard
           icon={BookOpen} accent="var(--nexo-primary)"
           value={loadingIndicadores ? '—' : numero(indicadores.cursos)}
           label="Cursos"
-          delta={deltaPct(trend.cursos) != null ? `+${deltaPct(trend.cursos)}% vs. mes anterior` : 'Sin datos'}
+          delta={variacion(trend.cursos)}
         />
         <KpiCard
           icon={GraduationCap} accent="var(--nexo-primary)"
           value={loadingIndicadores ? '—' : numero(indicadores.matriculas)}
           label="Matrículas"
-          delta={deltaPct(trend.matriculas) != null ? `+${deltaPct(trend.matriculas)}% vs. mes anterior` : 'Sin datos'}
+          delta={variacion(trend.matriculas)}
         />
         <KpiCard
           icon={RefreshCw} accent="var(--nexo-yellow)" iconColor="var(--nexo-navy)"
-          value={loadingIndicadores ? '—' : numero(indicadores.usuarios + indicadores.cursos + indicadores.matriculas)}
-          label="Procesos en sincronización"
-          delta="Pendientes por sincronizar"
+          value={loadingIndicadores ? '—' : numero(totalPendientes)}
+          label="Pendientes por sincronizar"
+          delta={errorIndicadores ? 'Sin datos' : [[pendientes.usuarios, 'usuario', 'usuarios'], [pendientes.cursos, 'curso', 'cursos'], [pendientes.matriculas, 'matrícula', 'matrículas']].map(([n, uno, varios]) => `${numero(n)} ${n === 1 ? uno : varios}`).join(' · ')}
           neutral
         />
       </div>
