@@ -136,29 +136,32 @@ function App() {
               <CargaCursos />
             </PrivateRoute>
           } />
-          <Route path="carga/cursos-existentes" element={
-            <PrivateRoute submoduleCode="bulk_upload_courses_existentes">
-              <CargaCursosExistentes />
-            </PrivateRoute>
-          } />
-          <Route path="carga/usuarios-existentes" element={
-            <PrivateRoute submoduleCode="bulk_upload_users_existentes">
-              <CargaUsuariosExistentes />
-            </PrivateRoute>
-          } />
           <Route path="carga/matriculas" element={
             <PrivateRoute submoduleCode="bulk_upload_enrollments">
               <CargaMatriculas />
             </PrivateRoute>
           } />
-          <Route path="carga/matriculas-existentes" element={
-            <PrivateRoute submoduleCode="bulk_upload_enrollments_existentes">
-              <CargaMatriculasExistentes />
-            </PrivateRoute>
-          } />
           <Route path="carga/cancelaciones" element={
             <PrivateRoute submoduleCode="bulk_upload_unenrollments">
               <CargaCancelaciones />
+            </PrivateRoute>
+          } />
+
+          {/* Migraciones: vinculan a Nexo lo que ya existe en Moodle (los submoduleCode
+              siguen siendo los bulk_upload_*_existentes de siempre). */}
+          <Route path="migraciones/usuarios" element={
+            <PrivateRoute submoduleCode="bulk_upload_users_existentes">
+              <CargaUsuariosExistentes />
+            </PrivateRoute>
+          } />
+          <Route path="migraciones/cursos" element={
+            <PrivateRoute submoduleCode="bulk_upload_courses_existentes">
+              <CargaCursosExistentes />
+            </PrivateRoute>
+          } />
+          <Route path="migraciones/matriculas" element={
+            <PrivateRoute submoduleCode="bulk_upload_enrollments_existentes">
+              <CargaMatriculasExistentes />
             </PrivateRoute>
           } />
           <Route path="catalogo/cursos" element={
