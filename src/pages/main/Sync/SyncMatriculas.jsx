@@ -114,14 +114,18 @@ export default function SyncMatriculas() {
   const estados   = [...new Set(enrollments.map(e => e.estado).filter(Boolean))]
 
   const baseFiltered = useMemo(() => {
-    // Lo ya sincronizado se consulta en Módulo Matrículas, no aquí.
-    // Una baja (estado no activo) ya marcada y fuera de Moodle también está lista.
-    let data = enrollments.filter(e => {
-      if (['error', 'traslado', 'desmatriculando'].includes(e.estado_sync)) return true
-      if (e._syncStatus?.inMoodle) return false
-      const activa = ['matriculado', 'matriculada', 'activa', 'pendiente'].includes((e.estado || '').trim().toLowerCase())
-      return activa || !(e.sincronizado && e.estado_sync === 'sincronizado')
-    })
+    // Esta pantalla es la cola de trabajo: lo que todavía NO está sincronizado, más
+    // las novedades en curso. Lo ya sincronizado se consulta en Módulo Matrículas,
+    // y eso incluye todo lo que entra por Migraciones, que por definición ya existe
+    // en Moodle y no hay que mandar a ninguna parte.
+    //
+    // Antes esto dependía de confirmar fila por fila contra el webservice de Moodle
+    // (_syncStatus.inMoodle): cuando esa consulta no respondía o no devolvía el curso
+    // -pasa con las matrículas suspendidas-, las migradas se colaban aquí como si
+    // faltara sincronizarlas. Con `sincronizado` basta y no depende de la red.
+    let data = enrollments.filter(e =>
+      ['error', 'traslado', 'desmatriculando'].includes(e.estado_sync) || e.sincronizado !== true
+    )
     if (search) {
       const q = search.toLowerCase()
       data = data.filter(e => Object.values(e).some(v =>
@@ -132,7 +136,8 @@ export default function SyncMatriculas() {
     if (filterPrograma) data = data.filter(e => e.programa === filterPrograma)
     if (filterEstado)   data = data.filter(e => e.estado === filterEstado)
     if (filterRol)      data = data.filter(e => e.role === filterRol)
-    if (filterSync === 'solo_bd')        data = data.filter(e => e.sincronizado && !e._syncStatus?.inMoodle)
+    // "Solo en BD" se quitó: aquí ya nada llega sincronizado, así que la opción
+    // siempre devolvía una lista vacía.
     if (filterSync === 'pendiente')      data = data.filter(e => !e.sincronizado)
     if (filterSync === 'sin_usuario')    data = data.filter(e => !e.userExistsInMoodle)
     if (filterSync === 'traslado')       data = data.filter(e => e.estado_sync === 'traslado')
@@ -228,7 +233,6 @@ export default function SyncMatriculas() {
         </SelectBuscable>
         <SelectBuscable className="filter-select" value={filterSync} onChange={e => { setFilterSync(e.target.value); setPage(1) }}>
           <option value="">Todos</option>
-          <option value="solo_bd">Solo en BD</option>
           <option value="pendiente">Pendiente</option>
           <option value="sin_usuario">Sin usuario en Moodle</option>
           <option value="traslado">Duplicado (cambió de curso)</option>
