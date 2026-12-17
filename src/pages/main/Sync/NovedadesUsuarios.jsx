@@ -10,8 +10,9 @@ import { humanize, nombreNovedadSicau } from './novedadNombres'
 import { getCached, setCached } from '../../../services/swrCache'
 import SelectBuscable from '../../../components/SelectBuscable'
 
-// Misma key que Sync > Usuarios / Módulo Usuarios: mismo preview exactamente.
-const CACHE_KEY = 'users-preview'
+// Clave propia: Sync > Usuarios y Módulo Usuarios ya piden páginas al servidor
+// (y con otros filtros), así que su preview no sirve para esta cola.
+const CACHE_KEY = 'users-novedades'
 
 const ORIGEN_LABEL = { nexo: 'Detectada por Nexo', sicau: 'Reportada por SICAU' }
 
@@ -51,7 +52,8 @@ const COL_GETTERS = {
 const EXPORT_COLUMNS = Object.entries({ fecha: 'Fecha', origen: 'Origen', usuario: 'Usuario', cambio: 'Cambio', enviado: 'Enviado por' }).map(([k, label]) => ({ label, get: COL_GETTERS[k] }))
 
 export default function NovedadesUsuarios() {
-  const [users, setUsers]     = useState(() => getCached(CACHE_KEY) || [])
+  // El guard de Array evita romperse con un caché viejo que guardó { items, total }.
+  const [users, setUsers]     = useState(() => { const c = getCached(CACHE_KEY); return Array.isArray(c) ? c : [] })
   const [sicauRows, setSicauRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState(null)
@@ -61,10 +63,13 @@ export default function NovedadesUsuarios() {
   const [perPage, setPerPage] = useState(10)
 
   useEffect(() => {
-    Promise.all([fetchUsers(), fetchSicauNovedades()])
+    // flaggedOnly trae TODA la cola de novedades y correos pendientes sin paginar,
+    // que es justo lo que lista esta pantalla; fetchUsers devuelve { items, total }.
+    Promise.all([fetchUsers({ flaggedOnly: true }), fetchSicauNovedades()])
       .then(([u, n]) => {
-        setCached(CACHE_KEY, u)
-        setUsers(u)
+        const lista = u?.items || []
+        setCached(CACHE_KEY, lista)
+        setUsers(lista)
         setSicauRows(n.filter(r => r.nivel === 'usuario'))
       })
       .catch(e => setError(e.message))

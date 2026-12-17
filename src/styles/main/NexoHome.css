@@ -16,6 +16,10 @@
   margin: 0 auto;
 }
 
+/* Filtros del resumen (periodo, departamento, programa). */
+.nexo-filtros { margin: 0 0 14px; }
+.nexo-filtros .select-buscable { min-width: 190px; }
+
 .nexo-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-soft);

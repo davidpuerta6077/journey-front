@@ -97,10 +97,10 @@ function SubmoduloModal({ title, initial, modulos, onClose, onSave }) {
           {error && <div className="modal-error">{error}</div>}
           <div className="modal-field">
             <label>Módulo *</label>
-            <select name="module_id" value={form.module_id} onChange={handleChange}>
+            <SelectBuscable name="module_id" value={form.module_id} onChange={handleChange}>
               <option value="">Seleccionar módulo...</option>
               {modulos.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
+            </SelectBuscable>
           </div>
           <div className="modal-field">
             <label>Código *</label>
@@ -174,6 +174,9 @@ export default function AdminModulos() {
                 <tr><th>Código</th><th>Nombre</th><th>Acciones</th></tr>
               </thead>
               <tbody>
+                {modPag.visibles.length === 0 && (
+                  <tr><td colSpan={3} style={{ textAlign: 'center', color: '#64748b', padding: 24 }}>No hay módulos registrados.</td></tr>
+                )}
                 {modPag.visibles.map(m => (
                   <tr key={m.id}>
                     <td data-label="Código"><code>{m.code}</code></td>
@@ -209,6 +212,9 @@ export default function AdminModulos() {
                 <tr><th>Módulo</th><th>Código</th><th>Nombre</th><th>Acciones</th></tr>
               </thead>
               <tbody>
+                {subPag.visibles.length === 0 && (
+                  <tr><td colSpan={4} style={{ textAlign: 'center', color: '#64748b', padding: 24 }}>No hay submódulos con estos filtros.</td></tr>
+                )}
                 {subPag.visibles.map(s => (
                   <tr key={s.id}>
                     <td data-label="Módulo">{s.module_name}</td>

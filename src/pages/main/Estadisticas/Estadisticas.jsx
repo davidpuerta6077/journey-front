@@ -5,6 +5,7 @@ import {
   Sparkles, CheckSquare, Inbox,
 } from 'lucide-react'
 import { fetchEstadisticas } from '../../../services/estadisticas/fetchEstadisticas'
+import SelectBuscable from '../../../components/SelectBuscable'
 import InformeGrafico from '../Reportes/InformeGrafico'
 import GraficoLinea from './GraficoLinea'
 import { Medidor, MapaCalor, Columnas, Mosaico } from './GraficosExtra'
@@ -146,6 +147,9 @@ function Lista({ lista, ancho }) {
 export default function Estadisticas() {
   const [app, setApp] = useState('general')
   const [dias, setDias] = useState(30)
+  // Solo Nexo los usa; al cambiar de app se limpian para no filtrar con un valor invisible.
+  const [programa, setPrograma] = useState('')
+  const [departamento, setDepartamento] = useState('')
   const [datos, setDatos] = useState(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
@@ -153,15 +157,19 @@ export default function Estadisticas() {
 
   useEffect(() => {
     const id = ++pedido.current
-    fetchEstadisticas({ app, dias })
+    fetchEstadisticas({ app, dias, programa, departamento })
       .then((r) => { if (id === pedido.current) { setDatos(r); setError('') } })
       .catch((e) => { if (id === pedido.current) setError(e.message) })
       .finally(() => { if (id === pedido.current) setCargando(false) })
-  }, [app, dias])
+  }, [app, dias, programa, departamento])
 
   const elegir = (cambio) => { setCargando(true); cambio() }
+  const cambiarApp = (key) => elegir(() => { setApp(key); setPrograma(''); setDepartamento('') })
   const actual = APPS.find((a) => a.key === app)
   const vigente = datos && datos.app === app && datos.dias === dias ? datos : null
+  // Las opciones las manda la API con los datos (solo lo que existe en la BD).
+  const opciones = (datos?.app === 'nexo' && datos.filtros) || null
+  const hayFiltro = Boolean(programa || departamento)
 
   return (
     <div className="nexo-home est-page">
@@ -181,11 +189,33 @@ export default function Estadisticas() {
       <nav className="est-apps" aria-label="Aplicación">
         {APPS.map(({ key, label, icon: Icono }) => (
           <button key={key} type="button" className={app === key ? 'activa' : undefined} aria-pressed={app === key}
-            onClick={() => elegir(() => setApp(key))}>
+            onClick={() => cambiarApp(key)}>
             <Icono size={17} strokeWidth={1.75} /> {label}
           </button>
         ))}
       </nav>
+
+      {opciones && (
+        <div className="filters-bar est-filtros">
+          <SelectBuscable className="filter-select" value={departamento} aria-label="Departamento"
+            onChange={(e) => elegir(() => setDepartamento(e.target.value))}>
+            <option value="">Todos los departamentos</option>
+            {opciones.departamentos.map((d) => <option key={d} value={d}>{d}</option>)}
+          </SelectBuscable>
+          <SelectBuscable className="filter-select" value={programa} aria-label="Programa"
+            onChange={(e) => elegir(() => setPrograma(e.target.value))}>
+            <option value="">Todos los programas</option>
+            {opciones.programas.map((p) => <option key={p} value={p}>{p}</option>)}
+          </SelectBuscable>
+          {hayFiltro && (
+            <button type="button" className="btn-secondary"
+              onClick={() => elegir(() => { setPrograma(''); setDepartamento('') })}>Limpiar filtros</button>
+          )}
+          <span className="results-count">
+            {hayFiltro ? 'Cifras, gráficos y listas recortados al filtro' : 'Todos los programas y departamentos'}
+          </span>
+        </div>
+      )}
 
       {error && <div className="reportes-error">{error}</div>}
 

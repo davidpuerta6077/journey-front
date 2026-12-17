@@ -103,6 +103,9 @@ export default function AdminRoles() {
               </tr>
             </thead>
             <tbody>
+              {pag.visibles.length === 0 && (
+                <tr><td colSpan={4} style={{ textAlign: 'center', color: '#64748b', padding: 24 }}>No hay roles registrados.</td></tr>
+              )}
               {pag.visibles.map(role => (
                 <tr key={role.id}>
                   <td data-label="Nombre">{role.name}</td>

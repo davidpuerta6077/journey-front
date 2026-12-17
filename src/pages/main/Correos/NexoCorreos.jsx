@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { Search, Send, GraduationCap, Presentation, Inbox, MailCheck, RotateCcw } from 'lucide-react'
 import Paginacion from '../../../components/Paginacion'
 import SelectBuscable from '../../../components/SelectBuscable'
+import ColumnFilter from '../../../components/ColumnFilter'
+import useColumnFilters from '../../../components/useColumnFilters'
 import { fetchCorreos } from '../../../services/correos/fetchCorreos'
 import { fetchPeriodosCorreo } from '../../../services/correos/fetchPeriodosCorreo'
 import { fetchResumenCorreos } from '../../../services/correos/fetchResumenCorreos'
@@ -27,6 +29,11 @@ const ESTADOS = {
   enviando:   { label: 'Enviando...', clase: 'badge-syncing' },
   enviado:    { label: 'Enviado', clase: 'badge-synced' },
   error:      { label: 'Error', clase: 'badge-error' },
+}
+
+// Texto de la celda para el filtro por columna (mismo label que muestra el badge).
+const COL_GETTERS = {
+  estado: r => (ESTADOS[r.envio_estado || 'sin_enviar'] || ESTADOS.sin_enviar).label,
 }
 
 const METODO = { smtp: 'SMTP', ses_claves: 'Amazon SES', ses_rol: 'Amazon SES' }
@@ -110,11 +117,15 @@ export default function NexoCorreos() {
   const cambiarTipo = (t) => { if (t === tipo) return; setTipo(t); setPeriodo(''); setPage(1); setSelected({}); setLoading(true) }
   const cambiarBandeja = (b) => { if (b === bandeja) return; setBandeja(b); setEstadoFiltro('por_enviar'); setPage(1); setSelected({}); setLoading(true) }
   const enviadosCount = resumen?.conteos?.[tipo]?.enviado || 0
+  // La paginación es del servidor, así que el filtro por columna refina dentro de la
+  // página cargada (igual que en Módulo Matrículas/Usuarios).
+  const { filtered, colProps, anyFilter, clearFilters } = useColumnFilters(items, COL_GETTERS, () => setPage(1))
+
   const toggle = (id) => setSelected(s => ({ ...s, [id]: !s[id] }))
-  const todosPagina = items.length > 0 && items.every(r => selected[r.id])
+  const todosPagina = filtered.length > 0 && filtered.every(r => selected[r.id])
   const togglePagina = () => {
     const next = { ...selected }
-    items.forEach(r => { next[r.id] = !todosPagina })
+    filtered.forEach(r => { next[r.id] = !todosPagina })
     setSelected(next)
   }
   const seleccionados = Object.keys(selected).filter(k => selected[k]).map(Number)
@@ -194,6 +205,7 @@ export default function NexoCorreos() {
             <option value="error">Con error</option>
           </SelectBuscable>
         )}
+        {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
         <span className="results-count">
           {total.toLocaleString('es-CO')} resultado{total !== 1 ? 's' : ''}
         </span>
@@ -228,16 +240,16 @@ export default function NexoCorreos() {
                   <th>Correo</th>
                   <th>Curso</th>
                   <th>Grupo / Periodo</th>
-                  <th>Estado del correo</th>
+                  <th><ColumnFilter label="Estado del correo" {...colProps('estado')} /></th>
                   <th>{bandeja === 'enviados' ? 'Enviado el' : 'Último envío'}</th>
                   {bandeja === 'enviados' && <th aria-label="Acciones"></th>}
                 </tr>
               </thead>
               <tbody>
-                {items.length === 0 && (
+                {filtered.length === 0 && (
                   <tr><td colSpan={8} style={{ textAlign: 'center', color: '#94a3b8' }}>{bandeja === 'enviados' ? 'Todavía no se han enviado correos con este filtro.' : 'No hay correos por enviar con este filtro.'}</td></tr>
                 )}
-                {items.map(r => {
+                {filtered.map(r => {
                   const est = ESTADOS[r.envio_estado || 'sin_enviar'] || ESTADOS.sin_enviar
                   return (
                     <tr key={r.id} className={selected[r.id] ? 'row-selected' : ''}>

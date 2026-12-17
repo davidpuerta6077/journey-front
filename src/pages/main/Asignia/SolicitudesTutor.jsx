@@ -5,10 +5,17 @@ import { matricularSolicitudTutor } from '../../../services/asignia/matricularSo
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import Paginacion from '../../../components/Paginacion'
 import usePaginacion from '../../../components/usePaginacion'
+import ColumnFilter from '../../../components/ColumnFilter'
+import useColumnFilters from '../../../components/useColumnFilters'
 
 const ESTADO = {
   pendiente: { label: 'Pendiente', clase: 'badge-novedad' },
   matriculado: { label: 'Matriculado', clase: 'badge-synced' },
+}
+
+// Texto de la celda para el filtro por columna (mismo texto que muestra el badge).
+const COL_GETTERS = {
+  estado: s => ESTADO[s.estado]?.label || s.estado || '—',
 }
 const fecha = (v) => (v ? new Date(v).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }) : '—')
 
@@ -18,7 +25,8 @@ export default function SolicitudesTutor({ puedeDecidir }) {
   const [lista, setLista] = useState(null)
   const cargar = useCallback(() => listarSolicitudesTutor().then(setLista).catch((e) => { setLista([]); alertError(e.message) }), [])
   useEffect(() => { cargar() }, [cargar])
-  const pag = usePaginacion(lista || [])
+  const { filtered: porColumna, colProps, anyFilter, clearFilters } = useColumnFilters(lista || [], COL_GETTERS)
+  const pag = usePaginacion(porColumna)
 
   const matricular = async (s) => {
     const ok = await confirmAccion({
@@ -42,14 +50,16 @@ export default function SolicitudesTutor({ puedeDecidir }) {
     <>
       <p className="asignia-ayuda asignia-barra">
         Profesores sin el certificado Tutor Virtual que pidieron matrícula al curso desde su pantalla. {pendientes} pendiente{pendientes !== 1 ? 's' : ''}.
+        {anyFilter && <button type="button" className="btn-secondary asignia-btn-fila" onClick={clearFilters}>Limpiar filtros</button>}
       </p>
       <div className="table-wrapper">
         <table className="data-table asignia-tabla">
           <thead>
-            <tr><th>Profesor</th><th>Documento</th><th>Correo institucional</th><th>Solicitada</th><th>Estado</th>{puedeDecidir && <th>Acciones</th>}</tr>
+            <tr><th>Profesor</th><th>Documento</th><th>Correo institucional</th><th>Solicitada</th>
+              <th><ColumnFilter label="Estado" {...colProps('estado')} /></th>{puedeDecidir && <th>Acciones</th>}</tr>
           </thead>
           <tbody>
-            {lista.length === 0 ? (
+            {porColumna.length === 0 ? (
               <tr><td colSpan={puedeDecidir ? 6 : 5} className="asignia-sin-filas">No hay solicitudes de matrícula a Tutor Virtual.</td></tr>
             ) : pag.visibles.map(s => (
               <tr key={s.id}>

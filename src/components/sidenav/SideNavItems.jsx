@@ -35,9 +35,11 @@ export const menuItems = [
   // Home no se pinta en el menú (se llega con clic en el logo Bravo Hub); se deja aquí para el buscador
   { label: 'Home', icon: iconInicio, path: '/', inicio: true },
   { label: 'Nexo', icon: Workflow, nexoApp: true, moduleCode: 'nexo_sync', path: '/HomeNexo', children: [
+      // Orden del flujo real de sincronización: primero los usuarios, luego los cursos
+      // donde se matriculan, después las matrículas y al final sus novedades.
       { label: 'Sincronización', icon: RefreshCw, children: [
-          { label: 'Cursos', icon: BookOpen, path: '/sync/cursos', submoduleCode: 'sync_courses' },
           { label: 'Usuarios', icon: Users, path: '/sync/usuarios', submoduleCode: 'sync_users' },
+          { label: 'Cursos', icon: BookOpen, path: '/sync/cursos', submoduleCode: 'sync_courses' },
           { label: 'Matrículas', icon: GraduationCap, path: '/sync/matriculas', submoduleCode: 'sync_enrollments' },
           { label: 'Novedades', icon: Bell, path: '/sync/novedades', submoduleCode: 'sync_enrollments_novedades' },
       ]},

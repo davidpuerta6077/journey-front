@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Download } from 'lucide-react'
 import { exportTable } from '../services/exportTable'
+import { alertError } from '../services/alerts'
 import '../styles/main/Sync/SyncUsuariosP.css'
 
 const FORMATS = [
@@ -14,9 +15,14 @@ const FORMATS = [
 // seleccionadas con checkbox (`selectedRows`, opcional), las filtradas (`rows`,
 // lo que pasó la barra de filtros + filtros por columna) o todas (`allRows`) y
 // el formato. `columns` = [{ label, get: row => texto }].
-export default function ExportMenu({ title, columns, rows, allRows, selectedRows = [] }) {
+// En las tablas que paginan en el servidor, `rows`/`allRows` son solo la pagina
+// cargada: ahi se pasa `fetchServidor` (async () => ({ filas, total, recortado }))
+// y `totalServidor`, y la opcion "todo el filtro" trae las demas paginas antes de
+// exportar, en vez de mentir con el conteo de la pagina.
+export default function ExportMenu({ title, columns, rows, allRows, selectedRows = [], fetchServidor, totalServidor }) {
   const [open, setOpen] = useState(false)
   const [scope, setScope] = useState('filtered')
+  const [preparando, setPreparando] = useState(false)
   const [pos, setPos] = useState({ top: 0, left: 0 })
   const ref = useRef(null)
   const btnRef = useRef(null)
@@ -44,7 +50,20 @@ export default function ExportMenu({ title, columns, rows, allRows, selectedRows
     }
   }, [open])
 
-  const doExport = (format) => {
+  const doExport = async (format) => {
+    if (scope === 'servidor') {
+      setPreparando(true)
+      try {
+        const { filas, total, recortado } = await fetchServidor()
+        exportTable(format, { title, columns, rows: filas })
+        if (recortado) alertError(`Se exportaron las primeras ${filas.length.toLocaleString('es-CO')} filas de ${total.toLocaleString('es-CO')}. Filtra un poco mas para llevarte el resto.`)
+      } catch (e) {
+        alertError(e.message || 'No se pudo traer el listado completo para exportar')
+      }
+      setPreparando(false)
+      setOpen(false)
+      return
+    }
     const data = scope === 'all' ? allRows : scope === 'selected' ? selectedRows : rows
     exportTable(format, { title, columns, rows: data })
     setOpen(false)
@@ -69,12 +88,20 @@ export default function ExportMenu({ title, columns, rows, allRows, selectedRows
           </label>
           <label className="col-filter-opt">
             <input type="radio" name="export-scope" checked={scope === 'all'} onChange={() => setScope('all')} />
-            <span>Todos, sin filtrar ({allRows.length})</span>
+            <span>{fetchServidor ? `Todos los cargados (${allRows.length})` : `Todos, sin filtrar (${allRows.length})`}</span>
           </label>
+          {fetchServidor && (
+            <label className="col-filter-opt">
+              <input type="radio" name="export-scope" checked={scope === 'servidor'} onChange={() => setScope('servidor')} />
+              <span>Todo el filtro, todas las paginas ({(totalServidor ?? 0).toLocaleString('es-CO')})</span>
+            </label>
+          )}
           <div className="col-filter-list" style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6 }}>
-            {FORMATS.map(f => (
-              <button key={f.key} type="button" className="btn-secondary" onClick={() => doExport(f.key)}>{f.label}</button>
-            ))}
+            {preparando
+              ? <span className="col-filter-empty">Trayendo todas las paginas...</span>
+              : FORMATS.map(f => (
+                  <button key={f.key} type="button" className="btn-secondary" onClick={() => doExport(f.key)}>{f.label}</button>
+                ))}
           </div>
         </div>
       )}
