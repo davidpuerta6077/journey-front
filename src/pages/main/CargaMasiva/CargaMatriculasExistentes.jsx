@@ -45,15 +45,17 @@ export default function CargaMatriculasExistentes() {
         El curso y el usuario <b>ya deben estar en Nexo</b>: el orden es Migrar Usuarios &gt; Migrar Cursos &gt; Migrar Matrículas.
         Si falta cualquiera de los dos, la fila queda en el reporte de errores.
         Cada matrícula se verifica <b>contra el curso en Moodle</b>: si el estudiante ya aparece matriculado, entra <b>sincronizada</b>;
-        si no aparece (o Moodle no responde para ese curso), entra <b>pendiente</b> y se sincroniza después desde Módulo Matrículas.
+        si no aparece (p. ej. está suspendida, o Moodle no responde para ese curso), se guarda como <b>histórico</b>.
+        Migrar nunca crea nada en Moodle, así que <b>nada de lo que subas aquí pasa a Sincronización</b>: queda para consulta en Módulo Matrículas.
+        Para matrículas nuevas que sí deban crearse en Moodle usa Carga Masiva &gt; Matrículas.
         Las que ya estén en Nexo no se duplican: quedan en el reporte de errores.
       </>}
       subir={uploadExcelMatriculasExistentes}
       procesar={processExcelMatriculasExistentes}
       resumen={(r) => [
-        { label: 'Registros procesados', valor: (r.vinculadas || 0) + (r.pendientes || 0) + (r.errorCount || 0), tono: 'marca' },
+        { label: 'Registros procesados', valor: (r.vinculadas || 0) + (r.historicas || 0) + (r.errorCount || 0), tono: 'marca' },
         { label: 'Vinculadas a Moodle', valor: r.vinculadas || 0, tono: 'ok' },
-        { label: 'Creadas pendientes', valor: r.pendientes || 0, tono: 'info' },
+        { label: 'Guardadas como histórico', valor: r.historicas || 0, tono: 'info' },
         { label: 'Registros con errores', valor: r.errorCount || 0, tono: 'error' },
       ]}
     />
