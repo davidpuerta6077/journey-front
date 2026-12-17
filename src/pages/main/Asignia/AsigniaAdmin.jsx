@@ -560,7 +560,7 @@ function CursoModal({ curso, periodoPorDefecto, profesores, onClose, onGuardado 
               <div key={k} className={`modal-field${['curso', 'programa', 'espacio'].includes(k) ? ' asignia-form-ancho' : ''}`}>
                 <label htmlFor={`cur-${k}`}>{label}</label>
                 {k === 'curso' ? (
-                  <select id="cur-curso" required value={catId} onChange={elegirCurso} disabled={catalogo === null}>
+                  <SelectBuscable id="cur-curso" required value={catId} onChange={elegirCurso} disabled={catalogo === null}>
                     <option value="">{catalogo === null ? 'Cargando cursos...' : catalogo.length ? 'Elige un curso del catálogo' : 'No hay cursos: créalos en la pestaña Cursos'}</option>
                     {catId === 'actual' && <option value="actual">{form.curso} (no está en el catálogo)</option>}
                     {porPrograma.map(([programa, lista]) => (
@@ -568,13 +568,13 @@ function CursoModal({ curso, periodoPorDefecto, profesores, onClose, onGuardado 
                         {lista.map(c => <option key={c.id} value={c.id}>{c.nombre} · {c.codigos.join(' / ')}</option>)}
                       </optgroup>
                     ))}
-                  </select>
+                  </SelectBuscable>
                 ) : k === 'codigo' ? (
-                  <select id="cur-codigo" required value={form.codigo} onChange={set('codigo')} disabled={!catId}>
+                  <SelectBuscable id="cur-codigo" required value={form.codigo} onChange={set('codigo')} disabled={!catId}>
                     <option value="">{catId ? 'Elige el código' : 'Primero elige el curso'}</option>
                     {catId === 'actual' && <option value={form.codigo}>{form.codigo}</option>}
                     {(elegidoCat?.codigos || []).map(cod => <option key={cod} value={cod}>{cod}</option>)}
-                  </select>
+                  </SelectBuscable>
                 ) : (
                   <input id={`cur-${k}`} type="text" maxLength={200} value={form[k]} onChange={set(k)} />
                 )}
