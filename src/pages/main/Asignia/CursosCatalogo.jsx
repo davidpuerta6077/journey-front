@@ -185,17 +185,17 @@ function CursoCatalogoModal({ curso, programas, areas, habilidades, onClose, onG
           <div className="cat-form-grid">
             <div className="modal-field">
               <label htmlFor="cat-programa">Programa <span className="cat-req" aria-hidden="true">*</span></label>
-              <select id="cat-programa" required value={f.programa_id} onChange={set('programa_id')}>
+              <SelectBuscable id="cat-programa" required value={f.programa_id} onChange={set('programa_id')}>
                 <option value="">Elige un programa</option>
                 {programas.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-              </select>
+              </SelectBuscable>
             </div>
             <div className="modal-field">
               <label htmlFor="cat-area">Área <span className="cat-req" aria-hidden="true">*</span></label>
-              <select id="cat-area" required value={f.area_id} onChange={set('area_id')}>
+              <SelectBuscable id="cat-area" required value={f.area_id} onChange={set('area_id')}>
                 <option value="">Elige un área</option>
                 {areas.map(a => <option key={a.id} value={a.id}>{a.nombre}</option>)}
-              </select>
+              </SelectBuscable>
             </div>
             <div className="modal-field cat-ancho">
               <label htmlFor="cat-nombre">Curso <span className="cat-req" aria-hidden="true">*</span></label>

@@ -3,6 +3,18 @@
    borde, fondo y tamaño; el botón ocupa todo el cuadro. */
 .select-buscable { position: relative; display: inline-flex; padding: 0 !important; box-sizing: border-box; }
 .select-buscable:focus-within { border-color: #5b84ff; }
+/* Dentro de un modal no hereda la clase de un filtro, así que copia el aspecto
+   que `.modal-field select` le daba al <select> que reemplaza. */
+.modal-field .select-buscable {
+  display: flex;
+  width: 100%;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  font-size: 0.88rem;
+  color: var(--text-primary);
+  background: var(--bg-surface-alt);
+}
+.modal-field .select-buscable:focus-within { border-color: #5b84ff; background: var(--bg-surface); }
 .select-buscable.is-disabled { opacity: 0.6; }
 
 .select-buscable-trigger {
@@ -66,4 +78,27 @@
 .select-buscable-opcion.is-elegida { font-weight: 600; }
 .select-buscable-opcion[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 .select-buscable-vacio { padding: 8px 12px; font-size: 0.82rem; color: var(--text-muted); }
+.select-buscable-grupo {
+  padding: 8px 12px 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.select-buscable-grupo ~ .select-buscable-opcion { padding-left: 20px; }
+
+/* Campo que dispara la validación nativa cuando se usa required: tiene que
+   seguir siendo "visible" para el navegador, por eso opacidad 0 y 1px. */
+.select-buscable-requerido {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
 
