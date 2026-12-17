@@ -6,6 +6,8 @@ import { guardarExperiencia } from '../../../services/asignia/guardarExperiencia
 import { solicitarTutor } from '../../../services/asignia/solicitarTutor'
 import Paginacion from '../../../components/Paginacion'
 import usePaginacion from '../../../components/usePaginacion'
+import ColumnFilter from '../../../components/ColumnFilter'
+import useColumnFilters from '../../../components/useColumnFilters'
 import MiHorario from './calendario/MiHorario'
 import { TONOS, ESTADO_POST, DIAS_SEMANA as DIAS, FRANJAS, cumpleHorario } from './asigniaUtil'
 import { consultarProfesor } from '../../../services/asignia/consultarProfesor'
@@ -178,9 +180,13 @@ function CeldaEstado({ e, causal, motivo }) {
 }
 
 // Tabla de cursos. Con `seleccion` agrega la columna de checkbox.
-function TablaCursos({ filas, vacio, seleccion, estado }) {
+// `estadoTexto` (fila => texto del badge) habilita el filtro de la columna Estado; solo
+// lo pasan las vistas donde el estado varía entre filas: en las demás la pestaña ya fija
+// un estado único y el filtro listaría un solo valor.
+function TablaCursos({ filas, vacio, seleccion, estado, estadoTexto }) {
   const cols = seleccion ? 5 : 4
-  const pag = usePaginacion(filas)
+  const { filtered, colProps, anyFilter, clearFilters } = useColumnFilters(filas, estadoTexto ? { estado: estadoTexto } : {})
+  const pag = usePaginacion(filtered)
   return (
     <>
     <div className="table-wrapper">
@@ -193,11 +199,12 @@ function TablaCursos({ filas, vacio, seleccion, estado }) {
                   onChange={seleccion.toggleTodos} />
               </th>
             )}
-            <th>Curso</th><th>Programa</th><th>Días y horario</th><th>Estado</th>
+            <th>Curso</th><th>Programa</th><th>Días y horario</th>
+            <th>{estadoTexto ? <ColumnFilter label="Estado" {...colProps('estado')} /> : 'Estado'}</th>
           </tr>
         </thead>
         <tbody>
-          {filas.length === 0 ? (
+          {filtered.length === 0 ? (
             <tr><td colSpan={cols} className="asignia-sin-filas">{vacio}</td></tr>
           ) : pag.visibles.map(({ key, c, ...resto }) => (
             <tr key={key} className={seleccion?.sel.includes(c.id) ? 'asignia-fila-elegida' : undefined}>
@@ -214,6 +221,7 @@ function TablaCursos({ filas, vacio, seleccion, estado }) {
         </tbody>
       </table>
     </div>
+    {anyFilter && <button type="button" className="btn-secondary asignia-btn-fila" onClick={clearFilters}>Limpiar filtros</button>}
     <Paginacion {...pag.props} />
     </>
   )
@@ -831,6 +839,9 @@ export default function AsigniaProfesor() {
                 <TablaCursos
                   filas={filasVista.map(c => (c.postulacion_id ? { key: `p${c.postulacion_id}`, c } : { key: `a${c.id}`, c }))}
                   vacio="No tienes cursos rechazados con estos filtros."
+                  estadoTexto={({ c }) => (c.postulacion_id
+                    ? (c.postulacion_estado === 'rechazada' ? 'Postulación rechazada' : 'No seleccionada')
+                    : 'Rechazaste la asignación')}
                   estado={({ c }) => (c.postulacion_id
                     ? <CeldaEstado e={{ ...ESTADO_POSTULACION[c.postulacion_estado], label: c.postulacion_estado === 'rechazada' ? 'Postulación rechazada' : 'No seleccionada' }} causal={c.causal} motivo={c.motivo} />
                     : <CeldaEstado e={{ ...B.rechazado, label: 'Rechazaste la asignación' }} motivo={c.motivo_rechazo} />)} />
@@ -840,6 +851,7 @@ export default function AsigniaProfesor() {
               <>
                 <p className="asignia-ayuda asignia-barra">{AYUDA.postulaciones}</p>
                 <TablaCursos filas={filasVista.map(p => ({ key: p.postulacion_id, c: p }))} vacio="No tienes postulaciones con estos filtros. Revisa 'Disponibles' para postularte."
+                  estadoTexto={({ c }) => ESTADO_POSTULACION[c.postulacion_estado]?.label || c.postulacion_estado || '—'}
                   estado={({ c }) => <CeldaEstado e={ESTADO_POSTULACION[c.postulacion_estado]} causal={c.causal} motivo={c.motivo} />} />
               </>
             )}

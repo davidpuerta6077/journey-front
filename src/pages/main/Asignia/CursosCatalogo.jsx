@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Search, Pencil, Trash2, Save, Plus, X, Upload, Download, Layers, Check, Sparkles } from 'lucide-react'
 import Paginacion from '../../../components/Paginacion'
 import ExportMenu from '../../../components/ExportMenu'
+import useSeleccionLote from '../../../components/useSeleccionLote'
 import { listarCatalogoCursos } from '../../../services/asignia/listarCatalogoCursos'
 import { crearCatalogoCurso } from '../../../services/asignia/crearCatalogoCurso'
 import { actualizarCatalogoCurso } from '../../../services/asignia/actualizarCatalogoCurso'
@@ -440,6 +441,7 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
   const [listasAbiertas, setListasAbiertas] = useState(false)
   const [habAbiertas, setHabAbiertas] = useState(false)
   const [accion, setAccion] = useState(null) // 'nuevo' | 'cargar'
+  const [borrando, setBorrando] = useState(false)
 
   const cargarListas = useCallback(() => Promise.all([listarProgramas(), listarAreas()])
     .then(([p, a]) => { setProgramas(p); setAreas(a) }).catch(e => alertError(e.message)), [])
@@ -457,6 +459,31 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
   const totalPages = Math.max(1, Math.ceil(filtrados.length / perPage))
   const visibles = filtrados.slice((page - 1) * perPage, page * perPage)
   const conFiltro = busqueda || programa || area
+  const sel = useSeleccionLote(visibles)
+
+  // Borrado en lote: una llamada por curso (no hay endpoint masivo); se recarga una
+  // sola vez y se avisa si alguno quedó sin borrar.
+  const borrarLote = async () => {
+    const cuantos = sel.cuantas
+    const ok = await confirmAccion({
+      title: `¿Borrar ${cuantos} curso${cuantos !== 1 ? 's' : ''} del catálogo?`,
+      text: 'Los cursos de la programación con esos códigos se quedan sin habilidades para las coincidencias.',
+      icon: 'warning',
+      confirmButtonText: 'Sí, borrar',
+    })
+    if (!ok) return
+    setBorrando(true)
+    const fallos = []
+    for (const id of sel.ids) {
+      try { await borrarCatalogoCurso(id) } catch (e) { fallos.push(e.message) }
+    }
+    sel.limpiar()
+    cargar()
+    cargarListas()
+    setBorrando(false)
+    if (fallos.length) alertError(`No se pudieron borrar ${fallos.length} de ${cuantos}: ${fallos[0]}`)
+    else toastExito(`${cuantos} curso${cuantos !== 1 ? 's borrados' : ' borrado'}`)
+  }
 
   const borrar = async (c) => {
     const ok = await confirmAccion({
@@ -522,6 +549,11 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
           <option value="">Todos los programas</option>
           {programas.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
         </SelectBuscable>
+        {puedeEditar && sel.hay && (
+          <button type="button" className="btn-secondary asignia-btn-peligro" onClick={borrarLote} disabled={borrando}>
+            <Trash2 size={15} /> {borrando ? 'Borrando...' : `Borrar ${sel.cuantas}`}
+          </button>
+        )}
         <SelectBuscable className="filter-select" value={area} onChange={(e) => { setArea(e.target.value); setPage(1) }} aria-label="Área">
           <option value="">Todas las áreas</option>
           {areas.map(a => <option key={a.id} value={a.id}>{a.nombre}</option>)}
@@ -549,6 +581,12 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
             <table className="data-table asignia-tabla cat-tabla">
               <thead>
                 <tr>
+                  {puedeEditar && (
+                    <th className="asignia-col-check">
+                      <input type="checkbox" aria-label="Seleccionar la página" checked={sel.todas}
+                        disabled={visibles.length === 0} onChange={sel.toggleTodas} />
+                    </th>
+                  )}
                   <th>Curso</th>
                   <th>Códigos</th>
                   <th>Programa y área</th>
@@ -559,9 +597,14 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
               </thead>
               <tbody>
                 {visibles.length === 0 ? (
-                  <tr><td colSpan={puedeEditar ? 6 : 5} className="asignia-sin-filas">No hay cursos con estos filtros.</td></tr>
+                  <tr><td colSpan={puedeEditar ? 7 : 5} className="asignia-sin-filas">No hay cursos con estos filtros.</td></tr>
                 ) : visibles.map(c => (
-                  <tr key={c.id}>
+                  <tr key={c.id} className={sel.tiene(c.id) ? 'asignia-fila-elegida' : undefined}>
+                    {puedeEditar && (
+                      <td data-label="Seleccionar" className="asignia-col-check">
+                        <input type="checkbox" aria-label={`Seleccionar ${c.nombre}`} checked={sel.tiene(c.id)} onChange={() => sel.toggle(c.id)} />
+                      </td>
+                    )}
                     <td data-label="Curso">
                       <div className="asignia-celda">
                         <strong>{c.nombre}</strong>

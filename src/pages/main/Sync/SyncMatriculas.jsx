@@ -34,21 +34,45 @@ const COLUMNS = [
 ]
 
 // Texto de cada columna tal como se ve en la celda (para el filtro por columna).
-const COL_GETTERS = Object.fromEntries(COLUMNS.map(col => [col.key, r =>
-    col.key === 'role' ? (ROLE_LABEL[r.role] || r.role || '-') : (r[col.key] || '-')]))
+const COL_GETTERS = {
+  ...Object.fromEntries(COLUMNS.map(col => [col.key, r =>
+    col.key === 'role' ? (ROLE_LABEL[r.role] || r.role || '-') : (r[col.key] || '-')])),
+  sync: r => estadoSyncTexto(r),
+}
+
+// El estado de sync no es un campo de la fila, se deduce aquí. El filtro de columna
+// necesita ese mismo texto como getter, así que el cálculo va aparte del render.
+function estadoSyncTexto(row) {
+  if (row._syncing) return 'Sincronizando...'
+  if (row._status === 'error' || row.estado_sync === 'error') return 'Error'
+  if (!row.userExistsInMoodle) return 'Usuario no existe en Moodle'
+  if (row.estado_sync === 'desmatriculando') return 'Desmatriculando...'
+  if (row.estado_sync === 'traslado') return 'Duplicado'
+  if (row._syncStatus?.inMoodle) return 'Sincronizado'
+  if (row.sincronizado) return 'Solo en BD'
+  return 'Pendiente'
+}
+
+const SYNC_CLASE = {
+  'Sincronizando...':            'badge-syncing',
+  'Error':                       'badge-error',
+  'Usuario no existe en Moodle': 'badge-no-user',
+  'Desmatriculando...':          'badge-syncing',
+  'Duplicado':                   'badge-novedad',
+  'Sincronizado':                'badge-synced',
+  'Solo en BD':                  'badge-db',
+  'Pendiente':                   'badge-pending',
+}
+
+const SYNC_TITLE = {
+  'Desmatriculando...': 'Moodle puede tardar 1-2 min en aplicar la baja; vuelve a sincronizar en un momento',
+  'Duplicado':          'El estudiante cambió de grupo/curso en SICAU; revisa esta matrícula',
+}
 
 function StatusBadge({ row }) {
-  if (row._syncing) return <span className="badge badge-syncing">Sincronizando...</span>
-  if (row._status === 'error' || row.estado_sync === 'error')
-    return <span className="badge badge-error" title={row.ultimo_error_sync || ''}>Error</span>
-  if (!row.userExistsInMoodle)     return <span className="badge badge-no-user">Usuario no existe en Moodle</span>
-  if (row.estado_sync === 'desmatriculando')
-    return <span className="badge badge-syncing" title="Moodle puede tardar 1-2 min en aplicar la baja; vuelve a sincronizar en un momento">Desmatriculando...</span>
-  if (row.estado_sync === 'traslado')
-    return <span className="badge badge-novedad" title="El estudiante cambió de grupo/curso en SICAU; revisa esta matrícula">Duplicado</span>
-  if (row._syncStatus?.inMoodle)   return <span className="badge badge-synced">Sincronizado</span>
-  if (row.sincronizado)            return <span className="badge badge-db">Solo en BD</span>
-  return <span className="badge badge-pending">Pendiente</span>
+  const estado = estadoSyncTexto(row)
+  const title = estado === 'Error' ? (row.ultimo_error_sync || '') : (SYNC_TITLE[estado] || '')
+  return <span className={`badge ${SYNC_CLASE[estado]}`} title={title}>{estado}</span>
 }
 
 export default function SyncMatriculas() {
@@ -234,11 +258,14 @@ export default function SyncMatriculas() {
                       </ColumnFilter>
                     </th>
                   ))}
-                  <th>Sync</th>
+                  <th><ColumnFilter label="Sync" {...colProps('sync')} /></th>
                   <th style={{ width: 80 }}>Acciones</th>
                 </tr>
               </thead>
               <tbody>
+                {paginated.length === 0 && (
+                  <tr><td colSpan={COLUMNS.length + 3} style={{ textAlign: 'center', color: '#64748b', padding: 24 }}>No hay matrículas con estos filtros.</td></tr>
+                )}
                 {paginated.map(enr => (
                   <Fragment key={enr.id}>
                     <tr className={selected[enr.id] ? 'row-selected' : ''}>

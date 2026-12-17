@@ -16,6 +16,7 @@ import { borrarAsignatura } from '../../../services/courseCatalog/borrarAsignatu
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import '../../../styles/main/CatalogoCursos/CatalogoCursos.css'
 import SelectBuscable from '../../../components/SelectBuscable'
+import useSeleccionLote from '../../../components/useSeleccionLote'
 
 const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
 
@@ -110,11 +111,11 @@ function ListaProgramas({ programas, departamentos, onCambio }) {
       <form className="ccat-programa-form" onSubmit={agregar}>
         <input type="text" maxLength={150} placeholder="Nuevo programa" aria-label="Nombre del nuevo programa"
           value={nuevo.nombre} onChange={(e) => setNuevo(x => ({ ...x, nombre: e.target.value }))} disabled={ocupado} />
-        <select aria-label="Departamento del nuevo programa" value={nuevo.departamento_id}
+        <SelectBuscable aria-label="Departamento del nuevo programa" value={nuevo.departamento_id}
           onChange={(e) => setNuevo(x => ({ ...x, departamento_id: e.target.value }))} disabled={ocupado}>
           <option value="">Departamento...</option>
           {departamentos.map(d => <option key={d.id} value={d.id}>{d.nombre}</option>)}
-        </select>
+        </SelectBuscable>
         <button type="submit" className="btn-secondary" disabled={!nuevo.nombre.trim() || !nuevo.departamento_id || ocupado}><Plus size={15} /> Agregar</button>
       </form>
       <ul className="cat-lista-items">
@@ -125,10 +126,10 @@ function ListaProgramas({ programas, departamentos, onCambio }) {
               <form className="cat-lista-editar ccat-programa-editar" onSubmit={guardar}>
                 <input type="text" maxLength={150} autoFocus aria-label={`Nuevo nombre de ${p.nombre}`} value={editando.nombre}
                   onChange={(e) => setEditando(x => ({ ...x, nombre: e.target.value }))} onKeyDown={(e) => e.key === 'Escape' && setEditando(null)} />
-                <select aria-label={`Departamento de ${p.nombre}`} value={editando.departamento_id}
+                <SelectBuscable aria-label={`Departamento de ${p.nombre}`} value={editando.departamento_id}
                   onChange={(e) => setEditando(x => ({ ...x, departamento_id: e.target.value }))}>
                   {departamentos.map(d => <option key={d.id} value={d.id}>{d.nombre}</option>)}
-                </select>
+                </SelectBuscable>
                 <button type="submit" className="btn-icon asignia-accion asignia-tip" data-tip="Guardar" aria-label="Guardar" disabled={ocupado}><Check size={15} /></button>
                 <button type="button" className="btn-icon asignia-accion asignia-tip" data-tip="Cancelar" aria-label="Cancelar" onClick={() => setEditando(null)}><X size={15} /></button>
               </form>
@@ -153,20 +154,28 @@ function ListaProgramas({ programas, departamentos, onCambio }) {
   )
 }
 
-function DepartamentosProgramasModal({ departamentos, programas, onCambio, onClose }) {
+// `vista` decide cuál de las dos listas se abre: cada una tiene su propio botón,
+// porque "Departamentos y programas" no dejaba claro qué se iba a editar.
+function DepartamentosProgramasModal({ vista, departamentos, programas, onCambio, onClose }) {
+  const esDepartamentos = vista === 'departamentos'
   return (
     <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal-box asignia-modal cat-modal" role="dialog" aria-modal="true" aria-labelledby="ccat-dp-titulo">
         <div className="modal-header">
-          <h3 id="ccat-dp-titulo">Departamentos y programas</h3>
+          <h3 id="ccat-dp-titulo">{esDepartamentos ? 'Departamentos' : 'Programas'}</h3>
           <button className="modal-close" onClick={onClose} aria-label="Cerrar">✕</button>
         </div>
         <div className="modal-form">
-          <p className="asignia-ayuda">Un programa pertenece a un solo departamento. Son las opciones del desplegable de las asignaturas y los nombres válidos en la Carga Masiva de Cursos.</p>
-          <div className="cat-listas">
-            <ListaSimple titulo="Departamentos" singular="Departamento" items={departamentos} onCambio={onCambio}
-              crear={crearDepartamento} renombrar={actualizarDepartamento} borrar={borrarDepartamento} />
-            <ListaProgramas programas={programas} departamentos={departamentos} onCambio={onCambio} />
+          <p className="asignia-ayuda">
+            {esDepartamentos
+              ? 'Cada programa pertenece a un departamento. Son los nombres válidos en la Carga Masiva de Cursos.'
+              : 'Un programa pertenece a un solo departamento. Son las opciones del desplegable de las asignaturas.'}
+          </p>
+          <div className="cat-listas cat-listas-una">
+            {esDepartamentos
+              ? <ListaSimple titulo="Departamentos" singular="Departamento" items={departamentos} onCambio={onCambio}
+                  crear={crearDepartamento} renombrar={actualizarDepartamento} borrar={borrarDepartamento} />
+              : <ListaProgramas programas={programas} departamentos={departamentos} onCambio={onCambio} />}
           </div>
         </div>
         <div className="modal-actions">
@@ -315,7 +324,8 @@ export default function CatalogoCursos() {
   const [perPage, setPerPage] = useState(10)
   const [editando, setEditando] = useState(null)
   const [nueva, setNueva] = useState(false)
-  const [listasAbiertas, setListasAbiertas] = useState(false)
+  const [listasAbiertas, setListasAbiertas] = useState(null) // 'departamentos' | 'programas'
+  const [borrando, setBorrando] = useState(false)
 
   const cargarListas = useCallback(() => Promise.all([listarDepartamentos(), listarProgramas()])
     .then(([d, p]) => { setDepartamentos(d); setProgramas(p) }).catch(e => alertError(e.message)), [])
@@ -332,6 +342,30 @@ export default function CatalogoCursos() {
   const conFiltro = busqueda || programa
   const totalPages = Math.max(1, Math.ceil(filtradas.length / perPage))
   const visibles = filtradas.slice((page - 1) * perPage, page * perPage)
+  const sel = useSeleccionLote(visibles)
+
+  // Borrado en lote: una llamada por asignatura (no hay endpoint masivo). Si alguna
+  // falla -p. ej. está en uso-, se avisa y se recarga igual para ver qué sí salió.
+  const borrarLote = async () => {
+    const cuantas = sel.cuantas
+    const ok = await confirmAccion({
+      title: `¿Borrar ${cuantas} asignatura${cuantas !== 1 ? 's' : ''}?`,
+      text: 'Saldrán del catálogo con todos sus códigos. Esta acción no se puede deshacer.',
+      icon: 'warning',
+      confirmButtonText: 'Sí, borrar',
+    })
+    if (!ok) return
+    setBorrando(true)
+    const fallos = []
+    for (const id of sel.ids) {
+      try { await borrarAsignatura(id) } catch (e) { fallos.push(e.message) }
+    }
+    sel.limpiar()
+    recargar()
+    setBorrando(false)
+    if (fallos.length) alertError(`No se pudieron borrar ${fallos.length} de ${cuantas}: ${fallos[0]}`)
+    else toastExito(`${cuantas} asignatura${cuantas !== 1 ? 's borradas' : ' borrada'}`)
+  }
 
   const borrar = async (a) => {
     const ok = await confirmAccion({
@@ -358,7 +392,8 @@ export default function CatalogoCursos() {
           <p className="asignia-ayuda">Departamentos, programas y asignaturas (con sus códigos) para estandarizar la Carga Masiva de Cursos.</p>
         </div>
         <div className="cat-acciones">
-          <button className="btn-secondary" onClick={() => setListasAbiertas(true)}><Layers size={15} /> Departamentos y programas</button>
+          <button className="btn-secondary" onClick={() => setListasAbiertas('departamentos')}><Layers size={15} /> Crear o revisar departamentos</button>
+          <button className="btn-secondary" onClick={() => setListasAbiertas('programas')}><Layers size={15} /> Crear o revisar programas</button>
           <button className="btn-primary" onClick={() => setNueva(true)}><Plus size={15} /> Nueva asignatura</button>
         </div>
       </div>
@@ -373,6 +408,11 @@ export default function CatalogoCursos() {
           <option value="">Todos los programas</option>
           {programas.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
         </SelectBuscable>
+        {sel.hay && (
+          <button type="button" className="btn-secondary asignia-btn-peligro" onClick={borrarLote} disabled={borrando}>
+            <Trash2 size={15} /> {borrando ? 'Borrando...' : `Borrar ${sel.cuantas}`}
+          </button>
+        )}
         {conFiltro && <button className="btn-secondary" onClick={() => { setBusqueda(''); setPrograma(''); setPage(1) }}><X size={14} /> Limpiar</button>}
         <div className="cat-filtros-fin">
           <span className="results-count">{filtradas.length} asignatura{filtradas.length !== 1 ? 's' : ''}</span>
@@ -383,7 +423,8 @@ export default function CatalogoCursos() {
         <div className="asignia-vacio">
           <p>Aún no hay asignaturas en el catálogo. Crea primero los departamentos y programas, luego agrega asignaturas con "Nueva asignatura".</p>
           <div className="cat-vacio-acciones">
-            <button className="btn-secondary" onClick={() => setListasAbiertas(true)}><Layers size={15} /> Departamentos y programas</button>
+            <button className="btn-secondary" onClick={() => setListasAbiertas('departamentos')}><Layers size={15} /> Crear o revisar departamentos</button>
+          <button className="btn-secondary" onClick={() => setListasAbiertas('programas')}><Layers size={15} /> Crear o revisar programas</button>
             <button className="btn-primary" onClick={() => setNueva(true)}><Plus size={15} /> Nueva asignatura</button>
           </div>
         </div>
@@ -392,6 +433,10 @@ export default function CatalogoCursos() {
           <table className="data-table asignia-tabla cat-tabla">
             <thead>
               <tr>
+                <th className="asignia-col-check">
+                  <input type="checkbox" aria-label="Seleccionar la página" checked={sel.todas}
+                    disabled={visibles.length === 0} onChange={sel.toggleTodas} />
+                </th>
                 <th>Asignatura</th>
                 <th>Códigos</th>
                 <th>Programas</th>
@@ -400,9 +445,12 @@ export default function CatalogoCursos() {
             </thead>
             <tbody>
               {visibles.length === 0 ? (
-                <tr><td colSpan={4} className="asignia-sin-filas">No hay asignaturas con estos filtros.</td></tr>
+                <tr><td colSpan={5} className="asignia-sin-filas">No hay asignaturas con estos filtros.</td></tr>
               ) : visibles.map(a => (
-                <tr key={a.id}>
+                <tr key={a.id} className={sel.tiene(a.id) ? 'asignia-fila-elegida' : undefined}>
+                  <td data-label="Seleccionar" className="asignia-col-check">
+                    <input type="checkbox" aria-label={`Seleccionar ${a.nombre}`} checked={sel.tiene(a.id)} onChange={() => sel.toggle(a.id)} />
+                  </td>
                   <td data-label="Asignatura"><strong>{a.nombre}</strong></td>
                   <td data-label="Códigos">
                     <ul className="cat-codigos-lista">{a.codigos.map(c => <li key={c} className="cat-codigo">{c}</li>)}</ul>
@@ -434,7 +482,7 @@ export default function CatalogoCursos() {
           onClose={() => { setEditando(null); setNueva(false) }} onGuardado={recargar} />
       )}
       {listasAbiertas && (
-        <DepartamentosProgramasModal departamentos={departamentos} programas={programas} onCambio={recargar} onClose={() => setListasAbiertas(false)} />
+        <DepartamentosProgramasModal vista={listasAbiertas} departamentos={departamentos} programas={programas} onCambio={recargar} onClose={() => setListasAbiertas(null)} />
       )}
     </div>
   )

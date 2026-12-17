@@ -4,7 +4,7 @@ import { uploadExcelMatriculas } from '../../../services/carga/uploadExcelMatric
 import { processExcelMatriculas } from '../../../services/carga/processExcelMatriculas'
 
 const CAMPOS_BASICA = [
-  { col: 'code',   desc: 'Código del curso (idnumber) ya existente en Nexo' },
+  { col: 'code',   desc: 'Código del curso (idnumber). Si no existe en Nexo se crea como curso histórico' },
   { col: 'email',  desc: 'Correo del estudiante: debe existir un usuario con ese email' },
   { col: 'rol',    desc: 'gestor, editingteacher, teacher, student o revisor' },
   { col: 'state',  desc: 'Estado numérico: 1 = Matriculado, cualquier otro = Pendiente' },
@@ -47,7 +47,15 @@ export default function CargaMatriculas() {
           campos: CAMPOS_EXTENDIDA,
         },
       ]}
-      nota={<>Para cursos migrados desde Moodle, la columna <b>code</b> es el idnumber del curso (se ve en Módulos &gt; Cursos).</>}
+      nota={<>Para cursos migrados desde Moodle, la columna <b>code</b> es el idnumber del curso (se ve en Módulos &gt; Cursos).
+        Si el código no existe en Nexo, el curso se crea como <b>histórico</b>: queda solo en Nexo con las matrículas colgadas,
+        no se sincroniza con Moodle y puedes completarle nombre y programa desde Módulos &gt; Cursos.</>}
+      resumen={(r) => [
+        { label: 'Registros procesados', valor: (r.successCount || 0) + (r.errorCount || 0), tono: 'marca' },
+        { label: 'Registros correctos', valor: r.successCount || 0, tono: 'ok' },
+        { label: 'Registros con errores', valor: r.errorCount || 0, tono: 'error' },
+        { label: 'Cursos históricos creados', valor: r.cursosCreados || 0, tono: 'info' },
+      ]}
       subir={uploadExcelMatriculas}
       procesar={processExcelMatriculas}
       columnasError={[{ key: 'code', label: 'Curso' }, { key: 'email', label: 'Correo' }]}

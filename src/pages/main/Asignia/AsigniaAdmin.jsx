@@ -615,10 +615,10 @@ function CursoModal({ curso, periodoPorDefecto, profesores, onClose, onGuardado 
           {profesores.length > 0 && (
             <div className="modal-field">
               <label htmlFor="cur-base">Elegir de la base de profesores</label>
-              <select id="cur-base" value="" onChange={elegirProfesor}>
+              <SelectBuscable id="cur-base" value="" onChange={elegirProfesor}>
                 <option value="">Selecciona para llenar los datos...</option>
                 {profesores.map(p => <option key={p.id} value={p.id}>{p.nombre} · {p.documento}</option>)}
-              </select>
+              </SelectBuscable>
             </div>
           )}
           <div className="asignia-form-grid">
@@ -738,10 +738,10 @@ function ProfesorModal({ profesor, catalogos, onClose, onGuardado }) {
             </div>
             <div className="modal-field">
               <label htmlFor="prof-nivel">Nivel académico</label>
-              <select id="prof-nivel" value={form.nivel_academico_id} onChange={set('nivel_academico_id')}>
+              <SelectBuscable id="prof-nivel" value={form.nivel_academico_id} onChange={set('nivel_academico_id')}>
                 <option value="">Sin nivel</option>
                 {catalogos.niveles.map(n => <option key={n.id} value={n.id}>{n.nombre} ({n.min_horas}–{n.max_horas} h)</option>)}
-              </select>
+              </SelectBuscable>
             </div>
           </div>
           <div className="modal-row">

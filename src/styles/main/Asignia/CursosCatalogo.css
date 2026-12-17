@@ -76,6 +76,8 @@
 
 /* Modal programas y áreas: dos columnas iguales. */
 .cat-listas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+/* Departamentos y programas ahora se abren por separado: una sola columna. */
+.cat-listas-una { grid-template-columns: minmax(0, 1fr); }
 .cat-lista { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border-soft); min-width: 0; }
 .cat-lista .modal-section-title { margin: 0; }
 .cat-lista-agregar, .cat-lista-editar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }

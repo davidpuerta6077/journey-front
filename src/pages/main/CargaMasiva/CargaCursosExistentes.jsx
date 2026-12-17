@@ -23,7 +23,7 @@ export default function CargaCursosExistentes() {
   return (
     <CargaMasiva
       titulo="Migrar Cursos"
-      descripcion="Vincula a Nexo cursos que ya existen en Moodle (de SIADI u otro origen), con sus datos académicos. Nunca crea cursos nuevos."
+      descripcion="Vincula a Nexo cursos que ya existen en Moodle (de SIADI u otro origen), con sus datos académicos. Los que no estén en Moodle se crean como históricos."
       icono={BookCheck}
       accept=".xlsx"
       obligatorias={[]}
@@ -43,13 +43,15 @@ export default function CargaCursosExistentes() {
       nota={<>
         El curso <b>ya debe existir en Moodle</b>: se busca por <b>idnumber</b> (lo único obligatorio) y se vincula a Nexo.
         Los datos académicos que no llenes se completan <b>cruzando con las matrículas</b> de SIADI que tengan ese mismo código (asignatura, programa, periodo); nombre completo, nombre corto, categoría y fechas salen de Moodle.
-        Si no se encuentra el curso, la fila queda en error. Para crear cursos nuevos usa Carga Masiva &gt; Cursos.
+        Si el curso <b>no está en Moodle</b> (semestres viejos de SIADI), se crea en Nexo con la etiqueta <b>Histórico</b>: no se sincroniza
+        y sirve para colgarle las matrículas. Para crear cursos nuevos que sí deben ir a Moodle usa Carga Masiva &gt; Cursos.
       </>}
       subir={uploadExcelCursosExistentes}
       procesar={processExcelCursosExistentes}
       resumen={(r) => [
-        { label: 'Registros procesados', valor: (r.migrados || 0) + (r.errorCount || 0), tono: 'marca' },
+        { label: 'Registros procesados', valor: (r.migrados || 0) + (r.historicos || 0) + (r.errorCount || 0), tono: 'marca' },
         { label: 'Cursos vinculados', valor: r.migrados || 0, tono: 'ok' },
+        { label: 'Históricos creados', valor: r.historicos || 0, tono: 'info' },
         { label: 'Registros con errores', valor: r.errorCount || 0, tono: 'error' },
       ]}
     />

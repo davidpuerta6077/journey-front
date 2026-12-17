@@ -18,6 +18,9 @@
               linear-gradient(to right top, #5b7cfa, #9b6cff) border-box;
 }
 
+/* Filtros de Nexo (departamento y programa): la misma barra de las tablas. */
+.est-filtros { margin: 0; }
+.est-filtros .select-buscable { min-width: 220px; }
 .est-contenido { display: flex; flex-direction: column; gap: 18px; transition: opacity .2s; }
 .est-actualizando { opacity: .55; }
 .nexo-kpi-delta.est-baja { color: #d64545; }

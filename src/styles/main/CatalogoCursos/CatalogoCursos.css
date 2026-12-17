@@ -5,3 +5,10 @@
 
 /* Como página propia de Nexo el título va del tamaño de las demás (en Asignia es subtítulo de pestaña). */
 .cat-nexo .cat-titulo { font-size: 1.5rem; }
+
+/* Columna del checkbox de selección múltiple. Se define aquí y no se hereda de
+   Asignia.css: esta página no carga esa hoja, y sin la regla el encabezado
+   quedaba alineado a la izquierda y las filas centradas. */
+.cat-nexo .asignia-col-check { width: 36px; text-align: center; }
+.cat-nexo .asignia-col-check input { width: 16px; height: 16px; cursor: pointer; }
+.cat-nexo .asignia-col-check input:disabled { cursor: not-allowed; opacity: 0.35; }
