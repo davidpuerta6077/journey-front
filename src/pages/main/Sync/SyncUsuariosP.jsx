@@ -3,6 +3,7 @@ import Paginacion from '../../../components/Paginacion'
 import ColumnFilter from '../../../components/ColumnFilter'
 import useColumnFilters from '../../../components/useColumnFilters'
 import ExportMenu from '../../../components/ExportMenu'
+import { fetchTodasLasPaginas } from '../../../services/fetchTodasLasPaginas'
 import { ChevronDown, ChevronUp, Pencil, Trash2, RefreshCw, Search } from 'lucide-react'
 import { fetchUsers } from '../../../services/usuarios/fetchUsers'
 import { syncUsers } from '../../../services/usuarios/syncUsers'
@@ -35,17 +36,37 @@ const COLUMNS = [
 ]
 
 // Texto de cada columna tal como se ve en la celda (para el filtro por columna).
-const COL_GETTERS = Object.fromEntries(COLUMNS.map(col => [col.key, r =>
-    col.key === 'created_at' ? (r.created_at ? String(r.created_at).split('T')[0] : '-') : (r[col.key] || '-')]))
+const COL_GETTERS = {
+  ...Object.fromEntries(COLUMNS.map(col => [col.key, r =>
+    col.key === 'created_at' ? (r.created_at ? String(r.created_at).split('T')[0] : '-') : (r[col.key] || '-')])),
+  estado: r => estadoTexto(r),
+}
+
+// El estado no es un campo de la fila, se deduce aquí. El filtro de columna necesita
+// ese mismo texto como getter, así que el cálculo va aparte del render del badge.
+function estadoTexto(row) {
+  if (row._syncing)              return 'Sincronizando...'
+  if (row._status === 'error')   return 'Error'
+  if (row._status === 'success') return 'Creado'
+  if (row._synced || (row._syncStatus?.inDB && row._syncStatus?.inMoodle)) return 'Sincronizado'
+  if (row._syncStatus?.inDB)     return 'Solo en BD'
+  if (row._syncStatus?.inMoodle) return 'Solo en Moodle'
+  return 'Pendiente'
+}
+
+const ESTADO_CLASE = {
+  'Sincronizando...': 'badge-syncing',
+  'Error':            'badge-error',
+  'Creado':           'badge-success',
+  'Sincronizado':     'badge-synced',
+  'Solo en BD':       'badge-db',
+  'Solo en Moodle':   'badge-moodle',
+  'Pendiente':        'badge-pending',
+}
 
 function StatusBadge({ row }) {
-  if (row._syncing)               return <span className="badge badge-syncing">Sincronizando...</span>
-  if (row._status === 'error')   return <span className="badge badge-error">Error</span>
-  if (row._status === 'success') return <span className="badge badge-success">Creado</span>
-  if (row._synced || (row._syncStatus?.inDB && row._syncStatus?.inMoodle)) return <span className="badge badge-synced">Sincronizado</span>
-  if (row._syncStatus?.inDB)     return <span className="badge badge-db">Solo en BD</span>
-  if (row._syncStatus?.inMoodle) return <span className="badge badge-moodle">Solo en Moodle</span>
-  return <span className="badge badge-pending">Pendiente</span>
+  const estado = estadoTexto(row)
+  return <span className={`badge ${ESTADO_CLASE[estado]}`}>{estado}</span>
 }
 
 function NovedadBadges({ user }) {
@@ -392,7 +413,11 @@ export default function SyncUsuariosP() {
           <option value="cambio_correo">Cambio de correo</option>
         </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
-        <ExportMenu title="Usuarios Plataforma" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={items} selectedRows={selectedUsers} />
+        {/* En modo cola ya está toda la lista en memoria; en el modo normal la tabla
+            pagina en el servidor y exportar "todo el filtro" recorre las páginas. */}
+        <ExportMenu title="Usuarios Plataforma" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={items} selectedRows={selectedUsers}
+          totalServidor={esModoCola ? undefined : total}
+          fetchServidor={esModoCola ? undefined : () => fetchTodasLasPaginas((page, perPage) => fetchUsers({ search: searchDebounced, jornada: filterJornada, pendingOnly: true, page, perPage }))} />
         <span className="results-count">{esModoCola ? filtered.length : total} resultado{(esModoCola ? filtered.length : total) !== 1 ? 's' : ''}</span>
       </div>
 
@@ -415,11 +440,14 @@ export default function SyncUsuariosP() {
                       </ColumnFilter>
                     </th>
                   ))}
-                  <th>Estado</th>
+                  <th><ColumnFilter label="Estado" {...colProps('estado')} /></th>
                   <th>Acciones</th>
                 </tr>
               </thead>
               <tbody>
+                {paginated.length === 0 && (
+                  <tr><td colSpan={COLUMNS.length + 3} style={{ textAlign: 'center', color: '#64748b', padding: 24 }}>No hay usuarios con estos filtros.</td></tr>
+                )}
                 {paginated.map(user => (
                   <Fragment key={user.id}>
                     <tr className={selected[user.id] ? 'row-selected' : ''}>

@@ -307,6 +307,9 @@ export default function AdminLogs() {
               </tr>
             </thead>
             <tbody>
+              {paginated.length === 0 && (
+                <tr><td colSpan={COLUMNS.length + 1} style={{ textAlign: 'center', color: '#64748b', padding: 24 }}>No hay registros con estos filtros.</td></tr>
+              )}
               {paginated.map(row => (
                 <tr key={row.id}>
                   {COLUMNS.map(c => <td data-label={c.label} key={c.key}>{row[c.key]}</td>)}

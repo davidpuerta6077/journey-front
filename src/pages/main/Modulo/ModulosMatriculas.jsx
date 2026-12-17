@@ -4,6 +4,7 @@ import Paginacion from '../../../components/Paginacion'
 import ColumnFilter from '../../../components/ColumnFilter'
 import useColumnFilters from '../../../components/useColumnFilters'
 import ExportMenu from '../../../components/ExportMenu'
+import { fetchTodasLasPaginas } from '../../../services/fetchTodasLasPaginas'
 import { ChevronDown, ChevronUp, Pencil, Trash2, RefreshCw, Search, UserPlus, BookOpen } from 'lucide-react'
 import { fetchEnrollmentsList } from '../../../services/matriculas/fetchEnrollmentsList'
 import { syncEnrollments } from '../../../services/matriculas/syncEnrollments'
@@ -87,20 +88,38 @@ const COL_GETTERS = {
 // Columnas para exportar (mismo texto de la celda, con el título del encabezado).
 const EXPORT_COLUMNS = Object.entries({ estudiante: 'Estudiante / Usuario', asignatura: 'Asignatura', codigo_journey: 'Código Curso', programa: 'Programa', periodo_grupo: 'Periodo / Grupo', created_at: 'Fecha Matrícula' }).map(([k, label]) => ({ label, get: COL_GETTERS[k] }))
 
+// El estado se deduce de la fila y del resultado de sync que solo vive en el cliente.
+// El filtro de columna necesita ese mismo texto, así que el cálculo va aparte del render.
+function estadoTexto(row, syncResult) {
+  if (row._syncing) return 'Sincronizando...'
+  if (syncResult?.status === 'error' || row.estado_sync === 'error') return 'Error'
+  if (syncResult?.status === 'usuario_no_existe') return 'Usuario no existe en Moodle'
+  if (syncResult?.status === 'pendiente') return 'Pendiente'
+  if (syncResult?.status === 'desmatriculando' || row.estado_sync === 'desmatriculando') return 'Desmatriculando...'
+  if (row.estado_sync === 'traslado') return 'Duplicado'
+  if (row.estado === 'Suspendido') return 'Suspendido'
+  return row.sincronizado ? 'Sincronizado' : 'Solo en BD'
+}
+
+const ESTADO_CLASE = {
+  'Sincronizando...':            'badge-syncing',
+  'Error':                       'badge-error',
+  'Usuario no existe en Moodle': 'badge-no-user',
+  'Pendiente':                   'badge-pending',
+  'Desmatriculando...':          'badge-syncing',
+  'Duplicado':                   'badge-novedad',
+  'Suspendido':                  'badge-suspended',
+  'Sincronizado':                'badge-synced',
+  'Solo en BD':                  'badge-db',
+}
+
 function StatusBadge({ row, syncResult }) {
-  if (row._syncing) return <span className="badge badge-syncing">Sincronizando...</span>
-  if (syncResult?.status === 'error' || row.estado_sync === 'error')
-    return <span className="badge badge-error" title={row.ultimo_error_sync || ''}>Error</span>
-  if (syncResult?.status === 'usuario_no_existe') return <span className="badge badge-no-user">Usuario no existe en Moodle</span>
-  if (syncResult?.status === 'pendiente') return <span className="badge badge-pending">Pendiente</span>
-  if (syncResult?.status === 'desmatriculando' || row.estado_sync === 'desmatriculando')
-    return <span className="badge badge-syncing" title={syncResult?.message || 'Moodle puede tardar 1-2 min en aplicar la baja'}>Desmatriculando...</span>
-  if (row.estado_sync === 'traslado')
-    return <span className="badge badge-novedad" title="El estudiante cambió de grupo/curso en SICAU; revisa esta matrícula">Duplicado</span>
-  if (row.estado === 'Suspendido') return <span className="badge badge-suspended">Suspendido</span>
-  return row.sincronizado
-    ? <span className="badge badge-synced">Sincronizado</span>
-    : <span className="badge badge-db">Solo en BD</span>
+  const estado = estadoTexto(row, syncResult)
+  const title = estado === 'Error' ? (row.ultimo_error_sync || '')
+    : estado === 'Desmatriculando...' ? (syncResult?.message || 'Moodle puede tardar 1-2 min en aplicar la baja')
+    : estado === 'Duplicado' ? 'El estudiante cambió de grupo/curso en SICAU; revisa esta matrícula'
+    : ''
+  return <span className={`badge ${ESTADO_CLASE[estado]}`} title={title}>{estado}</span>
 }
 
 function StudentSearchSelect({ value, disabled, onSelect }) {
@@ -480,8 +499,12 @@ export default function ModulosMatriculas() {
     return data
   }, [items, filterEstado, syncResults, sortKey, sortDir])
 
+  // El estado depende de syncResults (solo existe en el cliente), así que ese getter
+  // se arma aquí y no en COL_GETTERS, que es constante a nivel módulo.
+  const colGetters = useMemo(() => ({ ...COL_GETTERS, estado: e => estadoTexto(e, syncResults[e.id]) }), [syncResults])
+
   // Filtros por columna (estilo Excel): ahora refinan dentro de la página actual, no de todo el dataset.
-  const { filtered, colProps, anyFilter, clearFilters } = useColumnFilters(baseFiltered, COL_GETTERS, () => setPage(1))
+  const { filtered, colProps, anyFilter, clearFilters } = useColumnFilters(baseFiltered, colGetters, () => setPage(1))
 
   const totalPages = Math.ceil(total / perPage)
   const paginated  = filtered
@@ -669,7 +692,11 @@ export default function ModulosMatriculas() {
         </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
         {/* allRows ya no es "todo el dataset" (no cabe en memoria): exporta solo la página cargada. */}
-        <ExportMenu title="Módulo Matrículas" columns={EXPORT_COLUMNS} rows={filtered} allRows={items} selectedRows={selectedEnrollments} />
+        <ExportMenu title="Módulo Matrículas" columns={EXPORT_COLUMNS} rows={filtered} allRows={items} selectedRows={selectedEnrollments}
+          totalServidor={total}
+          fetchServidor={() => fetchTodasLasPaginas((page, perPage) => fetchEnrollmentsList({
+            search: searchDebounced, periodo: filterPeriodo, programa: filterPrograma, role: filterRol, page, perPage
+          }))} />
         <span className="results-count">{total} resultado{total !== 1 ? 's' : ''}</span>
       </div>
 
@@ -716,11 +743,14 @@ export default function ModulosMatriculas() {
                         : <span style={{ opacity: 0.3 }}><ChevronDown size={13} /></span>}
                     </ColumnFilter>
                   </th>
-                  <th>Estado</th>
+                  <th><ColumnFilter label="Estado" {...colProps('estado')} /></th>
                   <th>Acciones</th>
                 </tr>
               </thead>
               <tbody>
+                {paginated.length === 0 && (
+                  <tr><td colSpan={9} style={{ textAlign: 'center', color: '#64748b', padding: 24 }}>No hay matrículas con estos filtros.</td></tr>
+                )}
                 {paginated.map(enrollment => (
                   <Fragment key={enrollment.id}>
                     <tr className={selected[enrollment.id] ? 'row-selected' : ''}>

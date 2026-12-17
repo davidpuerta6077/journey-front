@@ -2,6 +2,9 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Pencil, Search, UserPlus, Power } from 'lucide-react'
 import Paginacion from '../../../components/Paginacion'
 import usePaginacion from '../../../components/usePaginacion'
+import ColumnFilter from '../../../components/ColumnFilter'
+import useColumnFilters from '../../../components/useColumnFilters'
+import SelectBuscable from '../../../components/SelectBuscable'
 import { fetchPlatformUsers } from '../../../services/admin/fetchPlatformUsers'
 import { createPlatformUser } from '../../../services/admin/createPlatformUser'
 import { updatePlatformUser } from '../../../services/admin/updatePlatformUser'
@@ -11,6 +14,11 @@ import { confirmAccion, confirmGuardarCambios, alertError, toastExito } from '..
 import "../../../styles/main/Sync/SyncUsuariosP.css"
 
 const EMPTY_FORM = { username: '', email: '', role_id: '', departamento: '', fecha_nacimiento: '' }
+
+// Texto de la celda para el filtro por columna (mismo texto que muestra el badge).
+const COL_GETTERS = {
+  estado: u => (u.estado ? 'Activo' : 'Inactivo'),
+}
 
 function UserModal({ title, initial, roles, disableEmail, onClose, onSave }) {
   const [form, setForm] = useState(initial)
@@ -67,10 +75,10 @@ function UserModal({ title, initial, roles, disableEmail, onClose, onSave }) {
           </div>
           <div className="modal-field">
             <label>Rol *</label>
-            <select name="role_id" value={form.role_id} onChange={handleChange}>
+            <SelectBuscable name="role_id" value={form.role_id} onChange={handleChange}>
               <option value="">Seleccionar rol...</option>
               {roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select>
+            </SelectBuscable>
           </div>
           <div className="modal-field">
             <label>Departamento</label>
@@ -125,7 +133,10 @@ export default function AdminUsuarios() {
       u.role_name?.toLowerCase().includes(q)
     )
   }, [users, search])
-  const pag = usePaginacion(filtered)
+  // Filtro por columna (estilo Excel) sobre lo que dejó pasar la búsqueda.
+  // usePaginacion ya recorta la página si el filtro achica la lista.
+  const { filtered: porColumna, colProps, anyFilter, clearFilters } = useColumnFilters(filtered, COL_GETTERS)
+  const pag = usePaginacion(porColumna)
 
   const handleToggleEstado = async (user) => {
     const next = !user.estado
@@ -164,7 +175,8 @@ export default function AdminUsuarios() {
             onChange={e => setSearch(e.target.value)}
           />
         </div>
-        <span className="results-count">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</span>
+        {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
+        <span className="results-count">{porColumna.length} resultado{porColumna.length !== 1 ? 's' : ''}</span>
       </div>
 
       {loading ? (
@@ -178,12 +190,15 @@ export default function AdminUsuarios() {
                 <th>Email</th>
                 <th>Rol</th>
                 <th>Departamento</th>
-                <th>Estado</th>
+                <th><ColumnFilter label="Estado" {...colProps('estado')} /></th>
                 <th>Último acceso</th>
                 <th>Acciones</th>
               </tr>
             </thead>
             <tbody>
+              {pag.visibles.length === 0 && (
+                <tr><td colSpan={7} style={{ textAlign: 'center', color: '#64748b', padding: 24 }}>No hay usuarios con estos filtros.</td></tr>
+              )}
               {pag.visibles.map(user => (
                 <tr key={user.id}>
                   <td data-label="Username">{user.username}</td>

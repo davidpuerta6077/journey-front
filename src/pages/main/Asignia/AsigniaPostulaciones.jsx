@@ -6,6 +6,9 @@ import { borrarPostulacion } from '../../../services/asignia/borrarPostulacion'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import Paginacion from '../../../components/Paginacion'
 import usePaginacion from '../../../components/usePaginacion'
+import ColumnFilter from '../../../components/ColumnFilter'
+import useColumnFilters from '../../../components/useColumnFilters'
+import useSeleccionLote from '../../../components/useSeleccionLote'
 import RechazoPostulacion from './RechazoPostulacion'
 import { ESTADO_POST, horarioTexto } from './asigniaUtil'
 import { VerCalificacion } from './CalificacionSidem'
@@ -21,6 +24,11 @@ const FILTROS_ESTADO = [
 ]
 const ABIERTO = ['vacio', 'postulado']
 
+// Texto de la celda para el filtro por columna (mismo texto que muestra el badge).
+const COL_GETTERS = {
+  estado: p => ESTADO_POST[p.estado]?.label || p.estado || '—',
+}
+
 // Pestaña "Postulaciones": todas las postulaciones del periodo en un solo lugar,
 // con filtros y (con permiso) asignar o rechazar con causal sin ir curso por curso.
 export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }) {
@@ -31,6 +39,7 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
   const [busqueda, setBusqueda] = useState('')
   const [programa, setPrograma] = useState('')
   const [rechazoId, setRechazoId] = useState(null)
+  const [borrando, setBorrando] = useState(false)
 
   useEffect(() => {
     listarPostulacionesPeriodo(periodo)
@@ -45,7 +54,11 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
     return (lista || []).filter(p => (!estado || p.estado === estado) && (!programa || p.programa === programa)
       && (!q || [p.nombre, p.documento, p.correo, p.codigo, p.curso].some(v => String(v || '').toLowerCase().includes(q))))
   }, [lista, estado, programa, busqueda])
-  const pag = usePaginacion(filtradas)
+  // Filtro por columna (estilo Excel) sobre lo que dejaron pasar la barra y las pestañas.
+  const { filtered: porColumna, colProps, anyFilter, clearFilters } = useColumnFilters(filtradas, COL_GETTERS)
+  const pag = usePaginacion(porColumna)
+  // Solo las cerradas son borrables, así que la selección va sobre esas.
+  const sel = useSeleccionLote(pag.visibles.filter(p => p.estado !== 'pendiente'))
 
   if (lista === null) return <div className="loading-box"><span className="loader"></span>Cargando postulaciones...</div>
 
@@ -82,8 +95,29 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
     } catch (e) { alertError(e.message) }
   }
 
+  // Borrado en lote de las que ya están cerradas (las pendientes se resuelven
+  // aprobando o rechazando, no borrando): una llamada por postulación y una sola recarga.
+  const borrarLote = async () => {
+    const cuantas = sel.cuantas
+    const ok = await confirmAccion({
+      title: `¿Borrar ${cuantas} postulacion${cuantas !== 1 ? 'es' : ''}?`,
+      text: 'Se borran las postulaciones marcadas. Si su curso sigue vacante, esos profesores podrán postularse de nuevo.',
+      icon: 'warning',
+      confirmButtonText: 'Sí, borrar',
+    })
+    if (!ok) return
+    setBorrando(true)
+    try {
+      await Promise.all(sel.ids.map(id => borrarPostulacion(id)))
+      toastExito(`${cuantas} postulación${cuantas !== 1 ? 'es borradas' : ' borrada'}`)
+      sel.limpiar()
+      recargar()
+    } catch (e) { alertError(e.message) }
+    setBorrando(false)
+  }
+
   const conteo = (v) => (v ? lista.filter(p => p.estado === v).length : lista.length)
-  const columnas = puedeDecidir ? 7 : 6
+  const columnas = puedeDecidir ? 8 : 6
 
   return (
     <>
@@ -105,26 +139,47 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
           <option value="">Todos los programas</option>
           {programas.map(p => <option key={p} value={p}>{p}</option>)}
         </SelectBuscable>
-        {(busqueda || programa) && <button type="button" className="btn-secondary asignia-btn-fila" onClick={() => { setBusqueda(''); setPrograma('') }}><X size={14} /> Limpiar</button>}
-        <span className="results-count">{filtradas.length} postulaci{filtradas.length !== 1 ? 'ones' : 'ón'}</span>
+        {(busqueda || programa || anyFilter) && <button type="button" className="btn-secondary asignia-btn-fila" onClick={() => { setBusqueda(''); setPrograma(''); clearFilters() }}><X size={14} /> Limpiar</button>}
+        {puedeDecidir && sel.hay && (
+          <button type="button" className="btn-secondary asignia-btn-fila asignia-btn-peligro" onClick={borrarLote} disabled={borrando}>
+            <Trash2 size={14} /> {borrando ? 'Borrando...' : `Borrar ${sel.cuantas}`}
+          </button>
+        )}
+        <span className="results-count">{porColumna.length} postulaci{porColumna.length !== 1 ? 'ones' : 'ón'}</span>
       </div>
 
       <div className="table-wrapper">
         <table className="data-table asignia-tabla">
           <thead>
             <tr>
-              <th>Curso</th><th>Programa</th><th>Horario</th><th>Postulante</th><th>Fecha</th><th>Estado</th>
+              {puedeDecidir && (
+                <th className="asignia-col-check">
+                  <input type="checkbox" aria-label="Seleccionar las postulaciones cerradas de la página"
+                    checked={sel.todas} disabled={!sel.todas && sel.cuantas === 0 && pag.visibles.every(p => p.estado === 'pendiente')}
+                    onChange={sel.toggleTodas} />
+                </th>
+              )}
+              <th>Curso</th><th>Programa</th><th>Horario</th><th>Postulante</th><th>Fecha</th>
+              <th><ColumnFilter label="Estado" {...colProps('estado')} /></th>
               {puedeDecidir && <th>Acciones</th>}
             </tr>
           </thead>
           <tbody>
-            {filtradas.length === 0 ? (
+            {porColumna.length === 0 ? (
               <tr><td colSpan={columnas} className="asignia-sin-filas">No hay postulaciones con estos filtros.</td></tr>
             ) : pag.visibles.map(p => {
               const abierto = ABIERTO.includes(p.verificacion)
               return (
                 <Fragment key={p.id}>
-                  <tr>
+                  <tr className={sel.tiene(p.id) ? 'asignia-fila-elegida' : undefined}>
+                    {puedeDecidir && (
+                      <td data-label="Seleccionar" className="asignia-col-check">
+                        <input type="checkbox" aria-label={`Seleccionar la postulación de ${p.nombre}`}
+                          checked={sel.tiene(p.id)} onChange={() => sel.toggle(p.id)}
+                          disabled={p.estado === 'pendiente'}
+                          title={p.estado === 'pendiente' ? 'Una postulación en revisión se resuelve asignando o rechazando' : undefined} />
+                      </td>
+                    )}
                     <td data-label="Curso">
                       <div className="asignia-celda">
                         <span>{p.codigo} · {p.curso}</span>

@@ -15,12 +15,20 @@ const textoDe = (nodo) => {
   return ''
 }
 
-const aplanar = (children) => Children.toArray(children).flatMap(hijo =>
-  isValidElement(hijo) && hijo.type === Fragment ? aplanar(hijo.props.children) : [hijo])
+// Recorre los hijos quedándose solo con los <option>, y le guarda a cada uno
+// la etiqueta del <optgroup> que lo contiene para pintar los encabezados.
+const recolectar = (children, grupo = null) => Children.toArray(children).flatMap(hijo => {
+  if (!isValidElement(hijo)) return []
+  if (hijo.type === Fragment) return recolectar(hijo.props.children, grupo)
+  if (hijo.type === 'optgroup') return recolectar(hijo.props.children, hijo.props.label || null)
+  if (hijo.type !== 'option') return []
+  const label = textoDe(hijo.props.children)
+  return [{ value: String(hijo.props.value ?? label), label, disabled: !!hijo.props.disabled, grupo }]
+})
 
 const normalizar = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-export default function SelectBuscable({ value, onChange, children, className = '', name, id, disabled, title, style, 'aria-label': ariaLabel, 'aria-invalid': ariaInvalid }) {
+export default function SelectBuscable({ value, onChange, children, className = '', name, id, disabled, required, title, style, 'aria-label': ariaLabel, 'aria-invalid': ariaInvalid }) {
   const [abierto, setAbierto] = useState(false)
   const [busqueda, setBusqueda] = useState('')
   const [activo, setActivo] = useState(0)
@@ -28,16 +36,11 @@ export default function SelectBuscable({ value, onChange, children, className = 
   const buscador = useRef(null)
   const listaId = useId()
 
-  const opciones = useMemo(() => aplanar(children)
-    .filter(h => isValidElement(h) && h.type === 'option')
-    .map(h => {
-      const label = textoDe(h.props.children)
-      return { value: String(h.props.value ?? label), label, disabled: !!h.props.disabled }
-    }), [children])
+  const opciones = useMemo(() => recolectar(children), [children])
 
   const visibles = useMemo(() => {
     const q = normalizar(busqueda.trim())
-    return q ? opciones.filter(o => normalizar(o.label).includes(q)) : opciones
+    return q ? opciones.filter(o => normalizar(`${o.label} ${o.grupo || ''}`).includes(q)) : opciones
   }, [opciones, busqueda])
 
   const actual = opciones.find(o => o.value === String(value ?? '')) || opciones[0]
@@ -106,8 +109,11 @@ export default function SelectBuscable({ value, onChange, children, className = 
           <ul id={listaId} role="listbox" className="select-buscable-lista">
             {visibles.length === 0 && <li className="select-buscable-vacio">Sin resultados</li>}
             {visibles.map((o, i) => (
+              <Fragment key={`${o.value}-${i}`}>
+              {o.grupo && o.grupo !== visibles[i - 1]?.grupo && (
+                <li role="presentation" className="select-buscable-grupo">{o.grupo}</li>
+              )}
               <li
-                key={`${o.value}-${i}`}
                 role="option"
                 aria-selected={o.value === actual?.value}
                 aria-disabled={o.disabled || undefined}
@@ -117,9 +123,23 @@ export default function SelectBuscable({ value, onChange, children, className = 
               >
                 {o.label}
               </li>
+              </Fragment>
             ))}
           </ul>
         </div>
+      )}
+      {required && (
+        // El disparador es un <button>, así que la validación nativa del
+        // formulario se apoya en este input invisible (no oculto: un campo
+        // display:none required bloquea el submit sin mostrar el mensaje).
+        <input
+          className="select-buscable-requerido"
+          tabIndex={-1}
+          required
+          value={String(value ?? '')}
+          onChange={() => {}}
+          aria-hidden="true"
+        />
       )}
     </div>
   )

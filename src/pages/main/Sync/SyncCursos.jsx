@@ -27,15 +27,36 @@ const COLUMNS = [
 ]
 
 // Texto de cada columna tal como se ve en la celda (para el filtro por columna).
-const COL_GETTERS = Object.fromEntries(COLUMNS.map(col => [col.key, r => r[col.key] || '-']))
+const COL_GETTERS = {
+  ...Object.fromEntries(COLUMNS.map(col => [col.key, r => r[col.key] || '-'])),
+  sync: r => estadoSyncTexto(r),
+}
+
+// El filtro de columna necesita el mismo texto que muestra el badge, así que el
+// cálculo del estado va aparte del render.
+function estadoSyncTexto(row) {
+  const estado = row.estado_sync || (row.sincronizado ? 'sincronizado' : 'pendiente')
+  if (estado === 'sincronizando') return 'Sincronizando...'
+  if (estado === 'error')         return 'Error'
+  if (estado === 'sincronizado')  return 'Sincronizado'
+  if (estado === 'novedad')       return 'Novedad'
+  return 'Pendiente'
+}
+
+const SYNC_CLASE = {
+  'Sincronizando...': 'badge-syncing',
+  'Error':            'badge-error',
+  'Sincronizado':     'badge-synced',
+  'Novedad':          'badge-novedad',
+  'Pendiente':        'badge-pending',
+}
 
 function StatusBadge({ row }) {
-  const estado = row.estado_sync || (row.sincronizado ? 'sincronizado' : 'pendiente')
-  if (estado === 'sincronizando') return <span className="badge badge-syncing">Sincronizando...</span>
-  if (estado === 'error')         return <span className="badge badge-error" title={row.ultimo_error_sync || ''}>Error</span>
-  if (estado === 'sincronizado')  return <span className="badge badge-synced">Sincronizado</span>
-  if (estado === 'novedad')       return <span className="badge badge-novedad" title="Ya existe en Moodle; actualízalo desde Módulo Cursos">Novedad</span>
-  return <span className="badge badge-pending">Pendiente</span>
+  const estado = estadoSyncTexto(row)
+  const title = estado === 'Error' ? (row.ultimo_error_sync || '')
+    : estado === 'Novedad' ? 'Ya existe en Moodle; actualízalo desde Módulo Cursos'
+    : ''
+  return <span className={`badge ${SYNC_CLASE[estado]}`} title={title}>{estado}</span>
 }
 
 export default function SyncCursos() {
@@ -251,11 +272,14 @@ export default function SyncCursos() {
                       </ColumnFilter>
                     </th>
                   ))}
-                  <th>Sync</th>
+                  <th><ColumnFilter label="Sync" {...colProps('sync')} /></th>
                   <th style={{ width: 80 }}>Acciones</th>
                 </tr>
               </thead>
               <tbody>
+                {paginated.length === 0 && (
+                  <tr><td colSpan={COLUMNS.length + 3} style={{ textAlign: 'center', color: '#64748b', padding: 24 }}>No hay cursos con estos filtros.</td></tr>
+                )}
                 {paginated.map(course => (
                   <Fragment key={course.id}>
                     <tr className={selected[course.id] ? 'row-selected' : ''}>
