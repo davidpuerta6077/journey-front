@@ -10,6 +10,7 @@ import Paginacion from '../../../components/Paginacion'
 import ExportMenu from '../../../components/ExportMenu'
 import ColumnFilter from '../../../components/ColumnFilter'
 import useColumnFilters from '../../../components/useColumnFilters'
+import useSeleccionLote from '../../../components/useSeleccionLote'
 import { listarCursosAsignia } from '../../../services/asignia/listarCursosAsignia'
 import { cargarProgramacion } from '../../../services/asignia/cargarProgramacion'
 import { cargarProfesores } from '../../../services/asignia/cargarProfesores'
@@ -22,6 +23,7 @@ import { borrarProfesor } from '../../../services/asignia/borrarProfesor'
 import { crearCurso } from '../../../services/asignia/crearCurso'
 import { actualizarCurso } from '../../../services/asignia/actualizarCurso'
 import { borrarCurso } from '../../../services/asignia/borrarCurso'
+import { borrarCursosLote } from '../../../services/asignia/borrarCursosLote'
 import { listarPostulaciones } from '../../../services/asignia/listarPostulaciones'
 import { aprobarPostulacion } from '../../../services/asignia/aprobarPostulacion'
 import RechazoPostulacion from './RechazoPostulacion'
@@ -191,6 +193,55 @@ function usePeriodosSugeridos() {
 
 const ListaPeriodos = ({ id, periodos }) => <datalist id={id}>{periodos.map(p => <option key={p} value={p} />)}</datalist>
 
+// Filas del periodo que ya estaban cargadas y no vinieron en este archivo. Suelen ser
+// la versión vieja de una fila a la que le cambiaron la sede, el programa, el plan, el
+// código, el grupo, el agrupamiento o la jornada: en la tabla quedan como un duplicado.
+// Por eso aquí se ofrece borrarlas, pero nunca se borran solas.
+function SobrantesCarga({ resumen, onBorrado }) {
+  const [borrando, setBorrando] = useState(false)
+  const filas = resumen.sobrantes || []
+  const conProfesor = filas.filter(c => c.profesor_nombre).length
+
+  const borrar = async () => {
+    const ok = await confirmAccion({
+      title: `¿Borrar ${resumen.noEnArchivo} curso(s) que no vinieron en el archivo?`,
+      text: `Salen de la programación ${resumen.periodo} junto con sus postulaciones${conProfesor ? ` (${conProfesor} con profesor asignado)` : ''}. Hazlo solo si este archivo es la programación completa del periodo: si cargaste un archivo parcial, borrarías lo que falta en él.`,
+      icon: 'warning',
+      confirmButtonText: 'Sí, borrarlos',
+    })
+    if (!ok) return
+    setBorrando(true)
+    try {
+      const r = await borrarCursosLote(resumen.periodo, filas.map(c => c.id))
+      toastExito(`${r.borrados} curso(s) borrados`)
+      onBorrado()
+    } catch (e) { alertError(e.message) }
+    setBorrando(false)
+  }
+
+  return (
+    <div className="asignia-aviso">
+      <strong>{resumen.noEnArchivo} curso(s) del periodo ya estaban cargados y no vienen en este archivo.</strong> Se dejaron
+      como estaban. Si en el Excel les cambiaste la sede, el programa, el plan, el código, el grupo, el agrupamiento o la jornada,
+      estas son las filas viejas y conviene borrarlas para no verlas repetidas.
+      <ul className="asignia-cruces-carga">
+        {filas.slice(0, 15).map(c => (
+          <li key={c.id}>
+            {c.codigo} {c.curso} · grupo {c.grupo || '—'} · {c.sede || '—'} · {c.jornada || '—'}
+            {c.profesor_nombre ? ` · ${c.profesor_nombre}` : ''}
+          </li>
+        ))}
+      </ul>
+      {filas.length > 15 && <span>… y {filas.length - 15} más.</span>}
+      <div className="modal-actions">
+        <button type="button" className="btn-secondary asignia-btn-peligro" onClick={borrar} disabled={borrando}>
+          <Trash2 size={15} /> {borrando ? 'Borrando...' : `Borrar los ${resumen.noEnArchivo} que no vinieron`}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function CargaModal({ tipo = 'programacion', onClose, onCargado }) {
   const sugeridos = usePeriodosSugeridos()
   const esProf = tipo === 'profesores'
@@ -251,9 +302,7 @@ function CargaModal({ tipo = 'programacion', onClose, onCargado }) {
             {resumen.sinDocumento > 0 && (
               <p className="asignia-aviso">{resumen.sinDocumento} curso(s) tienen profesor pero sin documento o correo: ese profesor no podrá verlos hasta corregir el archivo y volver a cargarlo.</p>
             )}
-            {resumen.noEnArchivo > 0 && (
-              <p className="asignia-ayuda">{resumen.noEnArchivo} curso(s) del periodo ya estaban cargados y no vienen en este archivo; se dejaron como estaban.</p>
-            )}
+            {resumen.noEnArchivo > 0 && <SobrantesCarga resumen={resumen} onBorrado={() => { onCargado(resumen.periodo); setResumen({ ...resumen, noEnArchivo: 0, sobrantes: [] }) }} />}
             {resumen.cruces?.total > 0 && (
               <div className="asignia-aviso" role="alert">
                 <strong>{resumen.cruces.total} cruce(s) de horario en el periodo</strong> (la carga masiva se guarda igual; revísalos en Calendario):
@@ -955,6 +1004,7 @@ export default function AsigniaAdmin() {
   const [cursoEdit, setCursoEdit] = useState(null) // null | 'nuevo' | curso
   const [profNuevo, setProfNuevo] = useState(false)
   const [resumenSinc, setResumenSinc] = useState(null) // resultado de "Traer de la programación"
+  const [borrandoLote, setBorrandoLote] = useState(false)
 
   const cargar = useCallback((p) => listarCursosAsignia(p)
     .then((r) => { setData(r); setPeriodo(r.periodo || '') })
@@ -1007,6 +1057,7 @@ export default function AsigniaAdmin() {
 
   const totalPages = Math.max(1, Math.ceil(filtrados.length / perPage))
   const visibles = filtrados.slice((page - 1) * perPage, page * perPage)
+  const sel = useSeleccionLote(visibles)
 
   const hayFiltros = anyFilter || estado || sede || jornada || busqueda || Object.values(horarioF).some(Boolean)
   const limpiarTodo = () => { clearFilters(); setEstado(''); setSede(''); setJornada(''); setHorarioF({ dia: '', franja: '', horas: '' }); setBusqueda(''); setPage(1) }
@@ -1063,6 +1114,28 @@ export default function AsigniaAdmin() {
       toastExito('Curso borrado')
       cargar(periodo)
     } catch (e) { alertError(e.message) }
+  }
+
+  // Borrado en lote de las filas marcadas. Sirve para limpiar a mano las filas
+  // repetidas que deja una carga mal hecha.
+  const borrarLote = async () => {
+    const cuantos = sel.cuantas
+    const conProfesor = sel.filas.filter(c => c.profesor_nombre).length
+    const ok = await confirmAccion({
+      title: `¿Borrar ${cuantos} curso${cuantos !== 1 ? 's' : ''} de la programación?`,
+      text: `Sal${cuantos !== 1 ? 'en' : 'e'} de la programación ${periodo} junto con sus postulaciones${conProfesor ? ` (${conProfesor} con profesor asignado)` : ''}. Si vuelven a venir en el Excel se crean de nuevo.`,
+      icon: 'warning',
+      confirmButtonText: 'Sí, borrar',
+    })
+    if (!ok) return
+    setBorrandoLote(true)
+    try {
+      const r = await borrarCursosLote(periodo, sel.ids)
+      sel.limpiar()
+      cargar(periodo)
+      toastExito(`${r.borrados} curso${r.borrados !== 1 ? 's borrados' : ' borrado'}`)
+    } catch (e) { alertError(e.message) }
+    setBorrandoLote(false)
   }
 
   const esProf = tab === 'profesores'
@@ -1184,6 +1257,11 @@ export default function AsigniaAdmin() {
               {horasOpciones.map(h => <option key={h} value={h}>{h} h/semana</option>)}
             </SelectBuscable>
             {hayFiltros && <button className="btn-secondary" onClick={limpiarTodo}>Limpiar filtros</button>}
+            {puedeCargar && sel.hay && (
+              <button type="button" className="btn-secondary asignia-btn-peligro" onClick={borrarLote} disabled={borrandoLote}>
+                <Trash2 size={15} /> {borrandoLote ? 'Borrando...' : `Borrar ${sel.cuantas}`}
+              </button>
+            )}
             <ExportMenu title={`Mi cátedra ${data.periodo}`} columns={COLUMNAS_EXPORT} rows={filtrados} allRows={cursos} />
             <span className="results-count">{filtrados.length} curso{filtrados.length !== 1 ? 's' : ''}</span>
           </div>
@@ -1192,6 +1270,12 @@ export default function AsigniaAdmin() {
             <table className="data-table asignia-tabla">
               <thead>
                 <tr>
+                  {puedeCargar && (
+                    <th className="asignia-col-check">
+                      <input type="checkbox" aria-label="Seleccionar la página" checked={sel.todas}
+                        disabled={visibles.length === 0} onChange={sel.toggleTodas} />
+                    </th>
+                  )}
                   <th><ColumnFilter label="Sede" {...colProps('sede')} /></th>
                   <th><ColumnFilter label="Programa" {...colProps('programa')} /></th>
                   <th><ColumnFilter label="Código" {...colProps('codigo')} /></th>
@@ -1207,9 +1291,15 @@ export default function AsigniaAdmin() {
               </thead>
               <tbody>
                 {visibles.length === 0 ? (
-                  <tr><td colSpan={11} className="asignia-sin-filas">No hay cursos con estos filtros.</td></tr>
+                  <tr><td colSpan={puedeCargar ? 12 : 11} className="asignia-sin-filas">No hay cursos con estos filtros.</td></tr>
                 ) : visibles.map(c => (
                   <tr key={c.id}>
+                    {puedeCargar && (
+                      <td className="asignia-col-check">
+                        <input type="checkbox" checked={sel.tiene(c.id)} onChange={() => sel.toggle(c.id)}
+                          aria-label={`Seleccionar ${c.codigo} ${c.curso} grupo ${c.grupo || '—'}`} />
+                      </td>
+                    )}
                     <td data-label="Sede">{c.sede || '—'}</td>
                     <td data-label="Programa">
                       <div className="asignia-celda">
