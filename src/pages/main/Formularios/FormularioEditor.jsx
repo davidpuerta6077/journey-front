@@ -231,42 +231,42 @@ export default function FormularioEditor() {
           <div className="modal-form" style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 20 }}>
             <div className="modal-section-title">Datos del formulario</div>
             <div className="modal-field">
-              <label>Título *</label>
-              <input name="title" value={form.title} onChange={handleFormChange} placeholder="Ej. Charla de bienvenida 2026-1" />
+              <label htmlFor="ff-title">Título *</label>
+              <input id="ff-title" name="title" value={form.title} onChange={handleFormChange} placeholder="Ej. Charla de bienvenida 2026-1" />
             </div>
             <div className="modal-field">
-              <label>Descripción</label>
-              <input name="description" value={form.description} onChange={handleFormChange} />
+              <label htmlFor="ff-description">Descripción</label>
+              <input id="ff-description" name="description" value={form.description} onChange={handleFormChange} />
             </div>
             <div className="modal-row">
               <div className="modal-field">
-                <label>Fecha y hora del evento</label>
-                <input type="datetime-local" name="event_date" value={form.event_date} onChange={handleFormChange} />
+                <label htmlFor="ff-event_date">Fecha y hora del evento</label>
+                <input id="ff-event_date" type="datetime-local" name="event_date" value={form.event_date} onChange={handleFormChange} />
               </div>
               <div className="modal-field">
-                <label>Lugar / modalidad</label>
-                <select name="modality" value={form.modality} onChange={handleFormChange}>
+                <label htmlFor="ff-modality">Lugar / modalidad</label>
+                <select id="ff-modality" name="modality" value={form.modality} onChange={handleFormChange}>
                   <option value="presencial">Presencial</option>
                   <option value="virtual">Virtual</option>
                 </select>
               </div>
             </div>
             <div className="modal-field">
-              <label>Lugar (dirección o link de la sesión)</label>
-              <input name="location" value={form.location} onChange={handleFormChange} />
+              <label htmlFor="ff-location">Lugar (dirección o link de la sesión)</label>
+              <input id="ff-location" name="location" value={form.location} onChange={handleFormChange} />
             </div>
             <div className="modal-row">
               <div className="modal-field">
-                <label>Apertura (opcional)</label>
-                <input type="datetime-local" name="opens_at" value={form.opens_at} onChange={handleFormChange} />
+                <label htmlFor="ff-opens_at">Apertura (opcional)</label>
+                <input id="ff-opens_at" type="datetime-local" name="opens_at" value={form.opens_at} onChange={handleFormChange} />
               </div>
               <div className="modal-field">
-                <label>Cierre (opcional)</label>
-                <input type="datetime-local" name="closes_at" value={form.closes_at} onChange={handleFormChange} />
+                <label htmlFor="ff-closes_at">Cierre (opcional)</label>
+                <input id="ff-closes_at" type="datetime-local" name="closes_at" value={form.closes_at} onChange={handleFormChange} />
               </div>
               <div className="modal-field">
-                <label>Cupo máximo (opcional)</label>
-                <input type="number" min="1" name="max_capacity" value={form.max_capacity} onChange={handleFormChange} />
+                <label htmlFor="ff-max_capacity">Cupo máximo (opcional)</label>
+                <input id="ff-max_capacity" type="number" min="1" name="max_capacity" value={form.max_capacity} onChange={handleFormChange} />
               </div>
             </div>
           </div>
@@ -277,16 +277,16 @@ export default function FormularioEditor() {
               <div className="question-card" key={q.key}>
                 <div className="question-card-head">
                   <div className="question-reorder">
-                    <button onClick={() => moveQuestion(idx, -1)} disabled={idx === 0} title="Subir"><ArrowUp size={12} /></button>
-                    <button onClick={() => moveQuestion(idx, 1)} disabled={idx === questions.length - 1} title="Bajar"><ArrowDown size={12} /></button>
+                    <button onClick={() => moveQuestion(idx, -1)} disabled={idx === 0} title="Subir" aria-label={`Subir pregunta ${idx + 1}`}><ArrowUp size={12} /></button>
+                    <button onClick={() => moveQuestion(idx, 1)} disabled={idx === questions.length - 1} title="Bajar" aria-label={`Bajar pregunta ${idx + 1}`}><ArrowDown size={12} /></button>
                   </div>
                   <div className="modal-field">
-                    <label>Pregunta</label>
-                    <input value={q.label} onChange={e => updateQuestion(idx, 'label', e.target.value)} placeholder="Texto de la pregunta" />
+                    <label htmlFor={`ff-q${idx}-texto`}>Pregunta</label>
+                    <input id={`ff-q${idx}-texto`} value={q.label} onChange={e => updateQuestion(idx, 'label', e.target.value)} placeholder="Texto de la pregunta" />
                   </div>
                   <div className="modal-field question-type-field">
-                    <label>Tipo</label>
-                    <select value={q.type} onChange={e => updateQuestion(idx, 'type', e.target.value)}>
+                    <label htmlFor={`ff-q${idx}-tipo`}>Tipo</label>
+                    <select id={`ff-q${idx}-tipo`} value={q.type} onChange={e => updateQuestion(idx, 'type', e.target.value)}>
                       {QUESTION_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                     </select>
                   </div>
@@ -300,8 +300,8 @@ export default function FormularioEditor() {
                 </div>
 
                 <div className="modal-field">
-                  <label>Texto de ayuda (opcional){q.type === 'aceptacion' ? ' — se muestra junto a la casilla' : ''}</label>
-                  <input value={q.help_text} onChange={e => updateQuestion(idx, 'help_text', e.target.value)} />
+                  <label htmlFor={`ff-q${idx}-ayuda`}>Texto de ayuda (opcional){q.type === 'aceptacion' ? ' — se muestra junto a la casilla' : ''}</label>
+                  <input id={`ff-q${idx}-ayuda`} value={q.help_text} onChange={e => updateQuestion(idx, 'help_text', e.target.value)} />
                 </div>
 
                 {TYPES_WITH_OPTIONS.includes(q.type) && (
@@ -330,11 +330,11 @@ function OptionsEditor({ options, onAdd, onRemove }) {
       {options.map((opt, i) => (
         <span className="option-chip" key={`${opt}-${i}`}>
           {opt}
-          <button onClick={() => onRemove(i)}>✕</button>
+          <button type="button" aria-label={`Quitar opción ${opt}`} onClick={() => onRemove(i)}>✕</button>
         </span>
       ))}
       <div className="option-add-input">
-        <input value={text} onChange={e => setText(e.target.value)} placeholder="Nueva opción"
+        <input aria-label="Nueva opción" value={text} onChange={e => setText(e.target.value)} placeholder="Nueva opción"
           onKeyDown={e => { if (e.key === 'Enter') { onAdd(text); setText('') } }} />
         <button className="btn-secondary" onClick={() => { onAdd(text); setText('') }}>Agregar</button>
       </div>

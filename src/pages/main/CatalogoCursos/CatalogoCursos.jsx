@@ -111,7 +111,7 @@ function ListaProgramas({ programas, departamentos, onCambio }) {
       <form className="ccat-programa-form" onSubmit={agregar}>
         <input type="text" maxLength={150} placeholder="Nuevo programa" aria-label="Nombre del nuevo programa"
           value={nuevo.nombre} onChange={(e) => setNuevo(x => ({ ...x, nombre: e.target.value }))} disabled={ocupado} />
-        <SelectBuscable aria-label="Departamento del nuevo programa" value={nuevo.departamento_id}
+        <SelectBuscable className="filter-select" aria-label="Departamento del nuevo programa" value={nuevo.departamento_id}
           onChange={(e) => setNuevo(x => ({ ...x, departamento_id: e.target.value }))} disabled={ocupado}>
           <option value="">Departamento...</option>
           {departamentos.map(d => <option key={d.id} value={d.id}>{d.nombre}</option>)}
@@ -126,7 +126,7 @@ function ListaProgramas({ programas, departamentos, onCambio }) {
               <form className="cat-lista-editar ccat-programa-editar" onSubmit={guardar}>
                 <input type="text" maxLength={150} autoFocus aria-label={`Nuevo nombre de ${p.nombre}`} value={editando.nombre}
                   onChange={(e) => setEditando(x => ({ ...x, nombre: e.target.value }))} onKeyDown={(e) => e.key === 'Escape' && setEditando(null)} />
-                <SelectBuscable aria-label={`Departamento de ${p.nombre}`} value={editando.departamento_id}
+                <SelectBuscable className="filter-select" aria-label={`Departamento de ${p.nombre}`} value={editando.departamento_id}
                   onChange={(e) => setEditando(x => ({ ...x, departamento_id: e.target.value }))}>
                   {departamentos.map(d => <option key={d.id} value={d.id}>{d.nombre}</option>)}
                 </SelectBuscable>
@@ -437,9 +437,9 @@ export default function CatalogoCursos() {
                   <input type="checkbox" aria-label="Seleccionar la página" checked={sel.todas}
                     disabled={visibles.length === 0} onChange={sel.toggleTodas} />
                 </th>
-                <th>Asignatura</th>
-                <th>Códigos</th>
-                <th>Programas</th>
+                <th className="ccat-col-asignatura">Asignatura</th>
+                <th className="ccat-col-codigos">Códigos</th>
+                <th className="ccat-col-programas">Programas</th>
                 <th className="asignia-col-acciones">Acciones</th>
               </tr>
             </thead>
@@ -451,16 +451,18 @@ export default function CatalogoCursos() {
                   <td data-label="Seleccionar" className="asignia-col-check">
                     <input type="checkbox" aria-label={`Seleccionar ${a.nombre}`} checked={sel.tiene(a.id)} onChange={() => sel.toggle(a.id)} />
                   </td>
-                  <td data-label="Asignatura"><strong>{a.nombre}</strong></td>
+                  <td data-label="Asignatura" className="ccat-nombre">{a.nombre}</td>
                   <td data-label="Códigos">
                     <ul className="cat-codigos-lista">{a.codigos.map(c => <li key={c} className="cat-codigo">{c}</li>)}</ul>
                   </td>
                   <td data-label="Programas">
-                    <ul className="cat-habs" aria-label="Programas de la asignatura">
-                      {a.programas.map(p => <li key={p.id} className="cat-hab">{p.nombre}</li>)}
-                    </ul>
+                    {a.programas.length ? (
+                      <ul className="cat-habs" aria-label="Programas de la asignatura">
+                        {a.programas.map(p => <li key={p.id} className="cat-hab">{p.nombre}</li>)}
+                      </ul>
+                    ) : <span className="ccat-sin-programa">Sin programa</span>}
                   </td>
-                  <td data-label="Acciones">
+                  <td data-label="Acciones" className="asignia-col-acciones">
                     <span className="asignia-acciones">
                       <button type="button" className="btn-icon asignia-accion asignia-tip" data-tip="Editar" aria-label={`Editar ${a.nombre}`}
                         onClick={() => setEditando(a)}><Pencil size={15} /></button>

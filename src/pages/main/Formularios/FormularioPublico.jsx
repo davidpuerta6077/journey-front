@@ -97,7 +97,7 @@ export default function FormularioPublico() {
         </div>
 
         <form className="public-form-body" onSubmit={handleSubmit}>
-          {error && <div className="public-form-error">{error}</div>}
+          {error && <div className="public-form-error" role="alert">{error}</div>}
           {form.questions.map(q => (
             <QuestionField key={q.id} question={q} value={answers[q.id]} onChange={(v) => handleChange(q.id, v)} />
           ))}
