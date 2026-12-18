@@ -465,7 +465,8 @@ export default function ModulosMatriculas() {
     const id = ++ultimaCarga.current
     try {
       const { items: data, total: count } = await fetchEnrollmentsList({
-        search: searchDebounced, periodo: filterPeriodo, programa: filterPrograma, role: filterRol, page, perPage
+        search: searchDebounced, periodo: filterPeriodo, programa: filterPrograma, role: filterRol, page, perPage,
+        sort: sortKey, dir: sortDir, estado: filterEstado,
       })
       if (id !== ultimaCarga.current) return
       setItems(data)
@@ -474,7 +475,7 @@ export default function ModulosMatriculas() {
       console.error('Error cargando matrículas:', e.message)
     }
     setLoading(false)
-  }, [searchDebounced, filterPeriodo, filterPrograma, filterRol, page, perPage])
+  }, [searchDebounced, filterPeriodo, filterPrograma, filterRol, page, perPage, sortKey, sortDir, filterEstado])
 
   useEffect(() => { loadEnrollments() }, [loadEnrollments])
 
@@ -491,13 +492,10 @@ export default function ModulosMatriculas() {
     else if (filterEstado === 'error')        data = data.filter(e => syncResults[e.id]?.status === 'error')
     else if (filterEstado === 'traslado')     data = data.filter(e => e.estado_sync === 'traslado')
     else if (filterEstado === 'desmatriculando') data = data.filter(e => syncResults[e.id]?.status === 'desmatriculando' || e.estado_sync === 'desmatriculando')
-    data.sort((a, b) => {
-      const av = String(a[sortKey] || '')
-      const bv = String(b[sortKey] || '')
-      return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
-    })
+    // El orden (y sincronizado/solo_bd/traslado) ya lo aplicó el servidor sobre
+    // todas las matrículas; aquí solo se refinan los estados del sync de esta sesión.
     return data
-  }, [items, filterEstado, syncResults, sortKey, sortDir])
+  }, [items, filterEstado, syncResults])
 
   // El estado depende de syncResults (solo existe en el cliente), así que ese getter
   // se arma aquí y no en COL_GETTERS, que es constante a nivel módulo.
@@ -516,6 +514,7 @@ export default function ModulosMatriculas() {
   const handleSort = (key) => {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
     else { setSortKey(key); setSortDir('asc') }
+    setPage(1)
   }
 
   const toggleExpand = (id) => setExpandedRows(prev => ({ ...prev, [id]: !prev[id] }))

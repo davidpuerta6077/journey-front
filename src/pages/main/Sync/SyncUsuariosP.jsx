@@ -225,7 +225,7 @@ export default function SyncUsuariosP() {
     try {
       const { items: data, total: count } = esModoCola
         ? await fetchUsers({ flaggedOnly: true })
-        : await fetchUsers({ search: searchDebounced, jornada: filterJornada, pendingOnly: true, page, perPage })
+        : await fetchUsers({ search: searchDebounced, jornada: filterJornada, pendingOnly: true, page, perPage, sort: sortKey, dir: sortDir })
       if (id !== ultimaCarga.current) return
       setItems(data)
       setTotal(count)
@@ -233,7 +233,8 @@ export default function SyncUsuariosP() {
       console.error('Error cargando usuarios:', e.message)
     }
     setLoading(false)
-  }, [esModoCola, searchDebounced, filterJornada, page, perPage])
+    // En modo cola el orden es local (trae la lista completa); fuera de él lo hace el servidor.
+  }, [esModoCola, searchDebounced, filterJornada, page, perPage, sortKey, sortDir])
 
   useEffect(() => { loadUsers() }, [loadUsers])
 
@@ -259,7 +260,9 @@ export default function SyncUsuariosP() {
       if (filterEstado === 'solo_bd')   data = data.filter(u => !u._synced && u._syncStatus?.inDB && !u._syncStatus?.inMoodle)
       else if (filterEstado === 'pendiente') data = data.filter(u => !u._syncStatus?.inMoodle && !u._synced)
     }
-    data.sort((a, b) => {
+    // Fuera del modo cola el servidor ya ordenó sobre todos los pendientes;
+    // reordenar aquí solo desordenaría la página respecto a las demás.
+    if (esModoCola) data.sort((a, b) => {
       const av = a[sortKey] || ''
       const bv = b[sortKey] || ''
       return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
@@ -277,6 +280,7 @@ export default function SyncUsuariosP() {
   const handleSort = (key) => {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
     else { setSortKey(key); setSortDir('asc') }
+    setPage(1)
   }
 
   const toggleExpand = (id) => setExpandedRows(prev => ({ ...prev, [id]: !prev[id] }))
