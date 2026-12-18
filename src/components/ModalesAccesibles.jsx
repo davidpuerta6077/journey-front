@@ -19,7 +19,8 @@ const modalDeArriba = () => {
   return abiertos[abiertos.length - 1] || null
 }
 // SweetAlert maneja su propio teclado; mientras esté abierto no intervenimos.
-const hayAlerta = () => !!document.querySelector('.swal2-container')
+// Un aviso corto (toast) no bloquea: Esc y Tab siguen yendo al modal de abajo.
+const hayAlerta = () => !!document.querySelector('.swal2-container .swal2-popup:not(.swal2-toast)')
 
 function prepararModal(overlay) {
   const caja = overlay.querySelector('.modal-box') || overlay.firstElementChild
