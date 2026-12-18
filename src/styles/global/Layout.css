@@ -1071,15 +1071,14 @@ main.main-content .atom-count-chip:not(.atom-count-vencidas):not(.atom-count-com
 .saltar-contenido {
   position: fixed;
   left: 12px;
-  top: 12px;
+  top: -80px;
   z-index: 10000;
   padding: 10px 16px;
   background: #2a3f6e;
   color: #fff;
   font-family: var(--btn-font);
   text-decoration: none;
-  transform: translateY(-160%);
-  transition: transform 0.15s ease-out;
+  transition: top 0.15s ease-out;
 }
-.saltar-contenido:focus { transform: none; outline: 2px solid #f9ec8f; outline-offset: 2px; }
+.saltar-contenido:focus { top: 12px; outline: 2px solid #f9ec8f; outline-offset: 2px; }
 main#contenido:focus { outline: none; }
