@@ -18,6 +18,19 @@ export const TIPO_CRUCE = {
   grupo: 'Posible cruce de grupo',
 }
 
+// Criterios del filtro "Cruzar por": se exigen todos a la vez (Y).
+export const CRITERIOS = [
+  ['profesor', 'Profesor'], ['aula', 'Aula'], ['sede', 'Sede'],
+  ['programa', 'Programa'], ['plan', 'Plan'], ['nivel', 'Nivel'], ['jornada', 'Jornada'],
+]
+export const NOMBRE_CRITERIO = Object.fromEntries(CRITERIOS)
+
+// Qué tan grave es el choque, con la frase que explica por qué.
+export const GRAVEDAD = {
+  imposible: { etiqueta: 'Imposible', badge: 'badge-error' },
+  alumnos: { etiqueta: 'Afecta a los alumnos', badge: 'badge-pending' },
+}
+
 const fecha = (iso) => new Date(`${iso}T00:00:00Z`)
 const iso = (d) => d.toISOString().slice(0, 10)
 
