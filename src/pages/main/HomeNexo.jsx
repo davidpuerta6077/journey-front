@@ -1,13 +1,13 @@
 import { useNavigate } from 'react-router-dom'
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import {
-  Users, BookOpen, GraduationCap, RefreshCw, Upload, Shield,
-  Search, ArrowUpRight, PlusCircle, Pencil, Trash2, Workflow,
+  Users, BookOpen, GraduationCap, RefreshCw,
+  Search, ArrowUpRight, Workflow,
 } from 'lucide-react'
 import { fetchIndicadoresNexo } from '../../services/home/fetchIndicadoresNexo'
-import { fetchActividadRecienteNexo } from '../../services/home/fetchActividadRecienteNexo'
 import ChartBase from '../../components/charts/ChartBase'
 import SelectBuscable from '../../components/SelectBuscable'
+import NexoEstadoSync from './NexoEstadoSync'
 import { colors, exportingOptions } from '../../components/charts/chartTheme'
 import '../../styles/main/NexoHome.css'
 
@@ -21,37 +21,11 @@ const RANGOS = [
   { key: 90, label: '90 días' },
 ]
 
-// Actividad reciente: log real (GET /admin/logs/recent-nexo, gateado con
-// nexo_home en vez de admin_logs) filtrado al módulo nexo_sync. El ícono y
-// color se deciden por tipo de operación (post/put/delete = método HTTP que
-// guardó saveLog), no por submódulo -- hay demasiados códigos distintos
-// dentro de nexo_sync para mapear uno por uno.
-const ACTIVIDAD_POR_TIPO = {
-  post:   { icon: PlusCircle, color: 'var(--nexo-primary)' },
-  put:    { icon: Pencil,     color: 'var(--nexo-yellow)' },
-  patch:  { icon: Pencil,     color: 'var(--nexo-yellow)' },
-  delete: { icon: Trash2,     color: 'var(--nexo-muted)' },
-}
-const ACTIVIDAD_DEFAULT = { icon: RefreshCw, color: 'var(--nexo-navy)' }
-
-const tiempoRelativo = (fechaIso) => {
-  const diffMs = Date.now() - new Date(fechaIso).getTime()
-  const min = Math.floor(diffMs / 60000)
-  if (min < 1) return 'Hace un momento'
-  if (min < 60) return `Hace ${min} min`
-  const horas = Math.floor(min / 60)
-  if (horas < 24) return `Hace ${horas} h`
-  const dias = Math.floor(horas / 24)
-  return `Hace ${dias} d`
-}
-
 const HERRAMIENTAS = [
   { label: 'Usuarios', icon: Users, path: '/modulos/usuarios' },
   { label: 'Matrículas', icon: GraduationCap, path: '/modulos/matriculas' },
   { label: 'Cursos', icon: BookOpen, path: '/modulos/cursos' },
   { label: 'Sincronización', icon: RefreshCw, path: '/sync/usuarios' },
-  { label: 'Carga Masiva', icon: Upload, path: '/carga/usuarios' },
-  { label: 'Reglas', icon: Shield, path: '/reglas/activas' },
 ]
 
 function KpiCard({ icon: Icon, accent, iconColor, value, label, delta, neutral }) {
@@ -80,8 +54,6 @@ export default function HomeNexo() {
   const [departamento, setDepartamento] = useState('')
   const [programa, setPrograma] = useState('')
   const [busqueda, setBusqueda] = useState('')
-  const [actividad, setActividad] = useState([])
-  const [loadingActividad, setLoadingActividad] = useState(true)
 
   const cargarIndicadores = useCallback(async (dias, filtros) => {
     setLoadingIndicadores(true)
@@ -97,13 +69,6 @@ export default function HomeNexo() {
   useEffect(() => {
     cargarIndicadores(rango, { periodo, departamento, programa })
   }, [cargarIndicadores, rango, periodo, departamento, programa])
-
-  useEffect(() => {
-    fetchActividadRecienteNexo(8)
-      .then(setActividad)
-      .catch(() => setActividad([]))
-      .finally(() => setLoadingActividad(false))
-  }, [])
 
   const ultimo = datos.serie[datos.serie.length - 1] || { usuarios: 0, cursos: 0, matriculas: 0 }
   const indicadores = { usuarios: ultimo.usuarios, cursos: ultimo.cursos, matriculas: ultimo.matriculas }
@@ -203,7 +168,7 @@ export default function HomeNexo() {
         />
       </div>
 
-      {/* ── Resumen / Herramientas / Actividad ── */}
+      {/* ── Resumen / Herramientas / Sincronización con Moodle ── */}
       <div className="nexo-main-grid">
 
         <div className="nexo-card nexo-panel">
@@ -274,30 +239,12 @@ export default function HomeNexo() {
             </div>
           </div>
 
-          <div className="nexo-card nexo-panel">
-            <div className="nexo-panel-head">
-              <h3 className="nexo-panel-title">Actividad reciente</h3>
-            </div>
-            {loadingActividad && <p className="nexo-activity-empty">Cargando...</p>}
-            {!loadingActividad && actividad.length === 0 && <p className="nexo-activity-empty">Sin actividad reciente.</p>}
-            <ul className="nexo-activity-list">
-              {actividad.map((a) => {
-                const { icon: Icon, color } = ACTIVIDAD_POR_TIPO[a.type] || ACTIVIDAD_DEFAULT
-                return (
-                  <li key={a.id} className="nexo-activity-item">
-                    <span className="nexo-activity-icon" style={{ '--nexo-activity-color': color }}>
-                      <Icon size={15} strokeWidth={1.75} />
-                    </span>
-                    <span className="nexo-activity-body">
-                      <span className="nexo-activity-title">{a.description}</span>
-                      <span className="nexo-activity-desc">{a.modulo || a.username}</span>
-                    </span>
-                    <span className="nexo-activity-time">{tiempoRelativo(a.date)}</span>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
+          <NexoEstadoSync
+            filas={datos.estadoSync}
+            cargando={loadingIndicadores}
+            error={errorIndicadores}
+            filtrosTexto={hayFiltro ? [periodo && `Periodo ${periodo}`, departamento, programa].filter(Boolean).join(' · ') : 'Toda la información de Nexo'}
+          />
         </div>
       </div>
 
