@@ -121,18 +121,27 @@
 .cal-cruces-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 0.95rem; color: #b91c1c; }
 .cal-cruces-titulo svg.lucide { stroke: #b91c1c; }
 .cal-cruces-conteo { font-size: 0.8rem; font-weight: 400; color: var(--text-secondary); }
-.cal-cruces-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 190px; overflow-y: auto; }
-.cal-cruce-item {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: 100%; padding: 6px 8px;
-  font: inherit; font-size: 0.82rem; text-align: left; cursor: pointer;
-  background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-soft);
+/* Tabla de cruces: una fila por par de clases, con el motivo concreto del choque. */
+.cal-cruces-tabla-scroll { max-height: 340px; overflow: auto; background: var(--bg-surface); border: 1px solid var(--border-soft); }
+.cal-cruces-tabla { font-size: 0.82rem; }
+.cal-cruces-tabla thead th { position: sticky; top: 0; z-index: 1; background: var(--bg-surface); }
+.cal-cruces-tabla td { vertical-align: top; }
+.cal-cruce-motivo { display: block; color: var(--text-primary); }
+.cal-cruce-coincide { display: block; margin-top: 3px; font-size: 0.76rem; color: var(--text-muted); }
+.cal-cruce-clase { display: block; }
+.cal-cruce-clase + .cal-cruce-clase { margin-top: 4px; }
+.cal-cruce-clase em { display: block; font-style: normal; font-size: 0.76rem; color: var(--text-secondary); }
+.cal-cruzar-limpiar {
+  margin-left: 8px; padding: 0; font: inherit; font-size: 0.82rem; color: var(--text-link, #2d4375);
+  background: none; border: none; text-decoration: underline; cursor: pointer;
 }
-.cal-cruce-item:hover { background: var(--bg-surface-hover); }
-.cal-cruce-cuando { font-weight: 600; }
-.cal-cruce-que { color: var(--text-secondary); }
-.cal-badge-profesor { background: #fee2e2; color: #b91c1c; }
-.cal-badge-aula { background: #ffedd5; color: #c2410c; }
-.cal-badge-grupo { background: #fef9c3; color: #854d0e; }
+/* Aísla en el horario las clases que salen en la tabla de cruces. */
+.cal-solo-cruces { font-weight: 600; }
+
+/* En celular la tabla se vuelve tarjetas (Tables.css), así que se suelta el alto fijo. */
+@media (max-width: 768px) {
+  .cal-cruces-tabla-scroll { max-height: none; border: none; background: none; }
+}
 
 /* Carga del profesor */
 .cal-carga { display: flex; flex-direction: column; gap: 10px; }
