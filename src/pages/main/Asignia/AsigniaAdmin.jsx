@@ -1,10 +1,10 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Upload, Link2, Search, Users, Lock, LockOpen, UserMinus, CheckCircle2, XCircle, Download, CalendarDays, GraduationCap, UserPlus, Pencil, Trash2, Save, Plus, X, Table2, Settings, Inbox, RefreshCw, BookOpen } from 'lucide-react'
+import { Upload, Link2, Search, Users, Lock, LockOpen, UserMinus, CheckCircle2, XCircle, Download, CalendarDays, GraduationCap, UserPlus, Pencil, Trash2, Save, Plus, Table2, Settings, Inbox, RefreshCw, BookOpen, DoorOpen } from 'lucide-react'
 import AsigniaCalendario from './AsigniaCalendario'
 import AsigniaConfiguracion from './AsigniaConfiguracion'
 import CursosCatalogo from './CursosCatalogo'
-import { listarCatalogoCursos } from '../../../services/asignia/listarCatalogoCursos'
-import { simularCruces } from '../../../services/asignia/simularCruces'
+import AulasInventario from './AulasInventario'
+import ProgramacionModal from './ProgramacionModal'
 import { TIPO_CRUCE } from './calendario/calendarioUtil'
 import Paginacion from '../../../components/Paginacion'
 import ExportMenu from '../../../components/ExportMenu'
@@ -20,8 +20,6 @@ import { listarProfesores } from '../../../services/asignia/listarProfesores'
 import { crearProfesor } from '../../../services/asignia/crearProfesor'
 import { actualizarProfesor } from '../../../services/asignia/actualizarProfesor'
 import { borrarProfesor } from '../../../services/asignia/borrarProfesor'
-import { crearCurso } from '../../../services/asignia/crearCurso'
-import { actualizarCurso } from '../../../services/asignia/actualizarCurso'
 import { borrarCurso } from '../../../services/asignia/borrarCurso'
 import { borrarCursosLote } from '../../../services/asignia/borrarCursosLote'
 import { listarPostulaciones } from '../../../services/asignia/listarPostulaciones'
@@ -470,242 +468,6 @@ function PostulacionesModal({ cursoId, onClose, onCambio, puedeDecidir }) {
           <button className="btn-secondary" onClick={onClose}>Cerrar</button>
         </div>
       </div>
-    </div>
-  )
-}
-
-const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
-// Horas elegibles de una franja: cada 30 min de 06:00 a 22:00.
-const HORAS_FRANJA = Array.from({ length: 33 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
-const hh = (h, m) => `${String(Number(h)).padStart(2, '0')}:${m || '00'}`
-// "08:00 - 10:00" o "7:30-9:00" -> { ini: '08:00', fin: '10:00' }; texto ilegible -> vacíos.
-function partirHora(txt) {
-  const m = String(txt || '').match(/(\d{1,2})(?::(\d{2}))?\s*-\s*(\d{1,2})(?::(\d{2}))?/)
-  return m ? { ini: hh(m[1], m[2]), fin: hh(m[3], m[4]) } : { ini: '', fin: '' }
-}
-const conHoras = (h) => ({ ...h, ...partirHora(h.hora) })
-// Opciones con la hora guardada aunque no esté en la lista (ej. 07:15).
-const opcionesHora = (extra) => (extra && !HORAS_FRANJA.includes(extra) ? [...HORAS_FRANJA, extra].sort() : HORAS_FRANJA)
-const CAMPOS_CURSO = [
-  ['sede', 'Sede'], ['programa', 'Programa'], ['plan', 'Plan'], ['nivel', 'Nivel'],
-  ['codigo', 'Código *'], ['grupo', 'Grupo'], ['curso', 'Curso *'], ['agrupamiento', 'Agrupamiento'],
-  ['jornada', 'Jornada'], ['creditos', 'Créditos'], ['horas_semana', 'H. semana'], ['espacio', 'Espacio'],
-]
-
-// Crear (curso = null) o editar un curso de la programación. El profesor se
-// puede escribir o elegir de la base de profesores.
-function CursoModal({ curso, periodoPorDefecto, profesores, onClose, onGuardado }) {
-  const sugeridos = usePeriodosSugeridos()
-  const [form, setForm] = useState(() => ({
-    periodo: curso?.periodo || periodoPorDefecto || '',
-    ...Object.fromEntries(CAMPOS_CURSO.map(([k]) => [k, curso?.[k] || ''])),
-    profesor_nombre: curso?.profesor_nombre || '', profesor_documento: curso?.profesor_documento || '',
-    profesor_correo: curso?.profesor_correo || '', vinculacion: curso?.vinculacion || '',
-  }))
-  const [horario, setHorario] = useState(() => (curso?.horario?.length ? curso.horario.map(conHoras) : [{ dia: '', hora: '', aula: '', ini: '', fin: '' }]))
-  const [guardando, setGuardando] = useState(false)
-  // Curso y código salen del catálogo de la pestaña Cursos. catId: curso elegido del catálogo;
-  // 'actual' = el curso que se edita no está en el catálogo (se conserva tal cual).
-  const [catalogo, setCatalogo] = useState(null)
-  const [catId, setCatId] = useState('')
-  useEffect(() => {
-    listarCatalogoCursos().then((lista) => {
-      setCatalogo(lista)
-      if (!curso?.codigo) return
-      const conCodigo = lista.filter(c => c.codigos.includes(curso.codigo.toUpperCase()))
-      const prog = (t) => String(t || '').replace(/^\s*\d+\s*-?\s*/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-      const elegido = conCodigo.find(c => prog(c.programa) && prog(curso.programa).startsWith(prog(c.programa))) || conCodigo[0]
-      setCatId(elegido ? String(elegido.id) : 'actual')
-    }).catch((e) => { setCatalogo([]); alertError(e.message) })
-  }, [curso])
-  const porPrograma = useMemo(() => {
-    const m = new Map()
-    for (const c of catalogo || []) m.set(c.programa, [...(m.get(c.programa) || []), c])
-    return [...m]
-  }, [catalogo])
-  const elegidoCat = (catalogo || []).find(c => String(c.id) === catId)
-  const elegirCurso = (e) => {
-    const id = e.target.value
-    setCatId(id)
-    const c = (catalogo || []).find(x => String(x.id) === id)
-    if (!c) return
-    setForm(f => ({ ...f, curso: c.nombre, codigo: c.codigos.length === 1 ? c.codigos[0] : (c.codigos.includes(f.codigo) ? f.codigo : ''), programa: f.programa || c.programa }))
-  }
-  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
-  const setH = (i, k) => (e) => setHorario(h => h.map((x, j) => {
-    if (j !== i) return x
-    const nuevo = { ...x, [k]: e.target.value }
-    if (k === 'ini' && nuevo.fin && nuevo.fin <= nuevo.ini) nuevo.fin = '' // el fin debe ser después del inicio
-    return nuevo
-  }))
-  const listo = form.periodo.trim() && form.codigo.trim() && form.curso.trim()
-
-  const elegirProfesor = (e) => {
-    const p = profesores.find(x => String(x.id) === e.target.value)
-    if (p) setForm(f => ({ ...f, profesor_nombre: p.nombre, profesor_documento: p.documento, profesor_correo: p.correo, vinculacion: p.vinculacion || '' }))
-  }
-  const sinProfesor = () => setForm(f => ({ ...f, profesor_nombre: '', profesor_documento: '', profesor_correo: '', vinculacion: '' }))
-
-  const guardar = async (e) => {
-    e.preventDefault()
-    setGuardando(true)
-    try {
-      // Inicio y fin elegidos -> "HH:MM - HH:MM"; si no se tocaron, se conserva el texto original.
-      const datos = { ...form, horario: horario
-        .map(({ dia, aula, hora, ini, fin }) => ({ dia, aula, hora: ini && fin ? `${ini} - ${fin}` : (ini || fin ? '' : hora) }))
-        .filter(h => h.dia || h.hora || h.aula) }
-      const incompleta = horario.findIndex(h => (h.ini && !h.fin) || (!h.ini && h.fin))
-      if (incompleta >= 0) { alertError(`En la franja ${incompleta + 1} elige la hora de inicio y la de fin.`); setGuardando(false); return }
-      // Cruce de profesor o de aula: no se guarda (el servidor también lo impide).
-      // Posible cruce de grupo: se advierte y se puede guardar igual.
-      if (datos.horario.length) {
-        const sim = await simularCruces({ ...datos, id: curso?.id }).catch(() => null)
-        if (sim?.cruces.length) {
-          const otra = (c) => sim.sesionesRelacionadas.find(s => c.sesiones.includes(s.id))
-          const lineas = (lista) => lista.slice(0, 6).map(c => {
-            const o = otra(c)
-            return `• ${TIPO_CRUCE[c.tipo]} ${c.dia} ${c.inicio}–${c.fin}: ${o ? `${o.codigo} ${o.curso} (G${o.grupo || '—'})` : 'otro curso'} · ${c.etiqueta}`
-          }).join('\n') + (lista.length > 6 ? '\n…' : '')
-          const bloquean = sim.cruces.filter(c => c.tipo === 'profesor' || c.tipo === 'aula')
-          if (bloquean.length) {
-            alertError(`No se puede guardar: el horario se cruza (profesor o aula).\n${lineas(bloquean)}\n\nCambia el día, la hora, el aula o el profesor.`)
-            setGuardando(false); return
-          }
-          const seguir = await confirmAccion({
-            title: `Posible cruce de grupo (${sim.cruces.length})`,
-            text: `${lineas(sim.cruces)}\n\n¿Guardar de todas formas?`,
-            confirmButtonText: 'Guardar de todas formas',
-          })
-          if (!seguir) { setGuardando(false); return }
-        }
-      }
-      const r = curso ? await actualizarCurso(curso.id, datos) : await crearCurso(datos)
-      toastExito(curso ? 'Programación actualizada' : 'Programación creada')
-      onGuardado(r.periodo)
-      onClose()
-    } catch (err) { alertError(err.message) }
-    setGuardando(false)
-  }
-
-  const cambiaProfesor = curso && curso.profesor_nombre && (
-    form.profesor_nombre !== curso.profesor_nombre || form.profesor_documento.replace(/\D/g, '') !== curso.profesor_documento)
-
-  return (
-    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && !guardando && onClose()}>
-      <form className="modal-box asignia-modal asignia-modal-post asignia-modal-curso" role="dialog" aria-modal="true" aria-labelledby="asignia-curso-titulo" onSubmit={guardar}>
-        <div className="modal-header">
-          <h3 id="asignia-curso-titulo">{curso ? 'Editar programación' : 'Nueva programación'}</h3>
-          <button type="button" className="modal-close" onClick={onClose} disabled={guardando} aria-label="Cerrar">✕</button>
-        </div>
-        <div className="modal-form">
-          <h4 className="modal-section-title">Datos del curso</h4>
-          <div className="asignia-form-grid">
-            <div className="modal-field">
-              <label htmlFor="cur-periodo">Periodo *</label>
-              <input id="cur-periodo" type="text" maxLength={20} required disabled={Boolean(curso)} value={form.periodo} onChange={set('periodo')} placeholder="Ej. 2027-1" list="asignia-periodos-curso" />
-              <ListaPeriodos id="asignia-periodos-curso" periodos={sugeridos} />
-            </div>
-            {CAMPOS_CURSO.map(([k, label]) => (
-              <div key={k} className={`modal-field${['curso', 'programa', 'espacio'].includes(k) ? ' asignia-form-ancho' : ''}`}>
-                <label htmlFor={`cur-${k}`}>{label}</label>
-                {k === 'curso' ? (
-                  <SelectBuscable id="cur-curso" required value={catId} onChange={elegirCurso} disabled={catalogo === null}>
-                    <option value="">{catalogo === null ? 'Cargando cursos...' : catalogo.length ? 'Elige un curso del catálogo' : 'No hay cursos: créalos en la pestaña Cursos'}</option>
-                    {catId === 'actual' && <option value="actual">{form.curso} (no está en el catálogo)</option>}
-                    {porPrograma.map(([programa, lista]) => (
-                      <optgroup key={programa} label={programa}>
-                        {lista.map(c => <option key={c.id} value={c.id}>{c.nombre} · {c.codigos.join(' / ')}</option>)}
-                      </optgroup>
-                    ))}
-                  </SelectBuscable>
-                ) : k === 'codigo' ? (
-                  <SelectBuscable id="cur-codigo" required value={form.codigo} onChange={set('codigo')} disabled={!catId}>
-                    <option value="">{catId ? 'Elige el código' : 'Primero elige el curso'}</option>
-                    {catId === 'actual' && <option value={form.codigo}>{form.codigo}</option>}
-                    {(elegidoCat?.codigos || []).map(cod => <option key={cod} value={cod}>{cod}</option>)}
-                  </SelectBuscable>
-                ) : (
-                  <input id={`cur-${k}`} type="text" maxLength={200} value={form[k]} onChange={set(k)} />
-                )}
-              </div>
-            ))}
-          </div>
-
-          <h4 className="modal-section-title">Días y horario</h4>
-          <div className="asignia-horario-edit">
-            {horario.map((h, i) => (
-              <div key={i} className="asignia-horario-fila">
-                <select aria-label={`Día de la franja ${i + 1}`} value={h.dia} onChange={setH(i, 'dia')}>
-                  <option value="">Día</option>
-                  {DIAS.map(d => <option key={d} value={d}>{d}</option>)}
-                </select>
-                <select aria-label={`Hora de inicio de la franja ${i + 1}`} value={h.ini} onChange={setH(i, 'ini')}>
-                  <option value="">Inicio</option>
-                  {opcionesHora(h.ini).map(t => <option key={t} value={t}>{t}</option>)}
-                </select>
-                <select aria-label={`Hora de fin de la franja ${i + 1}`} value={h.fin} onChange={setH(i, 'fin')} disabled={!h.ini}>
-                  <option value="">{h.ini ? 'Fin' : 'Elige inicio'}</option>
-                  {opcionesHora(h.fin).filter(t => t > h.ini).map(t => <option key={t} value={t}>{t}</option>)}
-                </select>
-                <input type="text" aria-label={`Aula de la franja ${i + 1}`} placeholder="Aula" maxLength={60} value={h.aula} onChange={setH(i, 'aula')} />
-                <button type="button" className="btn-icon asignia-accion" aria-label={`Quitar franja ${i + 1}`}
-                  onClick={() => setHorario(hs => hs.filter((_, j) => j !== i))}><X size={15} /></button>
-                {h.hora && !h.ini && <span className="asignia-dato asignia-hora-original">Horario guardado: «{h.hora}». Elige inicio y fin para cambiarlo.</span>}
-              </div>
-            ))}
-            <button type="button" className="btn-secondary asignia-btn-fila" onClick={() => setHorario(hs => [...hs, { dia: '', hora: '', aula: '', ini: '', fin: '' }])}>
-              <Plus size={15} /> Agregar franja
-            </button>
-          </div>
-
-          <p className="asignia-ayuda">Las habilidades y los años mínimos de experiencia del curso se toman de la pestaña Cursos, por el código de asignatura.</p>
-
-          <h4 className="modal-section-title">Profesor</h4>
-          {profesores.length > 0 && (
-            <div className="modal-field">
-              <label htmlFor="cur-base">Elegir de la base de profesores</label>
-              <SelectBuscable id="cur-base" value="" onChange={elegirProfesor}>
-                <option value="">Selecciona para llenar los datos...</option>
-                {profesores.map(p => <option key={p.id} value={p.id}>{p.nombre} · {p.documento}</option>)}
-              </SelectBuscable>
-            </div>
-          )}
-          <div className="asignia-form-grid">
-            <div className="modal-field asignia-form-ancho">
-              <label htmlFor="cur-pnom">Nombre</label>
-              <input id="cur-pnom" type="text" maxLength={150} value={form.profesor_nombre} onChange={set('profesor_nombre')} placeholder="Vacío = curso sin profesor" />
-            </div>
-            <div className="modal-field">
-              <label htmlFor="cur-pdoc">Documento</label>
-              <input id="cur-pdoc" type="text" inputMode="numeric" maxLength={20} required={Boolean(form.profesor_nombre.trim())} value={form.profesor_documento} onChange={set('profesor_documento')} />
-            </div>
-            <div className="modal-field">
-              <label htmlFor="cur-pvin">Vinculación</label>
-              <input id="cur-pvin" type="text" maxLength={100} value={form.vinculacion} onChange={set('vinculacion')} />
-            </div>
-            <div className="modal-field asignia-form-ancho">
-              <label htmlFor="cur-pcor">Correo institucional</label>
-              <input id="cur-pcor" type="email" maxLength={150} required={Boolean(form.profesor_nombre.trim())} value={form.profesor_correo} onChange={set('profesor_correo')} />
-            </div>
-          </div>
-          {form.profesor_nombre && (
-            <button type="button" className="btn-secondary asignia-btn-fila asignia-btn-peligro asignia-btn-solo" onClick={sinProfesor}><X size={15} /> Dejar sin profesor</button>
-          )}
-          <p className="asignia-ayuda">
-            {curso
-              ? (cambiaProfesor
-                ? 'Cambiaste el profesor: el curso quedará "Por responder" hasta que el nuevo profesor lo acepte o rechace. Se pierde la respuesta anterior.'
-                : 'Si no cambias el profesor, el curso conserva su estado de verificación.')
-              : 'Con profesor el curso queda "Por responder" (el profesor lo acepta o rechaza); sin profesor queda "Disponible" para postulaciones.'}
-          </p>
-        </div>
-        <div className="modal-actions">
-          <button type="button" className="btn-secondary" onClick={onClose} disabled={guardando}>Cancelar</button>
-          <button type="submit" className="btn-primary" disabled={!listo || guardando}>
-            <Save size={15} /> {guardando ? 'Guardando...' : 'Guardar'}
-          </button>
-        </div>
-      </form>
     </div>
   )
 }
@@ -1176,6 +938,9 @@ export default function AsigniaAdmin() {
         <button type="button" className={`section-nav-tab${esCursos ? ' active' : ''}`} aria-current={esCursos ? 'page' : undefined} onClick={() => setTab('cursos')}>
           <BookOpen size={16} /> Cursos
         </button>
+        <button type="button" className={`section-nav-tab${tab === 'aulas' ? ' active' : ''}`} aria-current={tab === 'aulas' ? 'page' : undefined} onClick={() => setTab('aulas')}>
+          <DoorOpen size={16} /> Aulas
+        </button>
         <button type="button" className={`section-nav-tab${tab === 'calendario' ? ' active' : ''}`} aria-current={tab === 'calendario' ? 'page' : undefined} onClick={() => setTab('calendario')}>
           <CalendarDays size={16} /> Calendario
         </button>
@@ -1197,6 +962,8 @@ export default function AsigniaAdmin() {
 
       {esCursos ? (
         <CursosCatalogo puedeEditar={puedeCargar} puedeConfig={puedeConfig} onCambio={cargarCatalogos} />
+      ) : tab === 'aulas' ? (
+        <AulasInventario periodo={data?.periodo} puedeEditar={puedeConfig} />
       ) : tab === 'tutor' ? (
         <SolicitudesTutor puedeDecidir={puedeDecidir} />
       ) : tab === 'configuracion' ? (
@@ -1417,7 +1184,7 @@ export default function AsigniaAdmin() {
         </div>
       )}
       {cursoEdit && (
-        <CursoModal curso={cursoEdit === 'nuevo' ? null : cursoEdit} periodoPorDefecto={periodo} profesores={profesores}
+        <ProgramacionModal curso={cursoEdit === 'nuevo' ? null : cursoEdit} periodoPorDefecto={periodo} profesores={profesores} cursosPeriodo={data?.cursos || []}
           onClose={() => setCursoEdit(null)} onGuardado={(p) => { cargar(p || periodo); cargarCatalogos() }} />
       )}
       {postCurso && (
