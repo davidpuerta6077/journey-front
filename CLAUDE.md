@@ -1,4 +1,4 @@
-﻿# journey-front — Reglas del proyecto
+# journey-front — Reglas del proyecto
 
 ## Servicios (llamadas a la API)
 
