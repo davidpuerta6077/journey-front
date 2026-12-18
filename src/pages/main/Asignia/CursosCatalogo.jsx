@@ -587,9 +587,9 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
                         disabled={visibles.length === 0} onChange={sel.toggleTodas} />
                     </th>
                   )}
-                  <th>Curso</th>
-                  <th>Códigos</th>
-                  <th>Programa y área</th>
+                  <th className="cat-col-curso">Curso</th>
+                  <th className="cat-col-codigos">Códigos</th>
+                  <th className="cat-col-programa">Programa y área</th>
                   <th>Habilidades</th>
                   <th className="cat-col-num">Años mín.</th>
                   {puedeEditar && <th className="asignia-col-acciones">Acciones</th>}

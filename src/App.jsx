@@ -58,10 +58,12 @@ import Configuracion from './pages/main/Configuracion/Configuracion'
 import MiPerfil from './pages/main/Perfil/MiPerfil'
 
 import NoAutorizado from './pages/NoAutorizado'
+import ModalesAccesibles from './components/ModalesAccesibles'
 
 function App() {
   return (
     <BrowserRouter>
+      <ModalesAccesibles />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/no-autorizado" element={<NoAutorizado />} />
