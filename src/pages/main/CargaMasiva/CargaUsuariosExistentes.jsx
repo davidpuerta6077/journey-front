@@ -42,16 +42,17 @@ export default function CargaUsuariosExistentes() {
       nota={<>
         Cada usuario se busca en Moodle <b>por correo institucional</b> y, si no aparece, <b>por documento</b> (idnumber).
         Si se encuentra, queda en Nexo con su cuenta de Moodle vinculada y <b>sincronizado</b>.
-        Si no se encuentra, se crea igual pero <b>pendiente</b>: no llega a Moodle hasta que le des Sincronizar en Módulo Usuarios.
+        Si no se encuentra, se guarda igual como <b>histórico</b> para consultarlo en Módulo Usuarios, pero <b>no pasa a Sincronización</b>:
+        migrar nunca crea cuentas en Moodle. Para usuarios nuevos que sí deban crearse allá, usa Carga Masiva &gt; Usuarios.
         Los que ya estén en Nexo (por correo o documento) quedan en el reporte de errores, no se duplican.
         El archivo se lee en tu navegador y se envía por lotes, así que puedes subir un periodo completo sin que se corte.
       </>}
       subir={uploadExcelUsuariosExistentes}
       procesar={processExcelUsuariosExistentes}
       resumen={(r) => [
-        { label: 'Registros procesados', valor: (r.vinculados || 0) + (r.pendientes || 0) + (r.errorCount || 0), tono: 'marca' },
+        { label: 'Registros procesados', valor: (r.vinculados || 0) + (r.historicos || 0) + (r.errorCount || 0), tono: 'marca' },
         { label: 'Vinculados a Moodle', valor: r.vinculados || 0, tono: 'ok' },
-        { label: 'Creados pendientes', valor: r.pendientes || 0, tono: 'info' },
+        { label: 'Guardados como histórico', valor: r.historicos || 0, tono: 'info' },
         { label: 'Registros con errores', valor: r.errorCount || 0, tono: 'error' },
       ]}
     />

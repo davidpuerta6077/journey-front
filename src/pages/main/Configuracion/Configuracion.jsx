@@ -572,10 +572,10 @@ function TabMoodle() {
       <div className="modal-field">
         <label htmlFor="moodle-categoria-semillas">Categoría de cursos semilla</label>
         {categorias ? (
-          <select id="moodle-categoria-semillas" name="categoria_semillas" value={String(form.categoria_semillas ?? '')} onChange={handleChange}>
+          <SelectBuscable id="moodle-categoria-semillas" name="categoria_semillas" value={String(form.categoria_semillas ?? '')} onChange={handleChange}>
             <option value="">Sin configurar (usa la categoría 1)</option>
             {categorias.map(c => <option key={c.id} value={String(c.id)}>{c.name} (id {c.id})</option>)}
-          </select>
+          </SelectBuscable>
         ) : (
           <input id="moodle-categoria-semillas" name="categoria_semillas" type="number" min={1} value={form.categoria_semillas ?? ''} onChange={handleChange} placeholder="ID de la categoría en Moodle" />
         )}

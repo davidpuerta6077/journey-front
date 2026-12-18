@@ -22,11 +22,28 @@ import SelectBuscable from '../../../components/SelectBuscable'
 
 const CACHE_KEY = 'courses-list'
 
+// El filtro de columna necesita el mismo texto que muestra el badge, así que el
+// cálculo del estado va aparte del render.
+function estadoTexto(row) {
+  if (row.estado_sync === 'novedad')       return 'Novedad'
+  if (row.estado_sync === 'sincronizando') return 'Actualizando...'
+  if (row.estado_sync === 'historico')     return 'Histórico'
+  return 'Sincronizado'
+}
+
+const ESTADO_CLASE = {
+  'Novedad':         'badge-novedad',
+  'Actualizando...': 'badge-pending',
+  'Histórico':       'badge-pending',
+  'Sincronizado':    'badge-synced',
+}
+
 function StatusBadge({ row }) {
-  if (row.estado_sync === 'novedad')     return <span className="badge badge-novedad" title={row.ultimo_error_sync || ''}>Novedad</span>
-  if (row.estado_sync === 'sincronizando') return <span className="badge badge-pending">Actualizando...</span>
-  if (row.estado_sync === 'historico')   return <span className="badge badge-pending" title="Historial del antiguo SIADI, no sincroniza con Moodle">Histórico</span>
-  return <span className="badge badge-synced">Sincronizado</span>
+  const estado = estadoTexto(row)
+  const title = estado === 'Novedad' ? (row.ultimo_error_sync || '')
+    : estado === 'Histórico' ? 'Historial del antiguo SIADI, no sincroniza con Moodle'
+    : ''
+  return <span className={`badge ${ESTADO_CLASE[estado]}`} title={title}>{estado}</span>
 }
 
 const COLUMNS = [
@@ -41,7 +58,10 @@ const COLUMNS = [
 ]
 
 // Texto de cada columna tal como se ve en la celda (para el filtro por columna).
-const COL_GETTERS = Object.fromEntries(COLUMNS.map(col => [col.key, r => r[col.key] || '-']))
+const COL_GETTERS = {
+  ...Object.fromEntries(COLUMNS.map(col => [col.key, r => r[col.key] || '-'])),
+  estado: r => estadoTexto(r),
+}
 
 const EMPTY_FORM = {
   seed_shortname: '', categoryid: '', fullname: '', shortname: '', idnumber: '',
@@ -503,7 +523,7 @@ export default function ModulosCursos() {
                       </ColumnFilter>
                     </th>
                   ))}
-                  <th>Estado</th>
+                  <th><ColumnFilter label="Estado" {...colProps('estado')} /></th>
                   <th style={{ width: 140 }}>Acciones</th>
                 </tr>
               </thead>

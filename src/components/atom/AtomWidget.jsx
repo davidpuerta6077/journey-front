@@ -5,6 +5,8 @@ import { fetchMyTasks } from '../../services/atom/fetchMyTasks'
 import { bulkUpdateEstado } from '../../services/atom/bulkUpdateEstado'
 import { confirmAccion, alertError, toastExito } from '../../services/alerts'
 import Paginacion from '../Paginacion'
+import ColumnFilter from '../ColumnFilter'
+import useColumnFilters from '../useColumnFilters'
 import AtomTaskModal from './AtomTaskModal'
 import { ESTADOS, PRIORIDADES, slug } from './atomConstants'
 import '../../styles/main/Atom/Atom.css'
@@ -20,6 +22,9 @@ const VISTAS = (misId) => [
 ]
 
 const FILTROS_VACIOS = { estado: '', prioridad: '', q: '', desde: '', hasta: '' }
+
+// Texto de la celda para el filtro por columna.
+const COL_GETTERS = { estado: t => t.status || '-' }
 
 function formatFecha(v) {
   if (!v) return '-'
@@ -74,6 +79,10 @@ export default function AtomWidget() {
     setModalData({ id: Number(taskId) })
   }, [puedeUsar])
 
+  // Filtro por columna (estilo Excel) sobre lo que ya filtró el servidor.
+  // Va antes del return temprano: los hooks deben correr en el mismo orden siempre.
+  const { filtered, colProps, anyFilter, clearFilters } = useColumnFilters(tasks, COL_GETTERS, () => setPage(1))
+
   if (!puedeUsar) return null
 
   const cambiarVista = (v) => {
@@ -109,9 +118,9 @@ export default function AtomWidget() {
     }
   }
 
-  const total = tasks.length
+  const total = filtered.length
   const totalPages = Math.max(1, Math.ceil(total / perPage))
-  const paginadas = tasks.slice((page - 1) * perPage, page * perPage)
+  const paginadas = filtered.slice((page - 1) * perPage, page * perPage)
 
   return (
     <section className="hub-atom estilo-hub">
@@ -169,6 +178,12 @@ export default function AtomWidget() {
           )}
         </div>
 
+        {anyFilter && (
+          <div className="atom-bulkbar">
+            <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros de columna</button>
+          </div>
+        )}
+
         {selectedIds.size > 0 && (
           <div className="atom-bulkbar">
             <span>{selectedIds.size} seleccionada(s)</span>
@@ -190,7 +205,7 @@ export default function AtomWidget() {
                   <th><input type="checkbox" checked={selectedIds.size > 0 && selectedIds.size === paginadas.length} onChange={toggleSelectAll} /></th>
                   <th>Tarea</th>
                   <th>Prioridad</th>
-                  <th>Estado</th>
+                  <th><ColumnFilter label="Estado" {...colProps('estado')} /></th>
                   <th>Vencimiento</th>
                   <th>Creado por</th>
                   <th>Asignado a</th>

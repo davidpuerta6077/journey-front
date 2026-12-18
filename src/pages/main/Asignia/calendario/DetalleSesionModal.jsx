@@ -1,6 +1,6 @@
 import { AlertTriangle } from 'lucide-react'
 import { ESTADOS } from '../asigniaUtil'
-import { TIPO_CRUCE } from './calendarioUtil'
+import { GRAVEDAD, NOMBRE_CRITERIO } from './calendarioUtil'
 
 // Detalle completo de una sesión del calendario y sus cruces.
 export default function DetalleSesionModal({ s, cruces = [], sesionesPorId, onClose }) {
@@ -36,10 +36,15 @@ export default function DetalleSesionModal({ s, cruces = [], sesionesPorId, onCl
               <ul className="asignia-lista-confirmar">
                 {cruces.map(c => {
                   const o = otra(c)
+                  const g = GRAVEDAD[c.gravedad] || GRAVEDAD.imposible
                   return (
                     <li key={c.id}>
-                      <strong>{TIPO_CRUCE[c.tipo]} · {c.dia} {c.inicio}–{c.fin}</strong>
-                      <span>Con {o ? `${o.codigo} ${o.curso} (G${o.grupo || '—'}), ${o.inicio}–${o.fin}${o.aula ? `, aula ${o.aula}` : ''}${o.profesor_nombre ? `, ${o.profesor_nombre}` : ''}` : 'otro curso'}{c.tipo !== 'profesor' ? ` · ${c.etiqueta}` : ''}</span>
+                      <strong>
+                        <span className={`badge ${g.badge}`}>{g.etiqueta}</span> {c.dia} {c.inicio}–{c.fin}
+                      </strong>
+                      <span>{c.motivo}</span>
+                      <span>Con {o ? `${o.codigo} ${o.curso} (G${o.grupo || '—'}), ${o.inicio}–${o.fin}${o.aula ? `, aula ${o.aula}` : ''}${o.profesor_nombre ? `, ${o.profesor_nombre}` : ''}` : 'otro curso'}</span>
+                      <span className="cal-cruce-coincide">Coincide en: {c.coincidencias.map(x => NOMBRE_CRITERIO[x] || x).join(', ')}</span>
                     </li>
                   )
                 })}

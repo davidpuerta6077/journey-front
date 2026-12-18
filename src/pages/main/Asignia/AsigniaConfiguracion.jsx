@@ -88,10 +88,10 @@ function PeriodoActivo({ info, puedeEditar, onGuardado }) {
       <div className="cal-config-fila">
         <div className="modal-field cal-config-ancho">
           <label htmlFor="per-activo">Periodo</label>
-          <select id="per-activo" value={valor} onChange={(e) => setValor(e.target.value)} disabled={!puedeEditar}>
+          <SelectBuscable id="per-activo" value={valor} onChange={(e) => setValor(e.target.value)} disabled={!puedeEditar}>
             <option value="">Automático: el más reciente con cursos ({info.masReciente || 'ninguno'})</option>
             {info.periodos.map(p => <option key={p.periodo} value={p.periodo}>{p.periodo}{p.cursos ? ` · ${p.cursos} cursos` : ' · sin cursos'}</option>)}
-          </select>
+          </SelectBuscable>
         </div>
         {puedeEditar && (
           <div className="cal-config-acciones">

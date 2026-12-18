@@ -7,7 +7,8 @@ import { deleteFormResponse } from '../../../services/attendance_forms/deleteFor
 import { exportFormResponses } from '../../../services/attendance_forms/exportFormResponses'
 import { exportFormResponsesPdf } from '../../../services/attendance_forms/exportFormResponsesPdf'
 import Paginacion from '../../../components/Paginacion'
-import { confirmEliminar, toastExito } from '../../../services/alerts'
+import useSeleccionLote from '../../../components/useSeleccionLote'
+import { confirmEliminar, confirmAccion, toastExito } from '../../../services/alerts'
 import '../../../styles/main/Sync/SyncUsuariosP.css'
 import '../../../styles/main/Formularios/Formularios.css'
 import '../../../styles/main/Informes/Informes.css'
@@ -25,6 +26,7 @@ export default function FormularioInscritos() {
   const [perPage, setPerPage] = useState(10)
   const [exporting, setExporting] = useState(false)
   const [exportingPdf, setExportingPdf] = useState(false)
+  const [borrando, setBorrando] = useState(false)
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -51,6 +53,8 @@ export default function FormularioInscritos() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage))
   const pageActual = Math.min(page, totalPages)
   const paginated = filtered.slice((pageActual - 1) * perPage, pageActual * perPage)
+  // Solo el dueño del formulario puede borrar: la selección se marca sobre la página visible.
+  const sel = useSeleccionLote(paginated)
 
   const handleDelete = async (response) => {
     const ok = await confirmEliminar({
@@ -64,6 +68,29 @@ export default function FormularioInscritos() {
     } catch (e) {
       setError(e.message)
     }
+  }
+
+  // Borrado en lote: una llamada por registro (no hay endpoint masivo) y se recarga
+  // una sola vez al final.
+  const handleDeleteLote = async () => {
+    const cuantos = sel.cuantas
+    const ok = await confirmAccion({
+      title: `¿Borrar ${cuantos} inscrito${cuantos !== 1 ? 's' : ''}?`,
+      text: 'Se eliminan los registros marcados. Esta acción no se puede deshacer.',
+      icon: 'warning',
+      confirmButtonText: 'Sí, borrar',
+    })
+    if (!ok) return
+    setBorrando(true)
+    try {
+      await Promise.all(sel.ids.map(idRespuesta => deleteFormResponse(id, idRespuesta)))
+      sel.limpiar()
+      await loadData()
+      toastExito(`${cuantos} registro${cuantos !== 1 ? 's' : ''} eliminado${cuantos !== 1 ? 's' : ''}`)
+    } catch (e) {
+      setError(e.message)
+    }
+    setBorrando(false)
   }
 
   const handleExport = async () => {
@@ -127,6 +154,11 @@ export default function FormularioInscritos() {
           <input className="filter-input" placeholder="Buscar en las respuestas..."
             value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} />
         </div>
+        {form?.is_owner && sel.hay && (
+          <button className="btn-secondary" onClick={handleDeleteLote} disabled={borrando}>
+            <Trash2 size={15} /> {borrando ? 'Borrando...' : `Borrar ${sel.cuantas} seleccionado${sel.cuantas !== 1 ? 's' : ''}`}
+          </button>
+        )}
         <span className="results-count">{filtered.length} resultado{filtered.length !== 1 ? 's' : ''}</span>
       </div>
 
@@ -137,6 +169,12 @@ export default function FormularioInscritos() {
           <table className="data-table">
             <thead>
               <tr>
+                {form?.is_owner && (
+                  <th style={{ width: 40 }}>
+                    <input type="checkbox" aria-label="Seleccionar la página" checked={sel.todas}
+                      disabled={paginated.length === 0} onChange={sel.toggleTodas} />
+                  </th>
+                )}
                 {questions.map(q => <th key={q.id}>{q.label}</th>)}
                 <th>Fecha de registro</th>
                 {form?.is_owner && <th>Acciones</th>}
@@ -144,7 +182,12 @@ export default function FormularioInscritos() {
             </thead>
             <tbody>
               {paginated.map(r => (
-                <tr key={r.id}>
+                <tr key={r.id} className={sel.tiene(r.id) ? 'row-selected' : undefined}>
+                  {form?.is_owner && (
+                    <td data-label="Seleccionar">
+                      <input type="checkbox" aria-label="Seleccionar inscrito" checked={sel.tiene(r.id)} onChange={() => sel.toggle(r.id)} />
+                    </td>
+                  )}
                   {questions.map(q => <td key={q.id} data-label={q.label}>{formatValue(q, r.answers[q.label])}</td>)}
                   <td data-label="Fecha de registro">{new Date(r.submitted_at).toLocaleString('es-CO')}</td>
                   {form?.is_owner && (
@@ -157,7 +200,7 @@ export default function FormularioInscritos() {
                 </tr>
               ))}
               {paginated.length === 0 && (
-                <tr><td colSpan={questions.length + (form?.is_owner ? 2 : 1)} style={{ textAlign: 'center', color: '#94a3b8' }}>Aún no hay inscritos.</td></tr>
+                <tr><td colSpan={questions.length + (form?.is_owner ? 3 : 1)} style={{ textAlign: 'center', color: '#94a3b8' }}>Aún no hay inscritos.</td></tr>
               )}
             </tbody>
           </table>

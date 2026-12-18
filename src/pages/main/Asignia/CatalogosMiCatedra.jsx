@@ -7,6 +7,7 @@ import { borrarNivel } from '../../../services/asignia/borrarNivel'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import Paginacion from '../../../components/Paginacion'
 import usePaginacion from '../../../components/usePaginacion'
+import useSeleccionLote from '../../../components/useSeleccionLote'
 
 const NIVEL_VACIO = { id: null, nombre: '', min_horas: '', max_horas: '' }
 
@@ -16,9 +17,11 @@ export function NivelesAcademicos({ puedeEditar, onCambio }) {
   const [lista, setLista] = useState(null)
   const [form, setForm] = useState(NIVEL_VACIO)
   const [guardando, setGuardando] = useState(false)
+  const [borrando, setBorrando] = useState(false)
   const cargar = useCallback(() => listarNiveles().then(setLista).catch((e) => { setLista([]); alertError(e.message) }), [])
   useEffect(() => { cargar() }, [cargar])
   const pag = usePaginacion(lista || [])
+  const sel = useSeleccionLote(pag.visibles)
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
   const listo = () => { cargar(); onCambio?.() }
   const rangoMal = form.min_horas !== '' && form.max_horas !== '' && Number(form.min_horas) > Number(form.max_horas)
@@ -52,6 +55,29 @@ export function NivelesAcademicos({ puedeEditar, onCambio }) {
     } catch (err) { alertError(err.message) }
   }
 
+  // Borrado en lote: una llamada por nivel; si alguno falla se avisa y se recarga igual.
+  const borrarLote = async () => {
+    const cuantos = sel.cuantas
+    const profesores = sel.filas.reduce((t, n) => t + Number(n.profesores || 0), 0)
+    if (!(await confirmAccion({
+      title: `¿Borrar ${cuantos} nivel${cuantos !== 1 ? 'es' : ''} académico${cuantos !== 1 ? 's' : ''}?`,
+      text: profesores ? `${profesores} profesor(es) quedarán sin nivel académico.` : 'Dejarán de aparecer en el desplegable de niveles.',
+      icon: 'warning',
+      confirmButtonText: 'Sí, borrar',
+    }))) return
+    setBorrando(true)
+    const fallos = []
+    for (const id of sel.ids) {
+      try { await borrarNivel(id) } catch (err) { fallos.push(err.message) }
+    }
+    if (sel.ids.includes(form.id)) setForm(NIVEL_VACIO)
+    sel.limpiar()
+    listo()
+    setBorrando(false)
+    if (fallos.length) alertError(`No se pudieron borrar ${fallos.length} de ${cuantos}: ${fallos[0]}`)
+    else toastExito(`${cuantos} nivel${cuantos !== 1 ? 'es borrados' : ' borrado'}`)
+  }
+
   return (
     <section className="cal-config-bloque">
       <h3>Niveles académicos</h3>
@@ -68,14 +94,34 @@ export function NivelesAcademicos({ puedeEditar, onCambio }) {
           {rangoMal && <p className="asignia-aviso" role="alert">Las horas mínimas no pueden ser mayores que las máximas.</p>}
         </form>
       )}
+      {puedeEditar && sel.hay && (
+        <div className="cal-config-acciones">
+          <button type="button" className="btn-secondary" onClick={borrarLote} disabled={borrando}>
+            <Trash2 size={15} /> {borrando ? 'Borrando...' : `Borrar ${sel.cuantas} seleccionado${sel.cuantas !== 1 ? 's' : ''}`}
+          </button>
+        </div>
+      )}
       {lista === null ? <div className="loading-box"><span className="loader"></span>Cargando...</div>
         : lista.length === 0 ? <p className="asignia-ayuda">Aún no hay niveles académicos.</p> : (
           <div className="table-wrapper">
             <table className="data-table">
-              <thead><tr><th>Nivel</th><th>Mínimo</th><th>Máximo</th><th>Profesores</th>{puedeEditar && <th>Acciones</th>}</tr></thead>
+              <thead><tr>
+                {puedeEditar && (
+                  <th className="asignia-col-check">
+                    <input type="checkbox" aria-label="Seleccionar la página" checked={sel.todas}
+                      disabled={pag.visibles.length === 0} onChange={sel.toggleTodas} />
+                  </th>
+                )}
+                <th>Nivel</th><th>Mínimo</th><th>Máximo</th><th>Profesores</th>{puedeEditar && <th>Acciones</th>}
+              </tr></thead>
               <tbody>
                 {pag.visibles.map(n => (
-                  <tr key={n.id}>
+                  <tr key={n.id} className={sel.tiene(n.id) ? 'asignia-fila-elegida' : undefined}>
+                    {puedeEditar && (
+                      <td data-label="Seleccionar" className="asignia-col-check">
+                        <input type="checkbox" aria-label={`Seleccionar ${n.nombre}`} checked={sel.tiene(n.id)} onChange={() => sel.toggle(n.id)} />
+                      </td>
+                    )}
                     <td data-label="Nivel">{n.nombre}</td>
                     <td data-label="Mínimo">{n.min_horas} h</td>
                     <td data-label="Máximo">{n.max_horas} h</td>

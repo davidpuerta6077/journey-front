@@ -5,14 +5,15 @@ import awsAuth from '../AwsAuthService'
 const BASE = config.api_domain.url_base
 
 // { periodo, periodos, semestre, semanas, noLaborables, sesiones, invalidas, cruces, carga, sesionesRelacionadas? }
-// tipos/campos: listas de qué cruzar (sin ellas, el API cruza por todo).
-export const obtenerCalendario = async ({ periodo, documento, tipos, campos } = {}) => {
+// criterios: lo que debe coincidir TODO para reportar el cruce (vacío = todos los cruces).
+// campos: qué define la cohorte.
+export const obtenerCalendario = async ({ periodo, documento, criterios, campos } = {}) => {
   try {
     const token = awsAuth.getToken()
     const params = new URLSearchParams()
     if (periodo) params.set('periodo', periodo)
     if (documento) params.set('documento', documento)
-    if (tipos) params.set('tipos', tipos.join(','))
+    if (criterios?.length) params.set('criterios', criterios.join(','))
     if (campos) params.set('campos', campos.join(','))
     const res = await axios.get(`${BASE}/asignia/calendario${params.size ? `?${params}` : ''}`, { headers: { Authorization: `Bearer ${token}` } })
     return res.data?.body

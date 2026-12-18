@@ -5,6 +5,7 @@ import usePaginacion from '../../../components/usePaginacion'
 import ColumnFilter from '../../../components/ColumnFilter'
 import useColumnFilters from '../../../components/useColumnFilters'
 import ExportMenu from '../../../components/ExportMenu'
+import useSeleccionLote from '../../../components/useSeleccionLote'
 import { fetchReglas } from '../../../services/admin/fetchReglas'
 import { createRegla } from '../../../services/admin/createRegla'
 import { updateRegla } from '../../../services/admin/updateRegla'
@@ -12,7 +13,7 @@ import { deleteRegla } from '../../../services/admin/deleteRegla'
 import { fetchMoodleCategorias } from '../../../services/admin/fetchMoodleCategorias'
 import { fetchMoodleSemillas } from '../../../services/admin/fetchMoodleSemillas'
 import { fetchAsignaturas } from '../../../services/admin/fetchAsignaturas'
-import { confirmEliminar, confirmGuardarCambios, alertError, toastExito } from '../../../services/alerts'
+import { confirmEliminar, confirmAccion, confirmGuardarCambios, alertError, toastExito } from '../../../services/alerts'
 import "../../../styles/main/Sync/SyncUsuariosP.css"
 import "../../../styles/main/Modulo/ModulosMatriculas.css"
 
@@ -263,6 +264,7 @@ export default function ReglasActivas() {
   const [reglas, setReglas]   = useState([])
   const [loading, setLoading] = useState(true)
   const [showCreate, setShowCreate] = useState(false)
+  const [borrando, setBorrando] = useState(false)
   const [editRegla, setEditRegla]   = useState(null)
 
   const [categorias, setCategorias]   = useState([])
@@ -270,6 +272,7 @@ export default function ReglasActivas() {
   const [asignaturas, setAsignaturas] = useState([])
   const { filtered, colProps } = useColumnFilters(reglas, COL_GETTERS)
   const pag = usePaginacion(filtered)
+  const sel = useSeleccionLote(pag.visibles)
 
   const loadReglas = useCallback(async () => {
     setLoading(true)
@@ -312,6 +315,29 @@ export default function ReglasActivas() {
     }
   }
 
+  // Borrado en lote: una llamada por regla (no hay endpoint masivo) y una recarga
+  // al final; si alguna falla se avisa y se recarga igual para ver cuáles quedaron.
+  const handleDeleteLote = async () => {
+    const cuantas = sel.cuantas
+    const ok = await confirmAccion({
+      title: `¿Eliminar ${cuantas} regla${cuantas !== 1 ? 's' : ''}?`,
+      text: 'Los cursos nuevos que coincidían con ellas pasarán a usar la siguiente regla que aplique.',
+      icon: 'warning',
+      confirmButtonText: 'Sí, eliminar',
+    })
+    if (!ok) return
+    setBorrando(true)
+    const fallos = []
+    for (const id of sel.ids) {
+      try { await deleteRegla(id) } catch (e) { fallos.push(e.message) }
+    }
+    sel.limpiar()
+    await loadReglas()
+    setBorrando(false)
+    if (fallos.length) alertError(`No se pudieron eliminar ${fallos.length} de ${cuantas}: ${fallos[0]}`)
+    else toastExito(`${cuantas} regla${cuantas !== 1 ? 's eliminadas' : ' eliminada'}`)
+  }
+
   const handleDelete = async (regla) => {
     const ok = await confirmEliminar({
       text: `Se eliminará la regla "${regla.seed_shortname}" (id ${regla.id}).`,
@@ -332,6 +358,11 @@ export default function ReglasActivas() {
       <div className="sync-page-header">
         <h2>Reglas de Sincronización</h2>
         <div style={{ display: 'flex', gap: 8 }}>
+          {sel.hay && (
+            <button className="btn-secondary" onClick={handleDeleteLote} disabled={borrando}>
+              <Trash2 size={15} /> {borrando ? 'Eliminando...' : `Eliminar ${sel.cuantas}`}
+            </button>
+          )}
           <ExportMenu title="Reglas de Sincronización" columns={EXPORT_COLUMNS} rows={filtered} allRows={reglas} />
           <button className="btn-primary" onClick={() => setShowCreate(true)}><Plus size={15} /> Crear Regla</button>
         </div>
@@ -349,6 +380,10 @@ export default function ReglasActivas() {
           <table className="data-table">
             <thead>
               <tr>
+                <th style={{ width: 40 }}>
+                  <input type="checkbox" aria-label="Seleccionar la página" checked={sel.todas}
+                    disabled={pag.visibles.length === 0} onChange={sel.toggleTodas} />
+                </th>
                 <th><ColumnFilter label="Código Asignatura" {...colProps('codigo_asignatura')} /></th>
                 <th><ColumnFilter label="Programa" {...colProps('programa')} /></th>
                 <th><ColumnFilter label="Departamento" {...colProps('departamento')} /></th>
@@ -360,10 +395,13 @@ export default function ReglasActivas() {
             </thead>
             <tbody>
               {filtered.length === 0 && (
-                <tr><td colSpan={7} style={{ textAlign: 'center', color: '#94a3b8' }}>{reglas.length === 0 ? 'No hay reglas creadas todavía.' : 'Ninguna regla coincide con los filtros.'}</td></tr>
+                <tr><td colSpan={8} style={{ textAlign: 'center', color: '#94a3b8' }}>{reglas.length === 0 ? 'No hay reglas creadas todavía.' : 'Ninguna regla coincide con los filtros.'}</td></tr>
               )}
               {pag.visibles.map(r => (
-                <tr key={r.id}>
+                <tr key={r.id} className={sel.tiene(r.id) ? 'row-selected' : undefined}>
+                  <td data-label="Seleccionar">
+                    <input type="checkbox" aria-label={`Seleccionar la regla ${r.seed_shortname}`} checked={sel.tiene(r.id)} onChange={() => sel.toggle(r.id)} />
+                  </td>
                   <td data-label="Código Asignatura">{r.codigo_asignatura || <em style={{ opacity: 0.5 }}>cualquiera</em>}</td>
                   <td data-label="Programa">{r.programa || <em style={{ opacity: 0.5 }}>cualquiera</em>}</td>
                   <td data-label="Departamento">{r.departamento || <em style={{ opacity: 0.5 }}>cualquiera</em>}</td>

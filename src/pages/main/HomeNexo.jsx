@@ -7,6 +7,7 @@ import {
 import { fetchIndicadoresNexo } from '../../services/home/fetchIndicadoresNexo'
 import { fetchActividadRecienteNexo } from '../../services/home/fetchActividadRecienteNexo'
 import ChartBase from '../../components/charts/ChartBase'
+import SelectBuscable from '../../components/SelectBuscable'
 import { colors, exportingOptions } from '../../components/charts/chartTheme'
 import '../../styles/main/NexoHome.css'
 
@@ -74,14 +75,18 @@ export default function HomeNexo() {
   const [errorIndicadores, setErrorIndicadores] = useState(false)
   const [loadingIndicadores, setLoadingIndicadores] = useState(true)
   const [rango, setRango] = useState(30)
+  // Filtros del resumen: las opciones las manda la API con los indicadores.
+  const [periodo, setPeriodo] = useState('')
+  const [departamento, setDepartamento] = useState('')
+  const [programa, setPrograma] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [actividad, setActividad] = useState([])
   const [loadingActividad, setLoadingActividad] = useState(true)
 
-  const cargarIndicadores = useCallback(async (dias) => {
+  const cargarIndicadores = useCallback(async (dias, filtros) => {
     setLoadingIndicadores(true)
     try {
-      setDatos(await fetchIndicadoresNexo(dias))
+      setDatos(await fetchIndicadoresNexo(dias, filtros))
       setErrorIndicadores(false)
     } catch {
       setErrorIndicadores(true)
@@ -89,7 +94,9 @@ export default function HomeNexo() {
     setLoadingIndicadores(false)
   }, [])
 
-  useEffect(() => { cargarIndicadores(rango) }, [cargarIndicadores, rango])
+  useEffect(() => {
+    cargarIndicadores(rango, { periodo, departamento, programa })
+  }, [cargarIndicadores, rango, periodo, departamento, programa])
 
   useEffect(() => {
     fetchActividadRecienteNexo(8)
@@ -109,6 +116,9 @@ export default function HomeNexo() {
     cursos: datos.serie.map(p => p.cursos),
     matriculas: datos.serie.map(p => p.matriculas),
   }), [datos])
+
+  const opcionesFiltro = datos.filtros || { periodos: [], departamentos: [], programas: [] }
+  const hayFiltro = Boolean(periodo || departamento || programa)
 
   // Variación real entre el primer y el último día del rango elegido.
   const variacion = (serie) => {
@@ -206,6 +216,25 @@ export default function HomeNexo() {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="filters-bar nexo-filtros">
+            <SelectBuscable className="filter-select" value={periodo} aria-label="Periodo" onChange={e => setPeriodo(e.target.value)}>
+              <option value="">Todos los periodos</option>
+              {opcionesFiltro.periodos.map(p => <option key={p} value={p}>{p}</option>)}
+            </SelectBuscable>
+            <SelectBuscable className="filter-select" value={departamento} aria-label="Departamento" onChange={e => setDepartamento(e.target.value)}>
+              <option value="">Todos los departamentos</option>
+              {opcionesFiltro.departamentos.map(d => <option key={d} value={d}>{d}</option>)}
+            </SelectBuscable>
+            <SelectBuscable className="filter-select" value={programa} aria-label="Programa" onChange={e => setPrograma(e.target.value)}>
+              <option value="">Todos los programas</option>
+              {opcionesFiltro.programas.map(p => <option key={p} value={p}>{p}</option>)}
+            </SelectBuscable>
+            {hayFiltro && (
+              <button type="button" className="btn-secondary"
+                onClick={() => { setPeriodo(''); setDepartamento(''); setPrograma('') }}>Limpiar filtros</button>
+            )}
           </div>
 
           <ChartBase options={chartOptions} />
