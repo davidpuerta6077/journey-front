@@ -8,15 +8,13 @@ import ResumenCarga from './calendario/ResumenCarga'
 import DetalleSesionModal from './calendario/DetalleSesionModal'
 import {
   semanasDelSemestre, lunesDe, hoyBogota, diaSemana, sumarDias, diasSinClase, diasMarcados, crucesPorSesion, rangoSemana,
+  CRITERIOS, NOMBRE_CRITERIO,
 } from './calendario/calendarioUtil'
 import { DIAS_SEMANA, FRANJAS, franjaDe, horasDistintas } from './asigniaUtil'
 import '../../../styles/main/Asignia/AsigniaCalendario.css'
 import SelectBuscable from '../../../components/SelectBuscable'
 
 const SIN_FILTROS = { q: '', profesor: '', programa: '', asignatura: '', aula: '', modalidad: '', dia: '', franja: '', horas: '' }
-// Qué cuenta como cruce: tipos y, para el de grupo, qué campos forman la cohorte.
-const TIPOS = [['profesor', 'Profesor'], ['aula', 'Aula'], ['grupo', 'Grupo']]
-const CAMPOS = [['sede', 'Sede'], ['programa', 'Programa'], ['plan', 'Plan'], ['nivel', 'Nivel'], ['jornada', 'Jornada']]
 const alternar = (lista, v) => (lista.includes(v) ? lista.filter(x => x !== v) : [...lista, v])
 const opciones = (lista, valor, etiqueta = valor) => {
   const m = new Map()
@@ -34,8 +32,9 @@ export default function AsigniaCalendario({ periodo }) {
   const [error, setError] = useState('')
   const [f, setF] = useState(SIN_FILTROS)
   const [colorPor, setColorPor] = useState('estado')
-  const [tipos, setTipos] = useState(TIPOS.map(([v]) => v))
-  const [campos, setCampos] = useState(CAMPOS.map(([v]) => v))
+  // Vacío = se ven todos los cruces; cada criterio que se marca es una exigencia más (Y).
+  const [criterios, setCriterios] = useState([])
+  const [soloCruces, setSoloCruces] = useState(false)
   const [lunes, setLunes] = useState(null)
   const [modo, setModo] = useState(() => (window.matchMedia('(max-width: 768px)').matches ? 'dia' : 'semana'))
   const [diaNum, setDiaNum] = useState(() => Math.min(diaSemana(hoy), 6))
@@ -45,9 +44,9 @@ export default function AsigniaCalendario({ periodo }) {
   const registrar = useCallback((id, el) => { if (el) refs.current.set(id, el); else refs.current.delete(id) }, [])
 
   // La clave incluye qué se cruza: al cambiarlo se recalculan los cruces en el API.
-  const claveGeneral = `${periodo}|${tipos}|${campos}`
+  const claveGeneral = `${periodo}|${criterios}`
   useEffect(() => {
-    obtenerCalendario({ periodo, tipos, campos })
+    obtenerCalendario({ periodo, criterios })
       .then(data => setRespGeneral({ clave: claveGeneral, data }))
       .catch(e => { setError(e.message); setRespGeneral({ clave: claveGeneral, data: false }) })
   }, [claveGeneral]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -94,6 +93,15 @@ export default function AsigniaCalendario({ periodo }) {
   const sesionesPorId = useMemo(() => new Map([...(data?.sesiones || []), ...(data?.sesionesRelacionadas || [])].map(s => [s.id, s])), [data])
   const porSesion = useMemo(() => crucesPorSesion(cruces), [cruces])
 
+  // Lo que se dibuja en el horario. Con el interruptor encendido quedan solo las
+  // clases que salen en la tabla de cruces; `sesiones` no se toca para no entrar
+  // en círculo (los cruces se calculan a partir de ella).
+  const enCruce = useMemo(() => new Set(cruces.flatMap(c => c.sesiones)), [cruces])
+  const sesionesVista = useMemo(
+    () => (soloCruces ? sesiones.filter(s => enCruce.has(s.id)) : sesiones),
+    [soloCruces, sesiones, enCruce],
+  )
+
   const semanas = useMemo(() => semanasDelSemestre(data?.semestre), [data])
   const sinClase = useMemo(() => diasSinClase(data?.noLaborables, data?.semanas), [data])
   const marcados = useMemo(() => diasMarcados(data?.semanas), [data])
@@ -111,7 +119,7 @@ export default function AsigniaCalendario({ periodo }) {
   }
 
   const set = (k) => (e) => setF(x => ({ ...x, [k]: e.target.value }))
-  const domingo = sesiones.filter(s => s.diaNum === 7)
+  const domingo = sesionesVista.filter(s => s.diaNum === 7)
 
   if (general === null) return <div className="loading-box"><span className="loader"></span>Cargando calendario...</div>
   if (general === false) return <div className="public-form-error" role="alert">{error}</div>
@@ -171,29 +179,26 @@ export default function AsigniaCalendario({ periodo }) {
       </div>
 
       <div className="cal-cruzar">
-        <span className="cal-cruzar-titulo" id="cal-cruzar-tipos">Cruzar por</span>
-        <div className="cal-chips" role="group" aria-labelledby="cal-cruzar-tipos">
-          {TIPOS.map(([v, t]) => (
+        <span className="cal-cruzar-titulo" id="cal-cruzar-criterios">Cruzar por</span>
+        <div className="cal-chips" role="group" aria-labelledby="cal-cruzar-criterios">
+          {CRITERIOS.map(([v, t]) => (
             <label key={v} className="cal-check">
-              <input type="checkbox" checked={tipos.includes(v)} onChange={() => setTipos(x => alternar(x, v))} /> {t}
+              <input type="checkbox" checked={criterios.includes(v)} onChange={() => setCriterios(x => alternar(x, v))} /> {t}
             </label>
           ))}
         </div>
-        {tipos.includes('grupo') && (
-          <>
-            <span className="cal-cruzar-titulo" id="cal-cruzar-campos">Grupo = misma</span>
-            <div className="cal-chips" role="group" aria-labelledby="cal-cruzar-campos">
-              {CAMPOS.map(([v, t]) => (
-                <label key={v} className="cal-check">
-                  <input type="checkbox" checked={campos.includes(v)} onChange={() => setCampos(x => alternar(x, v))} /> {t}
-                </label>
-              ))}
-            </div>
-          </>
-        )}
-        {(!tipos.length || (tipos.length === 1 && tipos[0] === 'grupo' && !campos.length)) && (
-          <span className="cal-cruzar-aviso">No se buscan cruces: elige al menos un criterio.</span>
-        )}
+        <label className="cal-check cal-solo-cruces">
+          <input type="checkbox" checked={soloCruces} onChange={() => setSoloCruces(v => !v)} />
+          Solo mostrar las clases con cruce
+        </label>
+        <span className="cal-cruzar-aviso">
+          {criterios.length
+            ? `Solo los cruces donde coincidan a la vez ${criterios.map(c => NOMBRE_CRITERIO[c]).join(' + ')}.`
+            : 'Sin marcar nada se ven todos los cruces. Al marcar varios se exigen todos a la vez.'}
+          {criterios.length > 0 && (
+            <button type="button" className="cal-cruzar-limpiar" onClick={() => setCriterios([])}>Quitar criterios</button>
+          )}
+        </span>
       </div>
 
       {error && general && <div className="public-form-error" role="alert">{error}</div>}
@@ -223,12 +228,19 @@ export default function AsigniaCalendario({ periodo }) {
                 : <div className="loading-box"><span className="loader"></span>Calculando la carga del profesor...</div>}
             </>
           )}
-          <PanelCruces cruces={cruces} sesionesPorId={sesionesPorId} onIr={irACruce} />
+          <PanelCruces cruces={cruces} sesionesPorId={sesionesPorId} onIr={irACruce} criterios={criterios} />
           <div className="cal-no-imprimir">
             <BarraSemana semanas={semanas} lunes={lunesActual} onLunes={setLunes} hoy={hoy}
               modo={modo} onModo={setModo} diaNum={diaNum} onDia={setDiaNum} />
           </div>
-          <CalendarioSemanal sesiones={sesiones} cruces={cruces} lunes={lunesActual} hoy={hoy}
+          {soloCruces && (
+            <p className="asignia-aviso">
+              {sesionesVista.length
+                ? `Mostrando solo las ${sesionesVista.length} clase(s) con cruce. El resto del horario está oculto.`
+                : 'No hay clases con cruce para mostrar. Quita el interruptor para ver el horario completo.'}
+            </p>
+          )}
+          <CalendarioSemanal sesiones={sesionesVista} cruces={cruces} lunes={lunesActual} hoy={hoy}
             sinClase={sinClase} marcados={marcados}
             horaInicio={data.semestre?.hora_inicio} horaFin={data.semestre?.hora_fin}
             colorPor={colorPor} modo={modo} diaNum={diaNum} enfocado={enfocado}
