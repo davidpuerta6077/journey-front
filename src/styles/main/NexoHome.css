@@ -245,3 +245,13 @@
   .nexo-home-header-actions { width: 100%; }
   .nexo-search-wrap { width: 100%; }
 }
+
+/* Partículas del Flujo hacia Moodle (las agrega NexoEstadoSync en el render de
+   Highcharts): blancas con halo, sobre el degradado de las corrientes. */
+.nexo-flujo .nexo-flujo-chispa {
+  fill: #fff;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px rgba(124, 92, 255, 0.95));
+  pointer-events: none;
+}
+:root[data-theme="dark"] .nexo-flujo .nexo-flujo-chispa { filter: drop-shadow(0 0 4px rgba(155, 108, 255, 1)); }

@@ -1,6 +1,6 @@
 import 'highcharts/modules/sankey'
 import ChartBase from '../../components/charts/ChartBase'
-import { colors, exportingOptions } from '../../components/charts/chartTheme'
+import { exportingOptions } from '../../components/charts/chartTheme'
 
 // Home de Nexo: "Flujo hacia Moodle". Nexo es el puente entre los datos académicos y
 // Moodle; el diagrama (sankey, mismo motor y tarjeta que el Resumen general) muestra
@@ -22,12 +22,67 @@ const ENTIDADES = [
   { key: 'cursos',     label: 'Cursos' },
   { key: 'matriculas', label: 'Matrículas' },
 ]
-// Colores de estado (con etiqueta siempre visible en el nodo: nunca solo color).
+// Degradado de marca (el de los íconos lucide) para lo que llega a Moodle; amarillo
+// Nexo para lo pendiente; gris suave para lo histórico. Cada destino lleva su nombre
+// visible en el nodo: el color nunca es la única pista.
+const degradado = (a, b) => ({ linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 }, stops: [[0, a], [1, b]] })
 const DESTINOS = [
-  { key: 'sincronizado', label: 'En Moodle', color: '#2f8f5b' },
-  { key: 'pendiente',    label: 'Pendiente', color: '#e9a317' },
-  { key: 'historico',    label: 'Histórico', color: '#aab4cc' },
+  { key: 'sincronizado', label: 'En Moodle', color: degradado('#5b7cfa', '#9b6cff'), punto: 'linear-gradient(to right top, #5b7cfa, #9b6cff)' },
+  { key: 'pendiente',    label: 'Pendiente', color: degradado('#f9ec8f', '#f2c94c'), punto: '#f2c94c' },
+  { key: 'historico',    label: 'Histórico', color: degradado('#d3d9e8', '#b4bdd3'), punto: '#b4bdd3' },
 ]
+const NODO_ORIGEN = degradado('#5b7cfa', '#7f74fd')
+
+// Partículas que viajan por las corrientes que llegan a Moodle. Highcharts dibuja cada
+// corriente como una forma cerrada (curva superior de ida, curva inferior de vuelta);
+// la línea central es el promedio de las dos y por ahí viajan las partículas.
+const SVG = 'http://www.w3.org/2000/svg'
+function lineaCentral(d) {
+  // Forma: M, C (ida), una o más L, C (vuelta), Z. Se toman la primera y la última
+  // curva y el punto justo antes de la de vuelta, sin depender de cuántas L haya.
+  const seg = Array.isArray(d) ? d : []
+  const m = seg[0]
+  const iC2 = seg.map(x => x[0]).lastIndexOf('C')
+  const c1 = seg.find(x => x[0] === 'C'), c2 = seg[iC2], l = seg[iC2 - 1]
+  if (!m || m[0] !== 'M' || !c1 || !c2 || c1 === c2 || !l) return null
+  const p0 = [m[1], m[2]], a1 = [c1[1], c1[2]], a2 = [c1[3], c1[4]], p3 = [c1[5], c1[6]]
+  const q3 = [l[l.length - 2], l[l.length - 1]], b2 = [c2[1], c2[2]], b1 = [c2[3], c2[4]], q0 = [c2[5], c2[6]]
+  const med = (u, v) => `${(u[0] + v[0]) / 2} ${(u[1] + v[1]) / 2}`
+  return `M ${med(p0, q0)} C ${med(a1, b1)} ${med(a2, b2)} ${med(p3, q3)}`
+}
+function dibujarParticulas(chart) {
+  const serie = chart.series[0]
+  if (!serie?.group) return
+  serie.group.element.querySelector('.nexo-flujo-chispas')?.remove()
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  const capa = document.createElementNS(SVG, 'g')
+  capa.setAttribute('class', 'nexo-flujo-chispas')
+  capa.setAttribute('aria-hidden', 'true')
+  serie.points.filter(p => !p.isNode && p.to === 'sincronizado').forEach((p, i) => {
+    const eje = lineaCentral(p.shapeArgs?.d)
+    if (!eje) return
+    const d = p.shapeArgs.d
+    const grosor = Math.abs(d[0][2] - d[d.map(x => x[0]).lastIndexOf('C')][6]) || 6
+    const cuantas = Math.max(2, Math.min(7, Math.round(grosor / 9)))
+    const dur = 2.6 + i * 0.35
+    for (let k = 0; k < cuantas; k++) {
+      const c = document.createElementNS(SVG, 'circle')
+      c.setAttribute('r', String(Math.min(3.2, 1.8 + grosor / 50)))
+      c.setAttribute('class', 'nexo-flujo-chispa')
+      // Repartidas a lo ancho de la corriente, no todas por el centro.
+      const desv = ((k % 3) - 1) * Math.min(grosor * 0.25, 10)
+      c.setAttribute('transform', `translate(0 ${desv})`)
+      const mov = document.createElementNS(SVG, 'animateMotion')
+      mov.setAttribute('path', eje)
+      mov.setAttribute('dur', `${dur}s`)
+      mov.setAttribute('begin', `${-(dur / cuantas) * k}s`)
+      mov.setAttribute('repeatCount', 'indefinite')
+      c.appendChild(mov)
+      capa.appendChild(c)
+    }
+  })
+  serie.group.element.appendChild(capa)
+}
 
 export default function NexoEstadoSync({ filas = [], cargando, error, filtrosTexto, alto = 300 }) {
   const porEntidad = Object.fromEntries(filas.map(f => [f.entidad, f]))
@@ -49,7 +104,7 @@ export default function NexoEstadoSync({ filas = [], cargando, error, filtrosTex
   const sumaNodo = { ...Object.fromEntries(datos.map(d => [d.key, d.total])), ...totalDestino }
 
   const options = {
-    chart: { height: alto, spacingTop: 34, marginLeft: 92, marginRight: 96 },
+    chart: { height: alto, spacingTop: 34, marginLeft: 92, marginRight: 96, events: { render() { dibujarParticulas(this) } } },
     exporting: exportingOptions('flujo-hacia-moodle'),
     accessibility: { point: { valueDescriptionFormat: '{point.fromNode.name} a {point.toNode.name}: {point.n}' } },
     tooltip: {
@@ -62,13 +117,13 @@ export default function NexoEstadoSync({ filas = [], cargando, error, filtrosTex
     },
     plotOptions: {
       sankey: {
-        nodeWidth: 14,
+        nodeWidth: 6,
         nodePadding: 22,
         minLinkWidth: 3,
-        linkOpacity: 0.42,
+        linkOpacity: 0.55,
         curveFactor: 0.42,
         borderWidth: 0,
-        states: { hover: { linkOpacity: 0.85 }, inactive: { linkOpacity: 0.12 } },
+        states: { hover: { linkOpacity: 0.9 }, inactive: { linkOpacity: 0.15 } },
         dataLabels: {
           enabled: true,
           nodeFormatter() {
@@ -84,7 +139,7 @@ export default function NexoEstadoSync({ filas = [], cargando, error, filtrosTex
       type: 'sankey',
       name: 'Flujo hacia Moodle',
             nodes: [
-        ...ENTIDADES.map(e => ({ id: e.key, name: e.label, color: colors.navy, column: 0, dataLabels: { align: 'right', x: -14, crop: false, overflow: 'allow' } })),
+        ...ENTIDADES.map(e => ({ id: e.key, name: e.label, color: NODO_ORIGEN, column: 0, dataLabels: { align: 'right', x: -14, crop: false, overflow: 'allow' } })),
         ...DESTINOS.map(e => ({ id: e.key, name: e.label, color: e.color, column: 1, dataLabels: { align: 'left', x: 14, crop: false, overflow: 'allow' } })),
       ],
       data: enlaces,
@@ -110,7 +165,7 @@ export default function NexoEstadoSync({ filas = [], cargando, error, filtrosTex
         </div>
         {DESTINOS.map(e => (
           <div key={e.key} className="nexo-trend-summary-item">
-            <span className="nexo-trend-summary-label"><span className="nexo-trend-summary-dot" style={{ background: e.color }} />{e.label}</span>
+            <span className="nexo-trend-summary-label"><span className="nexo-trend-summary-dot" style={{ background: e.punto }} />{e.label}</span>
             <span className="nexo-trend-summary-value">{cargando || error ? '—' : numero(totalDestino[e.key])}</span>
           </div>
         ))}
