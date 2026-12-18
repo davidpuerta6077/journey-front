@@ -8,7 +8,7 @@ import { reopenForm } from '../../../services/attendance_forms/reopenForm'
 import { duplicateForm } from '../../../services/attendance_forms/duplicateForm'
 import { deleteForm } from '../../../services/attendance_forms/deleteForm'
 import ShareModal from './ShareModal'
-import { confirmEliminar, toastExito } from '../../../services/alerts'
+import { confirmAccion, confirmEliminar, toastExito } from '../../../services/alerts'
 import Paginacion from '../../../components/Paginacion'
 import '../../../styles/main/Sync/SyncUsuariosP.css'
 import '../../../styles/main/Formularios/Formularios.css'
@@ -72,6 +72,18 @@ export default function FormulariosList() {
     }
     setBusyId(null)
     return ok
+  }
+
+  // Cerrar deja el enlace público sin aceptar respuestas: se confirma, porque
+  // la gente que lo tenga abierto ya no podrá inscribirse.
+  const handleClose = async (form) => {
+    const ok = await confirmAccion({
+      title: "¿Cerrar el formulario?",
+      text: `"${form.title}" dejará de recibir inscripciones. Puedes reabrirlo después.`,
+      confirmButtonText: "Sí, cerrar",
+    })
+    if (!ok) return
+    if (await runAction(form, () => closeForm(form.id))) toastExito("Formulario cerrado")
   }
 
   const handleDelete = async (form) => {
@@ -161,13 +173,13 @@ export default function FormulariosList() {
                         <button type="button" className="onix-texto-btn" disabled={ocupado} onClick={() => setShareForm(form)}><QrCode size={15} /> Compartir</button>
                       )}
                       {form.is_owner && form.status !== 'publicado' && (
-                        <button type="button" className="onix-texto-btn" disabled={ocupado} onClick={() => runAction(form, () => publishForm(form.id))}><PlayCircle size={15} /> Publicar</button>
+                        <button type="button" className="onix-texto-btn" disabled={ocupado} onClick={async () => { if (await runAction(form, () => publishForm(form.id))) toastExito("Formulario publicado") }}><PlayCircle size={15} /> Publicar</button>
                       )}
                       {form.is_owner && form.status === 'publicado' && (
-                        <button type="button" className="onix-texto-btn" disabled={ocupado} onClick={() => runAction(form, () => closeForm(form.id))}><PauseCircle size={15} /> Cerrar</button>
+                        <button type="button" className="onix-texto-btn" disabled={ocupado} onClick={() => handleClose(form)}><PauseCircle size={15} /> Cerrar</button>
                       )}
                       {form.is_owner && form.status === 'cerrado' && (
-                        <button type="button" className="onix-texto-btn" disabled={ocupado} onClick={() => runAction(form, () => reopenForm(form.id))}><RotateCcw size={15} /> Reabrir</button>
+                        <button type="button" className="onix-texto-btn" disabled={ocupado} onClick={async () => { if (await runAction(form, () => reopenForm(form.id))) toastExito("Formulario reabierto") }}><RotateCcw size={15} /> Reabrir</button>
                       )}
                       {form.is_owner && (
                         <>

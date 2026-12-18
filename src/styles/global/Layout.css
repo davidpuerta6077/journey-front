@@ -1066,3 +1066,20 @@ main.main-content .atom-count-chip:not(.atom-count-vencidas):not(.atom-count-com
 .apariencia-muestra.es-oscura { background: #1e293b; border-color: #1e293b; }
 .apariencia-muestra-etiqueta { font-size: 0.78rem; color: #64748b; min-width: 92px; }
 .apariencia-muestra.es-oscura .apariencia-muestra-etiqueta { color: #cbd5e1; }
+
+/* Enlace "Saltar al contenido" (SideNavMain): invisible hasta recibir foco con Tab. */
+.saltar-contenido {
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  z-index: 10000;
+  padding: 10px 16px;
+  background: #2a3f6e;
+  color: #fff;
+  font-family: var(--btn-font);
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform 0.15s ease-out;
+}
+.saltar-contenido:focus { transform: none; outline: 2px solid #f9ec8f; outline-offset: 2px; }
+main#contenido:focus { outline: none; }

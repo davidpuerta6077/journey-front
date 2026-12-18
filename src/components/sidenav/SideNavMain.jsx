@@ -221,6 +221,8 @@ const Layout = () => {
 
   return (
     <div className="app">
+      {/* Primer foco de la página: salta el menú lateral y la barra superior (teclado/lector de pantalla). */}
+      <a href="#contenido" className="saltar-contenido">Saltar al contenido</a>
       {/* Gradiente de todos los íconos lucide salvo los del menú (regla svg.lucide en
           styles/global/index.css); mismos colores que las alertas del Home. Usa
           userSpaceOnUse (viewBox 24 de lucide): con objectBoundingBox los trazos
@@ -434,7 +436,7 @@ const Layout = () => {
           {megaItem && <MegaMenuPanel key={megaItem.label} item={megaItem} onClose={closeMega} onLinkClick={closeMenusOnLink} />}
         </div>
         {/* Nexo y Administrador usan el estilo de Onix-IA (esquinas rectas, títulos azul oscuro): solo apariencia, ver .estilo-hub en Layout.css */}
-        <main className={`main-content${['Nexo', 'Administrador'].includes(seccionActual?.label) ? ' estilo-hub' : ''}`}>
+        <main id="contenido" tabIndex={-1} className={`main-content${['Nexo', 'Administrador'].includes(seccionActual?.label) ? ' estilo-hub' : ''}`}>
           {seccionActual && <SectionNav key={seccionActual.label} item={seccionActual} />}
           {/* key por ruta: al navegar a otra página se reinicia el boundary y no queda
               pegado el error de la anterior. Así un fallo de una página no tumba el menú. */}
