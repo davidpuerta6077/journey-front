@@ -130,7 +130,7 @@ export default function AtomTaskModal({ id, nuevo, puedeAsignar, onClose, onSave
       <div className="modal-box" style={{ maxWidth: 640 }}>
         <div className="modal-header">
           <h3>{nuevo ? 'Nueva tarea' : 'Detalle de la tarea'}</h3>
-          <button className="modal-close" onClick={handleClose}><X size={16} /></button>
+          <button type="button" className="modal-close" aria-label="Cerrar" onClick={handleClose}><X size={16} /></button>
         </div>
 
         {loading ? (
@@ -149,33 +149,33 @@ export default function AtomTaskModal({ id, nuevo, puedeAsignar, onClose, onSave
               <div className="modal-form">
                 {error && <div className="modal-error">{error}</div>}
                 <div className="modal-field">
-                  <label>Título *</label>
-                  <input name="title" value={form.title} onChange={handleChange} placeholder="¿Qué hay que hacer?" />
+                  <label htmlFor="atom-t-title">Título *</label>
+                  <input id="atom-t-title" name="title" value={form.title} onChange={handleChange} placeholder="¿Qué hay que hacer?" />
                 </div>
                 <div className="modal-field">
-                  <label>Descripción</label>
-                  <textarea name="description" rows={3} value={form.description} onChange={handleChange} />
+                  <label htmlFor="atom-t-desc">Descripción</label>
+                  <textarea id="atom-t-desc" name="description" rows={3} value={form.description} onChange={handleChange} />
                 </div>
                 <div className="atom-detail-grid">
                   <div className="modal-field">
-                    <label>Prioridad</label>
-                    <select name="priority" value={form.priority} onChange={handleChange}>
+                    <label htmlFor="atom-t-prio">Prioridad</label>
+                    <select id="atom-t-prio" name="priority" value={form.priority} onChange={handleChange}>
                       {PRIORIDADES.map((p) => <option key={p} value={p}>{p}</option>)}
                     </select>
                   </div>
                   <div className="modal-field">
-                    <label>Estado</label>
-                    <select name="status" value={form.status} onChange={handleChange}>
+                    <label htmlFor="atom-t-estado">Estado</label>
+                    <select id="atom-t-estado" name="status" value={form.status} onChange={handleChange}>
                       {ESTADOS.map((e) => <option key={e} value={e}>{e}</option>)}
                     </select>
                   </div>
                   <div className="modal-field">
-                    <label>Fecha límite</label>
-                    <input type="date" name="due_date" value={form.due_date} onChange={handleChange} />
+                    <label htmlFor="atom-t-fecha">Fecha límite</label>
+                    <input id="atom-t-fecha" type="date" name="due_date" value={form.due_date} onChange={handleChange} />
                   </div>
                   <div className="modal-field">
-                    <label>Categoría / proyecto</label>
-                    <input name="category" value={form.category} onChange={handleChange} placeholder="Opcional" />
+                    <label htmlFor="atom-t-cat">Categoría / proyecto</label>
+                    <input id="atom-t-cat" name="category" value={form.category} onChange={handleChange} placeholder="Opcional" />
                   </div>
                 </div>
 
@@ -184,10 +184,10 @@ export default function AtomTaskModal({ id, nuevo, puedeAsignar, onClose, onSave
                   {form.assigned_to ? (
                     <div className="filters-bar" style={{ padding: 0 }}>
                       <span className="badge badge-synced">{form.assigned_to_nombre}</span>
-                      {puedeAsignar && <button type="button" className="btn-icon" onClick={quitarAsignado}><X size={13} /></button>}
+                      {puedeAsignar && <button type="button" className="btn-icon" aria-label="Quitar responsable" title="Quitar responsable" onClick={quitarAsignado}><X size={13} /></button>}
                     </div>
                   ) : puedeAsignar ? (
-                    <input placeholder="Buscar compañero por nombre o correo..." value={asignadoQuery} onChange={(e) => setAsignadoQuery(e.target.value)} />
+                    <input aria-label="Buscar responsable" placeholder="Buscar compañero por nombre o correo..." value={asignadoQuery} onChange={(e) => setAsignadoQuery(e.target.value)} />
                   ) : (
                     <p className="modal-hint">Sin asignar (tarea personal)</p>
                   )}
@@ -212,22 +212,22 @@ export default function AtomTaskModal({ id, nuevo, puedeAsignar, onClose, onSave
                   <div className="atom-subtasks-list">
                     {!nuevo && (detalle?.subtasks || []).map((s) => (
                       <label key={s.id} className={`atom-subtask-row ${s.done ? 'done' : ''}`}>
-                        <input type="checkbox" checked={s.done} onChange={() => handleToggleSubtask(s)} />
+                        <input type="checkbox" aria-label={`Marcar "${s.title}" como hecha`} checked={s.done} onChange={() => handleToggleSubtask(s)} />
                         <span>{s.title}</span>
                       </label>
                     ))}
                     {nuevo && subtareasNuevas.map((s, i) => (
                       <div key={i} className="atom-subtask-row">
                         <span>• {s}</span>
-                        <button type="button" className="btn-icon" onClick={() => quitarSubtareaNueva(i)}><Trash2 size={13} /></button>
+                        <button type="button" className="btn-icon" aria-label="Quitar subtarea" title="Quitar subtarea" onClick={() => quitarSubtareaNueva(i)}><Trash2 size={13} /></button>
                       </div>
                     ))}
                   </div>
                   {nuevo && (
                     <div className="modal-row">
-                      <input placeholder="Agregar subtarea..." value={subtareaTexto} onChange={(e) => setSubtareaTexto(e.target.value)}
+                      <input aria-label="Nueva subtarea" placeholder="Agregar subtarea..." value={subtareaTexto} onChange={(e) => setSubtareaTexto(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), agregarSubtareaNueva())} />
-                      <button type="button" className="btn-secondary" onClick={agregarSubtareaNueva}><Plus size={14} /></button>
+                      <button type="button" className="btn-secondary" aria-label="Agregar subtarea" title="Agregar subtarea" onClick={agregarSubtareaNueva}><Plus size={14} /></button>
                     </div>
                   )}
                 </div>
@@ -247,9 +247,9 @@ export default function AtomTaskModal({ id, nuevo, puedeAsignar, onClose, onSave
                   ))}
                 </div>
                 <div className="modal-row">
-                  <input placeholder="Escribe un comentario..." value={comentario} onChange={(e) => setComentario(e.target.value)}
+                  <input aria-label="Comentario" placeholder="Escribe un comentario..." value={comentario} onChange={(e) => setComentario(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), enviarComentario())} />
-                  <button type="button" className="btn-primary" onClick={enviarComentario}><Send size={14} /></button>
+                  <button type="button" className="btn-primary" aria-label="Enviar comentario" title="Enviar comentario" onClick={enviarComentario}><Send size={14} /></button>
                 </div>
               </div>
             )}

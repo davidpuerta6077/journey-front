@@ -1,47 +1,222 @@
-/* Botones para los diálogos de SweetAlert2 (src/services/alerts.js).
-   buttonsStyling:false hace que Swal no agregue su margen propio entre
-   botones (.swal2-styled), por eso cada clase trae su propio margin. */
-.swal-btn-primary {
-  background: var(--primary, #5b84ff);
-  color: #fff;
-  border: none;
-  padding: 9px 20px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 0.9rem;
-  font-weight: 500;
-  margin: 0 8px;
+/* Diálogos y avisos de SweetAlert2 (src/services/alerts.js) con el lenguaje
+   de Bravo Hub: esquinas rectas, borde completo, texto alineado a la
+   izquierda como los .modal-box, ícono pequeño en un bloque teñido y botones
+   con la identidad de .btn-primary/.btn-secondary (forma en index.css,
+   sección IDENTIDAD DE BOTONES). Sin el ícono animado de fábrica. */
+
+/* ── Fondo ── */
+.swal2-container.bh-alert-fondo.swal2-backdrop-show { background: rgba(15, 23, 42, 0.42); }
+
+/* ── Diálogo ── */
+.swal2-popup.bh-alert {
+  width: min(440px, calc(100vw - 32px));
+  padding: 22px 22px 18px;
+  border: 1px solid var(--border-soft);
+  border-radius: 0;
+  background: var(--bg-surface);
+  box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.28);
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  column-gap: 14px;
+  text-align: left;
+  font-family: var(--font-base, "Segoe UI"), sans-serif;
 }
-.swal-btn-secondary {
-  background: #f1f5f9;
-  color: #475569;
-  border: 1px solid #e2e8f0;
-  padding: 9px 20px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 0.9rem;
-  font-weight: 500;
-  margin: 0 8px;
+.swal2-popup.bh-alert > * { grid-column: 2; }
+.swal2-popup.bh-alert > .bh-alert-icon { grid-column: 1; grid-row: 1 / span 2; }
+.swal2-popup.bh-alert > .bh-alert-actions,
+.swal2-popup.bh-alert > .swal2-footer,
+.swal2-popup.bh-alert > .bh-alert-validacion { grid-column: 1 / -1; }
+
+.bh-alert-icon.swal2-icon {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  align-self: start;
 }
-.swal-btn-danger {
-  background: #fee2e2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
-  padding: 9px 20px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 0.9rem;
-  font-weight: 500;
-  margin: 0 8px;
+.bh-alert-icon .swal2-icon-content { display: flex; font-size: inherit; }
+.bh-alert-icon--info, .bh-alert-icon--aviso, .bh-alert-icon--peligro, .bh-alert-icon--exito { color: inherit; }
+.swal2-icon.bh-alert-icon--info    { background: rgba(62, 89, 150, 0.10); color: #2d4375; }
+.swal2-icon.bh-alert-icon--aviso   { background: rgba(180, 83, 9, 0.10);  color: #9a4708; }
+.swal2-icon.bh-alert-icon--peligro { background: rgba(185, 28, 28, 0.09); color: #b91c1c; }
+.swal2-icon.bh-alert-icon--exito   { background: rgba(21, 128, 61, 0.10); color: #15803d; }
+
+.swal2-title.bh-alert-title {
+  padding: 0;
+  margin: 1px 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--hub-titulo, #2d4375);
+  text-align: left;
+  text-wrap: balance;
 }
-.swal-btn-success {
-  background: #16a34a;
-  color: #fff;
-  border: none;
-  padding: 9px 20px;
-  border-radius: 8px;
-  cursor: pointer;
+.swal2-html-container.bh-alert-text {
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  text-align: left;
+  max-width: 62ch;
+}
+.swal2-input.bh-alert-input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 16px 0 0;
+  height: 40px;
+  border: 1px solid var(--border-soft);
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 0.92rem;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+}
+.swal2-input.bh-alert-input:focus { border-color: #3e5996; box-shadow: 0 0 0 3px rgba(62, 89, 150, 0.15); }
+.swal2-validation-message.bh-alert-validacion {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  justify-content: flex-start;
+  background: rgba(185, 28, 28, 0.07);
+  color: #b91c1c;
+  font-size: 0.85rem;
+}
+.swal2-validation-message.bh-alert-validacion::before { display: none; }
+
+.swal2-actions.bh-alert-actions {
+  justify-content: flex-end;
+  width: 100%;
+  margin: 20px 0 0;
+  padding: 0;
+  gap: 8px;
+}
+.swal2-popup.bh-alert .swal2-footer {
+  margin: 16px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--border-softer);
+  justify-content: flex-start;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+/* ── Botones (la forma viene de index.css) ── */
+.swal-btn-primary, .swal-btn-secondary { margin: 0; cursor: pointer; }
+button.swal-btn-primary.swal-btn-peligro { background: linear-gradient(100deg, #a61b1b, #c42a2a); }
+button.swal-btn-primary.swal-btn-peligro:hover { background: linear-gradient(100deg, #b42020, #d23434); }
+.swal-btn-primary:focus-visible, .swal-btn-secondary:focus-visible { outline: 2px solid #3e5996; outline-offset: 2px; }
+
+/* ── Movimiento: entra subiendo 6px, sin rebote ── */
+@keyframes bh-alert-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes bh-alert-sale  { to { opacity: 0; transform: translateY(4px); } }
+.bh-alert-entra { animation: bh-alert-entra 0.18s cubic-bezier(0.16, 1, 0.3, 1); }
+.bh-alert-sale  { animation: bh-alert-sale 0.12s ease-in forwards; }
+
+/* ── Aviso corto (toast) ── */
+.swal2-popup.swal2-toast.bh-toast {
+  /* La grilla del toast es la de Swal (ícono | texto); solo se cambia la piel. */
+  align-self: start;
+  height: auto;
+  width: max-content !important; /* Swal fija un ancho en línea */
+  max-width: min(360px, calc(100vw - 32px));
+  margin-top: 60px;
+  column-gap: 10px;
+  padding: 9px 16px 9px 9px;
+  border: 1px solid var(--border-soft);
+  border-radius: 0;
+  background: var(--bg-surface);
+  box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.25);
+}
+.swal2-toast .bh-toast-icon.swal2-icon {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: rgba(21, 128, 61, 0.10);
+  color: #15803d;
+}
+.swal2-toast .bh-toast-icon .swal2-icon-content { display: flex; font-size: inherit; }
+.swal2-toast .bh-toast-icon svg { width: 17px; height: 17px; }
+.swal2-toast .swal2-title.bh-toast-title {
+  margin: 0;
+  padding: 0;
   font-size: 0.9rem;
   font-weight: 500;
-  margin: 0 8px;
+  color: var(--text-primary);
+  font-family: var(--font-base, "Segoe UI"), sans-serif;
+}
+@keyframes bh-toast-entra { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+.bh-toast-entra { animation: bh-toast-entra 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.bh-toast-sale  { animation: bh-alert-sale 0.15s ease-in forwards; }
+
+/* ── Tema oscuro ── */
+:root[data-theme="dark"] .swal2-popup.bh-alert,
+:root[data-theme="dark"] .swal2-popup.swal2-toast.bh-toast { box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.55); }
+:root[data-theme="dark"] .swal2-title.bh-alert-title { color: #dbe4f6; }
+:root[data-theme="dark"] .swal2-icon.bh-alert-icon--info    { background: rgba(157, 186, 249, 0.12); color: #b7c9f2; }
+:root[data-theme="dark"] .swal2-icon.bh-alert-icon--aviso   { background: rgba(251, 191, 36, 0.12); color: #fbbf24; }
+:root[data-theme="dark"] .swal2-icon.bh-alert-icon--peligro { background: rgba(248, 113, 113, 0.12); color: #fca5a5; }
+:root[data-theme="dark"] .swal2-icon.bh-alert-icon--exito,
+:root[data-theme="dark"] .swal2-toast .bh-toast-icon.swal2-icon { background: rgba(74, 222, 128, 0.12); color: #86efac; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bh-alert-entra, .bh-alert-sale, .bh-toast-entra, .bh-toast-sale { animation-duration: 1ms; }
+}
+
+/* Celular: botones apilados a todo el ancho, la acción principal arriba
+   (con reverseButtons el confirm queda último en el DOM). */
+@media (max-width: 480px) {
+  .swal2-actions.bh-alert-actions { flex-direction: column-reverse; align-items: stretch; }
+  .swal2-actions.bh-alert-actions > button { justify-content: center; width: 100%; }
+}
+
+/* ── Avisos dentro de la página ──
+   Antes cada módulo tenía el suyo (rosa con esquinas de 6px, amarillo
+   chillón, sin ícono...). Ahora todos hablan como los diálogos: borde
+   completo teñido, esquinas rectas e ícono pequeño al inicio. Selectores con
+   "div."/"p." para ganar a las hojas de cada página (Vite las carga todas
+   globales y en distinto orden). */
+:is(div, p).sync-error, :is(div, p).reportes-error, :is(div, p).public-form-error,
+:is(div, p).modal-error, :is(div, p).asignia-aviso, :is(div, p).crep-aviso {
+  --aviso-tinta: #9f1f1f;
+  --aviso-fondo: rgba(185, 28, 28, 0.06);
+  --aviso-borde: rgba(185, 28, 28, 0.28);
+  --aviso-icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 8v4'/%3E%3Cpath d='M12 16h.01'/%3E%3C/svg%3E");
+  position: relative;
+  padding: 10px 14px 10px 38px;
+  border: 1px solid var(--aviso-borde);
+  border-radius: 0;
+  background: var(--aviso-fondo);
+  color: var(--aviso-tinta);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+/* crep-aviso ya trae su propio ícono lucide en línea: conserva su flex. */
+div.crep-aviso:has(> svg) { padding-left: 14px; }
+:is(div, p).sync-error::before, :is(div, p).reportes-error::before, :is(div, p).public-form-error::before,
+:is(div, p).modal-error::before, :is(div, p).asignia-aviso::before, :is(div, p).crep-aviso:not(:has(> svg))::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 12px;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  -webkit-mask: var(--aviso-icono) center / contain no-repeat;
+          mask: var(--aviso-icono) center / contain no-repeat;
+}
+/* Advertencias (no son errores): ámbar sobrio en vez de amarillo chillón. */
+:is(div, p).asignia-aviso, :is(div, p).crep-aviso {
+  --aviso-tinta: #8a4b08;
+  --aviso-fondo: rgba(217, 119, 6, 0.07);
+  --aviso-borde: rgba(217, 119, 6, 0.32);
+  --aviso-icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] :is(div, p):is(.sync-error, .reportes-error, .public-form-error, .modal-error) {
+  --aviso-tinta: #fca5a5; --aviso-fondo: rgba(248, 113, 113, 0.08); --aviso-borde: rgba(248, 113, 113, 0.3);
+}
+:root[data-theme="dark"] :is(div, p):is(.asignia-aviso, .crep-aviso) {
+  --aviso-tinta: #fbbf24; --aviso-fondo: rgba(251, 191, 36, 0.07); --aviso-borde: rgba(251, 191, 36, 0.28);
 }

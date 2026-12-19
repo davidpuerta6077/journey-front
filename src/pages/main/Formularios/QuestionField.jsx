@@ -1,8 +1,14 @@
 // Renderiza el input correspondiente a una pregunta del formulario público,
 // según su tipo. Se usa tanto en la vista previa (deshabilitada) como en la
 // vista pública real.
+import { useId } from 'react'
+
 export default function QuestionField({ question, value, onChange, disabled }) {
-  const common = { disabled, required: question.required }
+  // id/htmlFor y aria-describedby: sin ellos el lector de pantalla anuncia los
+  // campos sin decir qué piden (el <label> no estaba asociado al control).
+  const uid = useId()
+  const inputId = `${uid}-campo`, labelId = `${uid}-label`, helpId = `${uid}-ayuda`
+  const common = { disabled, required: question.required, id: inputId, "aria-describedby": question.help_text ? helpId : undefined }
 
   const renderInput = () => {
     switch (question.type) {
@@ -25,7 +31,7 @@ export default function QuestionField({ question, value, onChange, disabled }) {
         )
       case 'seleccion_unica':
         return (
-          <div className="public-form-choice-group">
+          <div className="public-form-choice-group" role="group" aria-labelledby={labelId}>
             {(question.options || []).map(opt => (
               <label key={opt}>
                 <input type="radio" name={`q_${question.id}`} value={opt} checked={value === opt}
@@ -38,7 +44,7 @@ export default function QuestionField({ question, value, onChange, disabled }) {
       case 'seleccion_multiple': {
         const selected = Array.isArray(value) ? value : []
         return (
-          <div className="public-form-choice-group">
+          <div className="public-form-choice-group" role="group" aria-labelledby={labelId}>
             {(question.options || []).map(opt => (
               <label key={opt}>
                 <input type="checkbox" checked={selected.includes(opt)} disabled={disabled}
@@ -68,9 +74,9 @@ export default function QuestionField({ question, value, onChange, disabled }) {
 
   return (
     <div className="modal-field">
-      <label>{question.label}{question.required ? ' *' : ''}</label>
+      <label id={labelId} htmlFor={inputId}>{question.label}{question.required ? ' *' : ''}</label>
       {renderInput()}
-      {question.help_text && <span className="public-form-help">{question.help_text}</span>}
+      {question.help_text && <span id={helpId} className="public-form-help">{question.help_text}</span>}
     </div>
   )
 }

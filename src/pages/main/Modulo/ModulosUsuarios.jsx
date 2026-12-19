@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, useRef, Fragment } from 'react'
+import { useState, useEffect, useCallback, useRef, Fragment } from 'react'
 import { useLocation } from 'react-router-dom'
 import Paginacion from '../../../components/Paginacion'
 import ColumnFilter from '../../../components/ColumnFilter'
@@ -495,7 +495,10 @@ export default function ModulosUsuarios() {
     const id = ++ultimaCarga.current
     setLoading(true)
     try {
-      const { items: data, total: count } = await fetchUsers({ search: searchDebounced, jornada: filterJornada, page, perPage })
+      const { items: data, total: count } = await fetchUsers({
+        search: searchDebounced, jornada: filterJornada, page, perPage,
+        sort: sortKey, dir: sortDir, estado: filterEstado,
+      })
       if (id !== ultimaCarga.current) return
       setItems(data)
       setTotal(count)
@@ -503,25 +506,14 @@ export default function ModulosUsuarios() {
       console.error('Error cargando usuarios:', e.message)
     }
     setLoading(false)
-  }, [searchDebounced, filterJornada, page, perPage])
+  }, [searchDebounced, filterJornada, page, perPage, sortKey, sortDir, filterEstado])
 
   useEffect(() => { loadUsers() }, [loadUsers])
 
-  // search/jornada/paginación ya los resolvió el servidor (selectUsersForSyncPage).
-  // estado y orden siguen en memoria, pero solo sobre la página actual: con
-  // ~22k usuarios ya no hay un dataset completo cargado para filtrar/ordenar.
-  const baseFiltered = useMemo(() => {
-    let data = [...items]
-    if (filterEstado === 'sincronizado')   data = data.filter(u => u._synced || (u._syncStatus?.inDB && u._syncStatus?.inMoodle))
-    else if (filterEstado === 'solo_bd')   data = data.filter(u => !u._synced && u._syncStatus?.inDB && !u._syncStatus?.inMoodle)
-    else if (filterEstado === 'pendiente') data = data.filter(u => !u._syncStatus?.inDB)
-    data.sort((a, b) => {
-      const av = a[sortKey] || ''
-      const bv = b[sortKey] || ''
-      return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
-    })
-    return data
-  }, [items, filterEstado, sortKey, sortDir])
+  // Búsqueda, jornada, estado, orden y paginación los resuelve el servidor sobre
+  // todos los usuarios (selectUsersForSyncPage). Antes estado y orden se aplicaban
+  // aquí, solo a las 10 filas de la página: "Nombre ↑" empezaba en "Juan".
+  const baseFiltered = items
 
   // Filtros por columna (estilo Excel): ahora refinan dentro de la página actual, no de todo el dataset.
   const { filtered, colProps, anyFilter, clearFilters } = useColumnFilters(baseFiltered, COL_GETTERS, () => setPage(1))
@@ -533,6 +525,7 @@ export default function ModulosUsuarios() {
   const handleSort = (key) => {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
     else { setSortKey(key); setSortDir('asc') }
+    setPage(1)
   }
 
   const toggleExpand = (id) => setExpandedRows(prev => ({ ...prev, [id]: !prev[id] }))
@@ -670,7 +663,6 @@ export default function ModulosUsuarios() {
           <option value="">Todos los estados</option>
           <option value="sincronizado">Sincronizado</option>
           <option value="solo_bd">Solo en BD</option>
-          <option value="pendiente">Pendiente</option>
         </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
         {/* allRows ya no es "todo el dataset" (no cabe en memoria): exporta solo la página cargada. */}

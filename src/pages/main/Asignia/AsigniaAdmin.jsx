@@ -111,8 +111,8 @@ const COLUMNAS_PROF_EXPORT = [
   { label: 'Nivel académico', get: p => p.nivel?.nombre || '' },
   { label: 'Alerta de horas', get: p => ({ minimo: 'Bajo el mínimo', maximo: 'Cupo alcanzado' })[p.alerta] || '' },
   { label: 'Años de experiencia', get: p => p.anios_experiencia ?? 0 },
-  { label: 'Inducción realizada', get: p => (p.induccion_realizada ? 'Sí' : 'No') },
-  { label: 'Calificación SICAU', get: p => p.calificacion_sicau ?? '' },
+  { label: 'Tutor virtual', get: p => (p.induccion_realizada ? 'Sí' : 'No') },
+  { label: 'Evaluación profesoral', get: p => p.calificacion_sicau ?? '' },
   { label: 'Habilidades', get: p => (p.habilidades || []).map(h => `${h.nombre} (${h.nivel ?? '—'}/10)`).join(', ') },
 ]
 
@@ -131,7 +131,7 @@ const COL_GETTERS_PROF = {
 // Filtros rápidos de la pestaña Profesores (lo que el líder revisa a diario).
 const RAPIDOS = [
   { v: 'minimo', label: 'Bajo el mínimo de horas', cumple: p => p.alerta === 'minimo' },
-  { v: 'induccion', label: 'Sin inducción', cumple: p => !p.induccion_realizada },
+  { v: 'induccion', label: 'Sin tutor virtual', cumple: p => !p.induccion_realizada },
   { v: 'habilidades', label: 'Sin habilidades', cumple: p => !(p.habilidades || []).length },
 ]
 
@@ -324,8 +324,8 @@ function CargaModal({ tipo = 'programacion', onClose, onCargado }) {
                 Identificación/Documento y Profesor) y el correo institucional. Así pueden entrar y postularse también los profesores que
                 no tienen cursos en la programación. Si un profesor ya existe, se actualizan sus datos. Columnas opcionales: Celular,
                 Tiempo de experiencia como docente universitario (texto libre, ej. "Entre 3 y 4 años": se toma el primer número), Fecha
-                de expedición de la cédula, Nivel académico o Nivel de formación (con el mismo nombre de Configuración), Inducción (Sí/No)
-                y Calificación SICAU (último semestre calificado); si vienen vacías no se borra lo que ya estaba guardado.
+                de expedición de la cédula, Nivel académico o Nivel de formación (con el mismo nombre de Configuración), Tutor virtual (Sí/No)
+                y Evaluación profesoral (último semestre calificado); si vienen vacías no se borra lo que ya estaba guardado.
               </p>
             ) : (
               <p className="asignia-ayuda">
@@ -445,7 +445,7 @@ function PostulacionesModal({ cursoId, onClose, onCambio, puedeDecidir }) {
                       </div>
                       <span className="asignia-post-datos">
                         CC {p.documento} · {p.correo} · {new Date(p.created_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}
-                        {' · '}Calificación SICAU: {p.calificacion_sicau ?? 'sin registrar'}
+                        {' · '}Evaluación profesoral: {p.calificacion_sicau ?? 'sin registrar'}
                       </span>
                       <span className="asignia-acciones"><VerCalificacion profesor={p} periodo={data.curso.periodo} /><VerInduccion profesor={p} /></span>
                       {p.causal && <span className="asignia-post-datos">Motivo: {p.causal}{p.motivo ? ` — "${p.motivo}"` : ''}</span>}
@@ -805,16 +805,16 @@ function ProfesorModal({ profesor, catalogos, onClose, onGuardado }) {
           </div>
           <div className="modal-row">
             <div className="modal-field">
-              <label htmlFor="prof-sicau">Calificación profesoral SICAU (opcional)</label>
+              <label htmlFor="prof-sicau">Evaluación profesoral (opcional)</label>
               <input id="prof-sicau" type="number" min={0} max={100} step="0.01" value={form.calificacion_sicau}
                 onChange={set('calificacion_sicau')} placeholder="Último semestre calificado" />
             </div>
             <div className="modal-field">
-              <span className="asignia-ayuda">Inducción institucional</span>
+              <span className="asignia-ayuda">Tutor virtual</span>
               <label className="cal-config-check" htmlFor="prof-induccion">
                 <input id="prof-induccion" type="checkbox" checked={form.induccion_realizada}
                   onChange={(e) => setForm(f => ({ ...f, induccion_realizada: e.target.checked }))} />
-                Ya realizó la inducción
+                Tiene el certificado de tutor virtual
               </label>
             </div>
           </div>
@@ -919,8 +919,8 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
             <tr>
               <th><ColumnFilter label="Profesor" {...colProps('nombre')} /></th>
               <th><ColumnFilter label={`Carga ${periodo || ''}`} {...colProps('nivel')} /></th>
-              <th><ColumnFilter label="Inducción" {...colProps('induccion')} /></th>
-              <th><ColumnFilter label="SICAU" {...colProps('sicau')} /></th>
+              <th><ColumnFilter label="Tutor virtual" {...colProps('induccion')} /></th>
+              <th><ColumnFilter label="Evaluación profesoral" {...colProps('sicau')} /></th>
               <th>Habilidades</th>
               <th className="asignia-col-acciones">Acciones</th>
             </tr>
@@ -947,12 +947,12 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
                   <AlertaHoras soloCarta nivel={p.nivel} horas={p.horasNum} alerta={p.alerta} profesor={p}
                     solicitud={periodo ? { periodo, redacto, carta: cartas[p.documento], onCarta: (c) => setCartas(m => ({ ...m, [c.documento]: c })) } : null} />
                 </td>
-                <td data-label="Inducción">
+                <td data-label="Tutor virtual">
                   {p.induccion_realizada
                     ? <span className="asignia-ok-texto"><CheckCircle2 size={15} aria-hidden="true" /> Realizada</span>
                     : <span className="asignia-pend-texto">Pendiente</span>}
                 </td>
-                <td data-label="SICAU">{p.calificacion_sicau != null ? <strong>{p.calificacion_sicau}</strong> : <span className="asignia-dato">Sin registrar</span>}</td>
+                <td data-label="Evaluación profesoral">{p.calificacion_sicau != null ? <strong>{p.calificacion_sicau}</strong> : <span className="asignia-dato">Sin registrar</span>}</td>
                 <td data-label="Habilidades"><HabilidadesProfesor habilidades={p.habilidades} /></td>
                 <td data-label="Acciones" className="asignia-col-acciones">
                   <div className="asignia-acciones">

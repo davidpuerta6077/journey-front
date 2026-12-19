@@ -18,9 +18,11 @@
 
 /* Tabla */
 .cat-tabla td { vertical-align: top; }
-.cat-tabla th:nth-child(1) { width: 24%; }
-.cat-tabla th:nth-child(2) { width: 10%; }
-.cat-tabla th:nth-child(3) { width: 20%; }
+/* Anchos por clase, no por posición: con la casilla de selección como primera
+   columna, nth-child(1) le daba el 24 % a la casilla (aquí y en Nexo). */
+.cat-tabla th.cat-col-curso { width: 24%; }
+.cat-tabla th.cat-col-codigos { width: 10%; }
+.cat-tabla th.cat-col-programa { width: 20%; }
 .cat-col-num { text-align: center; font-variant-numeric: tabular-nums; }
 .cat-obs {
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;

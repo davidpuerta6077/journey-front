@@ -219,27 +219,19 @@
 .nexo-tool-arrow { flex-shrink: 0; color: var(--text-muted); opacity: 0.6; transition: transform 0.15s, opacity 0.15s; }
 .nexo-tool-item:hover .nexo-tool-arrow { opacity: 1; transform: translateX(2px); color: var(--nexo-primary); }
 
-.nexo-activity-empty { color: var(--text-muted); font-size: 0.82rem; padding: 4px 0; }
-
-/* Actividad reciente */
-.nexo-activity-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.nexo-activity-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-softer); }
-.nexo-activity-item:last-child { border-bottom: none; }
-.nexo-activity-icon {
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: color-mix(in srgb, var(--nexo-activity-color, var(--nexo-primary)) 14%, transparent);
-  color: var(--nexo-activity-color, var(--nexo-primary));
-}
-.nexo-activity-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.nexo-activity-title { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
-.nexo-activity-desc { font-size: 0.78rem; color: var(--text-muted); }
-.nexo-activity-time { margin-left: auto; font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; padding-top: 2px; }
+/* ─── FLUJO HACIA MOODLE (NexoEstadoSync.jsx) ───
+   Misma tarjeta que el Resumen general. La columna derecha se estira a la altura
+   de la izquierda y la fila de totales baja al fondo, así queda alineada con la
+   fila de totales de la izquierda. */
+.nexo-main-grid { align-items: stretch; }
+.nexo-main-grid > .nexo-panel { display: flex; flex-direction: column; }
+.nexo-main-grid > .nexo-panel > .nexo-trend-summary { margin-top: auto; }
+.nexo-main-grid-right > .nexo-flujo { flex: 1; display: flex; flex-direction: column; }
+.nexo-flujo .nexo-panel-head { margin-bottom: 4px; }
+.nexo-flujo-alcance { font-size: 0.78rem; color: var(--text-muted); }
+.nexo-flujo-resumen { grid-template-columns: repeat(4, 1fr); margin-top: auto; }
+.nexo-flujo-nota { margin: 12px 0; font-size: 0.85rem; color: var(--text-muted); }
+.nexo-flujo .highcharts-sankey-series .highcharts-link { transition: fill-opacity 0.2s; }
 
 /* ─── RESPONSIVE ─── */
 @media (max-width: 1100px) {
@@ -249,7 +241,17 @@
 @media (max-width: 700px) {
   .nexo-kpi-row { grid-template-columns: 1fr; }
   .nexo-tools-grid { grid-template-columns: 1fr; }
-  .nexo-trend-summary { grid-template-columns: 1fr; }
+  .nexo-trend-summary, .nexo-flujo-resumen { grid-template-columns: 1fr 1fr; }
   .nexo-home-header-actions { width: 100%; }
   .nexo-search-wrap { width: 100%; }
 }
+
+/* Partículas del Flujo hacia Moodle (las agrega NexoEstadoSync en el render de
+   Highcharts): blancas con halo, sobre el degradado de las corrientes. */
+.nexo-flujo .nexo-flujo-chispa {
+  fill: #fff;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px rgba(124, 92, 255, 0.95));
+  pointer-events: none;
+}
+:root[data-theme="dark"] .nexo-flujo .nexo-flujo-chispa { filter: drop-shadow(0 0 4px rgba(155, 108, 255, 1)); }

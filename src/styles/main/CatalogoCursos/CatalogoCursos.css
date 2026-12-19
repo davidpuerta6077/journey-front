@@ -12,3 +12,40 @@
 .cat-nexo .asignia-col-check { width: 36px; text-align: center; }
 .cat-nexo .asignia-col-check input { width: 16px; height: 16px; cursor: pointer; }
 .cat-nexo .asignia-col-check input:disabled { cursor: not-allowed; opacity: 0.35; }
+
+/* Tabla de asignaturas (Nexo): anchos fijos por columna para que el nombre no
+   se parta en 4 renglones ni la columna Programas quede enorme y vacía. */
+.cat-nexo .cat-tabla { table-layout: fixed; width: 100%; }
+.cat-nexo .cat-tabla td { vertical-align: middle; }
+.cat-nexo .cat-tabla th.asignia-col-check { width: 48px; }
+.cat-nexo .cat-tabla th.ccat-col-asignatura { width: 34%; }
+.cat-nexo .cat-tabla th.ccat-col-codigos { width: 190px; }
+.cat-nexo .cat-tabla th.asignia-col-acciones { width: 112px; }
+.cat-nexo .cat-tabla .asignia-col-acciones .asignia-acciones { justify-content: flex-end; }
+.cat-nexo .ccat-nombre { font-weight: 600; color: var(--hub-titulo, #2d4375); overflow-wrap: anywhere; }
+:root[data-theme="dark"] .cat-nexo .ccat-nombre { color: #e2e8f0; }
+
+/* Códigos en línea (antes apilados uno bajo otro) y del mismo alto que los programas. */
+.cat-nexo .cat-codigos-lista { flex-direction: row; flex-wrap: wrap; gap: 4px; }
+.cat-nexo .cat-codigo, .cat-nexo .cat-hab { line-height: 1.6; padding: 1px 8px; }
+.cat-nexo .cat-hab { font-size: 0.8rem; }
+.ccat-sin-programa { font-size: 0.82rem; color: #64748b; font-style: italic; }
+:root[data-theme="dark"] .ccat-sin-programa { color: #94a3b8; }
+
+@media (max-width: 768px) {
+  .cat-nexo .cat-tabla { table-layout: auto; }
+  .cat-nexo .cat-codigos-lista { justify-content: flex-end; }
+}
+
+/* Modales de Departamentos/Programas en Nexo: sin el recuadro dentro del modal
+   (quedaba caja dentro de caja), controles del mismo alto y lista más alta. */
+.cat-nexo .cat-lista { padding: 0; border: 0; }
+.cat-nexo .cat-lista-items { max-height: min(52vh, 460px); border: 1px solid var(--border-soft); }
+.cat-nexo .cat-lista-agregar > *, .cat-nexo .ccat-programa-form > *,
+.cat-nexo .cat-lista-agregar input, .cat-nexo .ccat-programa-form input { min-height: 40px; }
+.cat-nexo .ccat-programa-form .select-buscable, .cat-nexo .ccat-programa-editar .select-buscable { width: 100%; }
+
+/* Encabezado: descripción más angosta para que los botones queden a la derecha
+   del título, alineados con él, en vez de caer debajo a la izquierda. */
+.cat-nexo .cat-barra .asignia-ayuda { max-width: 52ch; }
+.cat-nexo .cat-acciones { justify-content: flex-end; }
