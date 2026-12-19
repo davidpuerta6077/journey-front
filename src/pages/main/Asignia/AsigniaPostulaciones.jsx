@@ -12,8 +12,50 @@ import useSeleccionLote from '../../../components/useSeleccionLote'
 import RechazoPostulacion from './RechazoPostulacion'
 import { ESTADO_POST, horarioTexto } from './asigniaUtil'
 import { VerCalificacion } from './CalificacionSidem'
-import { CoincidenciaDetalle } from './PerfilProfesor'
+import { CoincidenciaDetalle, BarraCarga } from './PerfilProfesor'
 import SelectBuscable from '../../../components/SelectBuscable'
+
+const fmtH = (n) => (Number.isInteger(Number(n)) ? Number(n) : Number(n).toFixed(1))
+
+// Carga del postulante en el periodo (asignado + aceptado), contra el máximo de su
+// nivel (o 19 sin nivel), y cómo queda si se le asigna este curso.
+function CargaPostulacion({ c }) {
+  if (!c) return '—'
+  return (
+    <div className="asignia-celda">
+      <BarraCarga horas={c.horas} cursos={c.cursos.length} nivel={c.nivel} alerta={c.alerta} />
+      {c.horas_con_este != null && (
+        <span className="asignia-dato">Con este curso: <strong>{fmtH(c.horas_con_este)} de {fmtH(c.max_horas)} h</strong></span>
+      )}
+      {c.estado === 'completa' && <span className="badge badge-error">Ya tiene la carga completa</span>}
+      {c.estado === 'excede' && <span className="badge badge-error">Pasaría el máximo de {fmtH(c.max_horas)} h</span>}
+      {c.otras_en_revision > 0 && (
+        <span className="asignia-dato">Otras postulaciones en revisión: {fmtH(c.otras_en_revision)} h</span>
+      )}
+    </div>
+  )
+}
+
+// "Ver cursos asignados": lo que ya tiene en el periodo, sin ir a Profesores ni a Programación.
+function CursosAsignados({ cursos }) {
+  if (!cursos?.length) return <span className="asignia-dato">Sin cursos asignados en el periodo</span>
+  return (
+    <details className="asignia-asignados">
+      <summary>Ver cursos asignados ({cursos.length})</summary>
+      <ul>
+        {cursos.map(c => (
+          <li key={c.id}>
+            <span>{c.codigo} · {c.curso}</span>
+            <span className="asignia-dato">
+              Grupo {c.grupo || '—'} · {c.horas_semana || '—'} h/semana · {c.verificacion === 'aceptado' ? 'Aceptado' : 'Asignado, sin responder'}
+            </span>
+            <span className="asignia-dato">{horarioTexto(c.horario) || 'Sin horario'}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
 
 const FILTROS_ESTADO = [
   { v: '', label: 'Todas' },
@@ -64,10 +106,16 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
 
   const recargar = () => { setVer(v => v + 1); onCambio() }
   const aprobar = async (p) => {
+    const c = p.carga
+    const aviso = c?.estado === 'completa'
+      ? `\n\nAtención: ${p.nombre} ya tiene la carga completa (${fmtH(c.horas)} de ${fmtH(c.max_horas)} h).`
+      : c?.estado === 'excede'
+        ? `\n\nAtención: con este curso ${p.nombre} queda en ${fmtH(c.horas_con_este)} h y pasa el máximo de ${fmtH(c.max_horas)} h.`
+        : ''
     const ok = await confirmAccion({
       title: '¿Asignar el curso?',
-      text: `${p.codigo} ${p.curso} (grupo ${p.grupo || '—'}) quedará asignado y aceptado por ${p.nombre}. Las demás postulaciones de este curso se descartarán.`,
-      icon: 'question',
+      text: `${p.codigo} ${p.curso} (grupo ${p.grupo || '—'}) quedará asignado y aceptado por ${p.nombre}. Las demás postulaciones de este curso se descartarán.${aviso}`,
+      icon: aviso ? 'warning' : 'question',
       confirmButtonText: 'Sí, asignar',
     })
     if (!ok) return
@@ -117,7 +165,7 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
   }
 
   const conteo = (v) => (v ? lista.filter(p => p.estado === v).length : lista.length)
-  const columnas = puedeDecidir ? 8 : 6
+  const columnas = puedeDecidir ? 9 : 7
 
   return (
     <>
@@ -149,7 +197,7 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
       </div>
 
       <div className="table-wrapper">
-        <table className="data-table asignia-tabla">
+        <table className="data-table asignia-tabla asignia-tabla-post">
           <thead>
             <tr>
               {puedeDecidir && (
@@ -159,7 +207,7 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
                     onChange={sel.toggleTodas} />
                 </th>
               )}
-              <th>Curso</th><th>Programa</th><th>Horario</th><th>Postulante</th><th>Fecha</th>
+              <th>Curso</th><th>Programa</th><th>Horario</th><th>Postulante</th><th>Carga horaria</th><th>Fecha de postulación</th>
               <th><ColumnFilter label="Estado" {...colProps('estado')} /></th>
               {puedeDecidir && <th>Acciones</th>}
             </tr>
@@ -197,12 +245,15 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
                       <div className="asignia-celda">
                         <span>{p.nombre}</span>
                         <span className="asignia-dato">CC {p.documento} · {p.correo}</span>
-                        <span className="asignia-dato">Calificación SICAU: {p.calificacion_sicau ?? 'sin registrar'}</span>
+                        <span className="asignia-dato">Evaluación profesoral: {p.calificacion_sicau ?? 'sin registrar'}</span>
                         <CoincidenciaDetalle m={p.coincidencia} />
-                        <span><VerCalificacion profesor={p} periodo={periodo} /></span>
+                        {/* Con permiso de decidir, "Ver seguimiento" va en Acciones (la celda ya trae mucho). */}
+                        {!puedeDecidir && <span><VerCalificacion profesor={p} periodo={periodo} /></span>}
+                        <CursosAsignados cursos={p.carga?.cursos} />
                       </div>
                     </td>
-                    <td data-label="Fecha">{new Date(p.created_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                    <td data-label="Carga horaria"><CargaPostulacion c={p.carga} /></td>
+                    <td data-label="Fecha de postulación">{new Date(p.created_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</td>
                     <td data-label="Estado">
                       <div className="asignia-celda">
                         <span className={`badge ${ESTADO_POST[p.estado]?.clase || ''}`}>{ESTADO_POST[p.estado]?.label || p.estado}</span>
@@ -213,16 +264,19 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
                     </td>
                     {puedeDecidir && (
                       <td data-label="Acciones">
-                        {p.estado === 'pendiente' && abierto && rechazoId !== p.id ? (
-                          <div className="asignia-post-acciones">
-                            <button type="button" className="btn-secondary asignia-btn-fila asignia-btn-peligro" onClick={() => setRechazoId(p.id)}><XCircle size={15} /> Rechazar</button>
-                            <button type="button" className="btn-secondary asignia-btn-fila" onClick={() => aprobar(p)}><CheckCircle2 size={15} /> Asignar</button>
-                          </div>
-                        ) : p.estado !== 'pendiente' ? (
-                          <button type="button" className="btn-icon asignia-accion asignia-btn-peligro asignia-tip" onClick={() => borrar(p)}
-                            data-tip="Borrar postulación: libera al profesor para postularse de nuevo a este curso"
-                            aria-label={`Borrar la postulación de ${p.nombre}`}><Trash2 size={15} /></button>
-                        ) : '—'}
+                        <div className="asignia-post-acciones">
+                          <VerCalificacion profesor={p} periodo={periodo} />
+                          {p.estado === 'pendiente' && abierto && rechazoId !== p.id ? (
+                            <>
+                              <button type="button" className="btn-secondary asignia-btn-fila asignia-btn-peligro" onClick={() => setRechazoId(p.id)}><XCircle size={15} /> Rechazar</button>
+                              <button type="button" className="btn-secondary asignia-btn-fila" onClick={() => aprobar(p)}><CheckCircle2 size={15} /> Asignar</button>
+                            </>
+                          ) : p.estado !== 'pendiente' ? (
+                            <button type="button" className="btn-secondary asignia-btn-fila asignia-btn-peligro" onClick={() => borrar(p)}
+                              title="Libera al profesor para postularse de nuevo a este curso"
+                              aria-label={`Borrar la postulación de ${p.nombre}`}><Trash2 size={15} /> Borrar</button>
+                          ) : null}
+                        </div>
                       </td>
                     )}
                   </tr>
