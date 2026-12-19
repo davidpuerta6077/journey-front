@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "react-oidc-context";
-import { GetServiceAuth } from "./GetServiceAuth";
+import { fetchPermissions } from "./auth/fetchPermissions";
 import { fetchMyProfile } from "./perfil/fetchMyProfile";
 import { fetchSettings } from "./settings/fetchSettings";
 
@@ -85,13 +85,36 @@ export function PermissionsProvider({ children }) {
       return;
     }
 
-    let result = null;
-    for (let intento = 0; intento < INTENTOS_PERMISOS && !result; intento++) {
+    let perms = null;
+    let cargado = false;
+    let renovadoPor401 = false;
+    for (let intento = 0; intento < INTENTOS_PERMISOS && !cargado; intento++) {
       if (intento > 0) await new Promise((r) => setTimeout(r, 1000 * intento));
-      result = await GetServiceAuth('auth/permissions');
+      try {
+        perms = await fetchPermissions();
+        cargado = true;
+      } catch (error) {
+        if (error.cause?.response?.status !== 401) continue; // red/API: reintentar
+        // 401: la API rechazó el token guardado (no es un problema de
+        // conexión). Se intenta renovarlo una vez; si no se puede, la sesión
+        // guardada ya no sirve: se borra y PrivateRoute manda a /login.
+        if (!renovadoPor401) {
+          renovadoPor401 = true;
+          try {
+            await signinSilent();
+            intento--; // el reintento con el token nuevo no cuenta
+            continue;
+          } catch {
+            // sin refresh token válido
+          }
+        }
+        // vía ref: removeUser cambia en cada render de oidc (ver authRef)
+        await authRef.current.removeUser();
+        return;
+      }
     }
-    setPermissions(result?.body?.user_permissions || null);
-    setPermissionsError(!result);
+    setPermissions(perms);
+    setPermissionsError(!cargado);
     try {
       setProfile(await fetchMyProfile());
     } catch {
