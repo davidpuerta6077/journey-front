@@ -6,6 +6,7 @@ import AsigniaConfiguracion from './AsigniaConfiguracion'
 import CursosCatalogo from './CursosCatalogo'
 import AulasInventario from './AulasInventario'
 import ProgramacionModal from './ProgramacionModal'
+import CeldaProfesor from './CeldaProfesor'
 import { TIPO_CRUCE } from './calendario/calendarioUtil'
 import Paginacion from '../../../components/Paginacion'
 import ExportMenu from '../../../components/ExportMenu'
@@ -33,7 +34,7 @@ import { VerInduccion } from './InduccionDocente'
 import { liberarCurso } from '../../../services/asignia/liberarCurso'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import { usePermissions } from '../../../services/PermissionsContext'
-import { ESTADOS, ESTADO_POST, horarioTexto, DIAS_SEMANA, FRANJAS, cumpleHorario, horasDistintas, alertaHoras } from './asigniaUtil'
+import { ESTADOS, ESTADO_POST, TONOS, horarioTexto, DIAS_SEMANA, FRANJAS, cumpleHorario, horasDistintas, alertaHoras } from './asigniaUtil'
 import { MarcaEstado, MarcaAlerta, CoincidenciaDetalle, AvatarProfesor, RequerimientosChecks, AlertaHoras, CopiarDato, BarraCarga } from './PerfilProfesor'
 import { listarSolicitudesHoras } from '../../../services/asignia/listarSolicitudesHoras'
 import SolicitudesTutor from './SolicitudesTutor'
@@ -127,6 +128,7 @@ const COL_GETTERS_PROF = {
   nivel: p => (p.nivel ? `${p.nivel.nombre}${p.alerta === 'minimo' ? ' · bajo el mínimo' : p.alerta === 'maximo' ? ' · cupo alcanzado' : ''}` : 'Sin nivel'),
   induccion: p => (p.induccion_realizada ? 'Certificado' : 'Sin certificado'),
   sicau: p => (p.calificacion_sicau ?? 'Sin registrar').toString(),
+  habilidades: p => { const n = p.habilidades?.length || 0; return (n === 0 ? 'Sin habilidades' : `${n} habilidad${n > 1 ? 'es' : ''}`) },
 }
 
 // Filtros rápidos de la pestaña Profesores (lo que el líder revisa a diario).
@@ -140,25 +142,18 @@ const RAPIDOS = [
 function HabilidadesProfesor({ habilidades = [] }) {
   if (!habilidades.length) return <span className="asignia-dato">Sin habilidades</span>
   const orden = [...habilidades].sort((x, y) => (y.nivel || 0) - (x.nivel || 0))
-  const chip = (h) => <li key={h.id} className="asignia-hab-chip">{h.nombre}<strong>{h.nivel ?? '—'}</strong></li>
+  const chip = (h) => <li key={h.id} className="asignia-hab-chip" title={`${h.nombre}: nivel ${h.nivel ?? '—'} de 10`}><span>{h.nombre}</span><strong>{h.nivel ?? '—'}</strong></li>
   return (
     <div className="asignia-habilidades">
-      <ul className="asignia-hab-chips" aria-label="Habilidades con su nivel de 1 a 10">{orden.slice(0, 2).map(chip)}</ul>
-      {orden.length > 2 && (
+      <ul className="asignia-hab-chips" aria-label="Habilidades con su nivel de 1 a 10">{orden.slice(0, 3).map(chip)}</ul>
+      {orden.length > 3 && (
         <details>
-          <summary>+{orden.length - 2} más</summary>
-          <ul className="asignia-hab-chips">{orden.slice(2).map(chip)}</ul>
+          <summary>+{orden.length - 3} más</summary>
+          <ul className="asignia-hab-chips">{orden.slice(3).map(chip)}</ul>
         </details>
       )}
     </div>
   )
-}
-
-// "Ruben Dario Fonnegra Tarazona" -> "RF": nombre y primer apellido (o las dos primeras palabras).
-function iniciales(nombre) {
-  const p = String(nombre || '').trim().split(/\s+/).filter(Boolean)
-  const segunda = p.length >= 4 ? p[2] : p[1]
-  return ((p[0]?.[0] || '') + (segunda?.[0] || '')).toUpperCase()
 }
 
 function EstadoBadge({ estado }) {
@@ -692,7 +687,7 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
               <th><ColumnFilter label={`Carga ${periodo || ''}`} {...colProps('nivel')} /></th>
               <th><ColumnFilter label="Tutor virtual" {...colProps('induccion')} /></th>
               <th><ColumnFilter label="Evaluación profesoral" {...colProps('sicau')} /></th>
-              <th>Habilidades</th>
+              <th><ColumnFilter label="Habilidades" {...colProps('habilidades')} /></th>
               <th className="asignia-col-acciones">Acciones</th>
             </tr>
           </thead>
@@ -702,16 +697,12 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
             ) : visibles.map(p => (
               <tr key={p.id}>
                 <td data-label="Profesor">
-                  <div className="asignia-prof-celda">
-                    <AvatarProfesor url={p.url_imagen_perfil} nombre={p.nombre} tamano={44} ampliable />
-                    <div className="asignia-celda">
-                      <strong>{p.nombre}</strong>
-                      <span className="asignia-dato"><CopiarDato texto={p.documento} etiqueta="Documento" /></span>
-                      {p.correo && <span className="asignia-dato"><CopiarDato texto={p.correo} etiqueta="Correo" /></span>}
-                      {p.celular && <span className="asignia-dato"><CopiarDato texto={p.celular} etiqueta="Celular" /></span>}
-                      {p.vinculacion && <span className="asignia-dato">{p.vinculacion}</span>}
-                    </div>
-                  </div>
+                  <CeldaProfesor nombre={p.nombre} documento={p.documento} correo={p.correo}
+                    avatar={<AvatarProfesor url={p.url_imagen_perfil} nombre={p.nombre} tamano={32} ampliable />}>
+                    <span className="pc-linea pc-sec pc-contacto"><CopiarDato texto={p.documento} etiqueta="Documento" /></span>
+                    {p.celular && <span className="pc-linea pc-sec pc-contacto"><CopiarDato texto={p.celular} etiqueta="Celular" /></span>}
+                    {p.vinculacion && <span className="pc-linea pc-sec">{p.vinculacion}</span>}
+                  </CeldaProfesor>
                 </td>
                 <td data-label="Carga">
                   <BarraCarga horas={p.horasNum} cursos={p.cursos} nivel={p.nivel} alerta={p.alerta} />
@@ -719,11 +710,9 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
                     solicitud={periodo ? { periodo, redacto, carta: cartas[p.documento], onCarta: (c) => setCartas(m => ({ ...m, [c.documento]: c })) } : null} />
                 </td>
                 <td data-label="Tutor virtual">
-                  {p.induccion_realizada
-                    ? <span className="asignia-ok-texto"><CheckCircle2 size={15} aria-hidden="true" /> Certificado</span>
-                    : <span className="asignia-pend-texto">Sin certificado</span>}
+                  <MarcaEstado t={p.induccion_realizada ? TONOS.aceptado : TONOS.responder} label={p.induccion_realizada ? 'Certificado' : 'Sin certificado'} />
                 </td>
-                <td data-label="Evaluación profesoral">{p.calificacion_sicau != null ? <strong>{p.calificacion_sicau}</strong> : <span className="asignia-dato">Sin registrar</span>}</td>
+                <td data-label="Evaluación profesoral">{p.calificacion_sicau != null ? <strong className="pc-principal">{p.calificacion_sicau}</strong> : <span className="pc-sec">Sin registrar</span>}</td>
                 <td data-label="Habilidades"><HabilidadesProfesor habilidades={p.habilidades} /></td>
                 <td data-label="Acciones" className="asignia-col-acciones">
                   <div className="asignia-acciones">
@@ -1139,24 +1128,7 @@ export default function AsigniaAdmin() {
                       ) : <span className="pc-sec">Sin horario</span>}
                     </td>
                     <td data-label="Profesor">
-                      {c.profesor_nombre ? (
-                        <div className="pc-profesor">
-                          <span className="pc-iniciales" aria-hidden="true">{iniciales(c.profesor_nombre)}</span>
-                          <div className="pc-celda">
-                            <span className="pc-linea pc-principal" title={[c.profesor_nombre, c.profesor_documento && `CC ${c.profesor_documento}`].filter(Boolean).join('\n')}>{c.profesor_nombre}</span>
-                            <span className="pc-linea pc-sec pc-contacto">
-                              {c.profesor_correo ? <CopiarDato texto={c.profesor_correo} etiqueta="Correo" />
-                                : c.profesor_documento ? <CopiarDato texto={c.profesor_documento} etiqueta="Documento" /> : 'Sin correo'}
-                            </span>
-                            <span className="pc-linea-libre"><CoincidenciaDetalle m={c.coincidencia} /></span>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="pc-profesor pc-vacante">
-                          <span className="pc-iniciales" aria-hidden="true" />
-                          <div className="pc-celda"><span className="pc-linea pc-sec">Vacante</span></div>
-                        </div>
-                      )}
+                      <CeldaProfesor nombre={c.profesor_nombre} documento={c.profesor_documento} correo={c.profesor_correo} coincidencia={c.coincidencia} />
                     </td>
                     <td data-label="Horas profesor" className="pc-num" title="Suma de horas semanales de los cursos asignados o aceptados del profesor en el periodo">
                       {c.horas_profesor === null ? <span className="pc-sec">—</span> : (

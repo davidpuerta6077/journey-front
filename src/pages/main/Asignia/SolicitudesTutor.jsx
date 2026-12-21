@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { CheckCircle2, Search } from 'lucide-react'
 import ExportMenu from '../../../components/ExportMenu'
 import { MarcaEstado } from './PerfilProfesor'
+import CeldaProfesor from './CeldaProfesor'
 import { listarSolicitudesTutor } from '../../../services/asignia/listarSolicitudesTutor'
 import { matricularSolicitudTutor } from '../../../services/asignia/matricularSolicitudTutor'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
@@ -82,18 +83,19 @@ export default function SolicitudesTutor({ puedeDecidir }) {
       <div className="table-wrapper">
         <table className="data-table asignia-tabla">
           <thead>
-            <tr><th><ColumnFilter label="Profesor" {...colProps('nombre')} /></th><th><ColumnFilter label="Documento" {...colProps('documento')} /></th>
-              <th><ColumnFilter label="Correo institucional" {...colProps('correo')} /></th><th><ColumnFilter label="Solicitada" {...colProps('solicitada')} /></th>
+            <tr><th><ColumnFilter label="Profesor" {...colProps('nombre')} /></th><th><ColumnFilter label="Solicitada" {...colProps('solicitada')} /></th>
               <th><ColumnFilter label="Estado" {...colProps('estado')} /></th>{puedeDecidir && <th>Acciones</th>}</tr>
           </thead>
           <tbody>
             {porColumna.length === 0 ? (
-              <tr><td colSpan={puedeDecidir ? 6 : 5} className="asignia-sin-filas">No hay solicitudes de matrícula a Tutor Virtual.</td></tr>
+              <tr><td colSpan={puedeDecidir ? 4 : 3} className="asignia-sin-filas">No hay solicitudes de matrícula a Tutor Virtual.</td></tr>
             ) : pag.visibles.map(s => (
               <tr key={s.id}>
-                <td data-label="Profesor">{s.nombre}</td>
-                <td data-label="Documento">{s.documento}</td>
-                <td data-label="Correo institucional">{s.correo}</td>
+                <td data-label="Profesor">
+                  <CeldaProfesor nombre={s.nombre} documento={s.documento} correo={s.correo}>
+                    <span className="pc-linea pc-sec">CC {s.documento}</span>
+                  </CeldaProfesor>
+                </td>
                 <td data-label="Solicitada">{fecha(s.created_at)}</td>
                 <td data-label="Estado">
                   <div className="asignia-celda">

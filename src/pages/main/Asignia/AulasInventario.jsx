@@ -9,6 +9,8 @@ import { listarDepartamentos } from '../../../services/courseCatalog/listarDepar
 import { obtenerPeriodos } from '../../../services/asignia/obtenerPeriodos'
 import { alertError, confirmEliminar, toastExito } from '../../../services/alerts'
 import SelectBuscable from '../../../components/SelectBuscable'
+import ColumnFilter from '../../../components/ColumnFilter'
+import useColumnFilters from '../../../components/useColumnFilters'
 import { finBloque, etiquetaBloque } from './aulasUtil'
 import '../../../styles/main/Asignia/CursosCatalogo.css'
 import '../../../styles/main/Asignia/Aulas.css'
@@ -16,6 +18,13 @@ import '../../../styles/main/Asignia/Aulas.css'
 const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase()
 const cuentaBloques = (disp) => Object.values(disp || {}).reduce((n, l) => n + l.length, 0)
 const ocupadosDe = (oc) => Object.values(oc || {}).reduce((n, d) => n + Object.keys(d).length, 0)
+const COL_GETTERS_AULA = {
+  aula: a => a.codigo,
+  departamento: a => a.departamento || '—',
+  disponibles: a => String(a.disp),
+  ocupados: a => (!a.ocup ? 'Libre' : a.ocup >= a.disp ? 'Lleno' : 'Con clases'),
+  recursos: a => (a.recursos ? 'Con recursos' : 'Sin recursos'),
+}
 
 // Cuadrícula día x bloque. Modo edición: casillas marcables (disponibilidad).
 // Modo ocupación: libre / ocupado (curso y grupo) / no disponible.
@@ -218,7 +227,7 @@ export default function AulasInventario({ periodo: periodoInicial, puedeEditar }
   const [periodoElegido, setPeriodo] = useState(null) // null = el periodo de la programación
   const periodo = periodoElegido ?? (periodoInicial || '')
   const [oc, setOc] = useState({ periodo: null, datos: {} })
-  const ocupacion = periodo && oc.periodo === periodo ? oc.datos : {}
+  const ocupacion = useMemo(() => (periodo && oc.periodo === periodo ? oc.datos : {}), [periodo, oc])
   const [busqueda, setBusqueda] = useState('')
   const [dep, setDep] = useState('')
   const [editando, setEditando] = useState(null) // aula | 'nueva'
@@ -241,6 +250,8 @@ export default function AulasInventario({ periodo: periodoInicial, puedeEditar }
     return aulas.filter(a => (!dep || String(a.departamento_id) === dep)
       && (!q || [a.codigo, a.nombre, a.departamento, a.recursos].some(v => sinTildes(v).includes(q))))
   }, [aulas, busqueda, dep])
+  const conConteo = useMemo(() => filtradas.map(a => ({ ...a, disp: cuentaBloques(a.disponibilidad), ocup: ocupadosDe(ocupacion[a.codigo]) })), [filtradas, ocupacion])
+  const { filtered: porColumna, colProps, anyFilter, clearFilters } = useColumnFilters(conConteo, COL_GETTERS_AULA)
 
   const borrar = async (a) => {
     const ok = await confirmEliminar({ title: `¿Borrar el aula ${a.codigo}?`, text: `${a.nombre} saldrá del inventario. Si tiene clases en la programación no se podrá borrar.` })
@@ -278,9 +289,9 @@ export default function AulasInventario({ periodo: periodoInicial, puedeEditar }
           <option value="">Sin periodo</option>
           {periodos.map(p => <option key={p} value={p}>Ocupación {p}</option>)}
         </SelectBuscable>
-        {(busqueda || dep) && <button className="btn-secondary" onClick={() => { setBusqueda(''); setDep('') }}><X size={14} /> Limpiar</button>}
+        {(busqueda || dep || anyFilter) && <button className="btn-secondary" onClick={() => { setBusqueda(''); setDep(''); clearFilters() }}><X size={14} /> Limpiar</button>}
         <div className="cat-filtros-fin">
-          <span className="results-count">{filtradas.length} aula{filtradas.length !== 1 ? 's' : ''}</span>
+          <span className="results-count">{porColumna.length} aula{porColumna.length !== 1 ? 's' : ''}</span>
         </div>
       </div>
 
@@ -294,20 +305,19 @@ export default function AulasInventario({ periodo: periodoInicial, puedeEditar }
           <table className="data-table asignia-tabla">
             <thead>
               <tr>
-                <th>Aula</th>
-                <th>Departamento</th>
-                <th className="cat-col-num">Bloques disponibles</th>
-                <th className="cat-col-num">{periodo ? `Ocupados ${periodo}` : 'Ocupados'}</th>
-                <th>Recursos</th>
+                <th><ColumnFilter label="Aula" {...colProps('aula')} /></th>
+                <th><ColumnFilter label="Departamento" {...colProps('departamento')} /></th>
+                <th className="cat-col-num"><ColumnFilter label="Bloques disponibles" {...colProps('disponibles')} /></th>
+                <th className="cat-col-num"><ColumnFilter label={periodo ? `Ocupados ${periodo}` : 'Ocupados'} {...colProps('ocupados')} /></th>
+                <th><ColumnFilter label="Recursos" {...colProps('recursos')} /></th>
                 <th className="asignia-col-acciones">Acciones</th>
               </tr>
             </thead>
             <tbody>
-              {filtradas.length === 0 ? (
+              {porColumna.length === 0 ? (
                 <tr><td colSpan={6} className="asignia-sin-filas">No hay aulas con estos filtros.</td></tr>
-              ) : filtradas.map(a => {
-                const disp = cuentaBloques(a.disponibilidad)
-                const ocup = ocupadosDe(ocupacion[a.codigo])
+              ) : porColumna.map(a => {
+                const { disp, ocup } = a
                 return (
                   <tr key={a.codigo}>
                     <td data-label="Aula"><div className="asignia-celda"><strong>{a.codigo}</strong><span className="asignia-dato">{a.nombre}</span></div></td>
