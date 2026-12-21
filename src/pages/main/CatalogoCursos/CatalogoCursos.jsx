@@ -314,7 +314,9 @@ function AsignaturaModal({ asignatura, programas, onClose, onGuardado }) {
   )
 }
 
-export default function CatalogoCursos() {
+// Catálogo académico global: el mismo dato se ve y se edita en Nexo y en
+// Configuración (incrustado = sin título propio, la sección de Configuración lo pone).
+export default function CatalogoCursos({ incrustado = false }) {
   const [departamentos, setDepartamentos] = useState([])
   const [programas, setProgramas] = useState([])
   const [asignaturas, setAsignaturas] = useState(null)
@@ -388,8 +390,8 @@ export default function CatalogoCursos() {
     <div className="cat-pagina cat-nexo">
       <div className="cat-barra">
         <div>
-          <h2 className="cat-titulo">Asignaturas y Programas</h2>
-          <p className="asignia-ayuda">Departamentos, programas y asignaturas (con sus códigos) para estandarizar la Carga Masiva de Cursos.</p>
+          {!incrustado && <h2 className="cat-titulo">Asignaturas y Programas</h2>}
+          <p className="asignia-ayuda">Catálogo único del sitio: lo usan Nexo (Carga Masiva, cursos, usuarios) y Mi cátedra (cursos, programación, aulas). Lo que cambies aquí cambia en todos lados.</p>
         </div>
         <div className="cat-acciones">
           <button className="btn-secondary" onClick={() => setListasAbiertas('departamentos')}><Layers size={15} /> Crear o revisar departamentos</button>

@@ -9,9 +9,7 @@ import { actualizarCatalogoCurso } from '../../../services/asignia/actualizarCat
 import { borrarCatalogoCurso } from '../../../services/asignia/borrarCatalogoCurso'
 import { cargarCatalogoCursos } from '../../../services/asignia/cargarCatalogoCursos'
 import { listarProgramas } from '../../../services/asignia/listarProgramas'
-import { crearPrograma } from '../../../services/asignia/crearPrograma'
-import { actualizarPrograma } from '../../../services/asignia/actualizarPrograma'
-import { borrarPrograma } from '../../../services/asignia/borrarPrograma'
+import { listarAsignaturas } from '../../../services/courseCatalog/listarAsignaturas'
 import { listarAreas } from '../../../services/asignia/listarAreas'
 import { crearArea } from '../../../services/asignia/crearArea'
 import { actualizarArea } from '../../../services/asignia/actualizarArea'
@@ -114,54 +112,32 @@ function HabilidadesSelector({ catalogo, valor, onChange, id }) {
   )
 }
 
-// Códigos de asignatura: uno o varios (todos conviven; la programación trae uno u otro).
-function CodigosSelector({ valor, onChange, id }) {
-  const [q, setQ] = useState('')
-  const agregar = () => {
-    const nuevos = q.split(/[/,;\s]+/).map(c => c.trim().toUpperCase()).filter(c => c && !valor.includes(c))
-    if (nuevos.length) onChange([...valor, ...nuevos])
-    setQ('')
-  }
-  return (
-    <div className="cat-codigos">
-      <div className="cat-codigos-entrada">
-        <input id={id} type="text" maxLength={40} placeholder="Ej. ET0113" value={q} onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregar() } }} />
-        <button type="button" className="btn-secondary" onClick={agregar} disabled={!q.trim()}><Plus size={15} /> Agregar</button>
-      </div>
-      {valor.length > 0 && (
-        <ul className="asignia-chips cat-chips-form" aria-label="Códigos del curso">
-          {valor.map(c => (
-            <li key={c} className="asignia-chip cat-chip-codigo">
-              {c}
-              <button type="button" onClick={() => onChange(valor.filter(x => x !== c))} aria-label={`Quitar el código ${c}`}><X size={13} /></button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
-function CursoCatalogoModal({ curso, programas, areas, habilidades, onClose, onGuardado }) {
+// Nombre y códigos son los de la asignatura del catálogo global (Asignaturas y Programas):
+// aquí se elige la asignatura y se le pone el perfil de Mi cátedra para ese programa.
+function CursoCatalogoModal({ curso, programas, areas, habilidades, asignaturas, onClose, onGuardado }) {
   const [f, setF] = useState(() => ({
     programa_id: curso?.programa_id ? String(curso.programa_id) : '',
     area_id: curso?.area_id ? String(curso.area_id) : '',
-    nombre: curso?.nombre || '',
-    codigos: curso?.codigos || [],
+    asignatura_id: curso?.asignatura_id ? String(curso.asignatura_id) : '',
     req_anios: String(curso?.req_anios ?? 0),
     habilidades: (curso?.habilidades || []).map(h => h.nombre),
     observacion: curso?.observacion || '',
   }))
   const [guardando, setGuardando] = useState(false)
   const set = (k) => (e) => setF(x => ({ ...x, [k]: e.target.value }))
-  const listo = f.programa_id && f.area_id && f.nombre.trim() && f.codigos.length && f.habilidades.length && f.req_anios !== ''
+  const listo = f.programa_id && f.area_id && f.asignatura_id && f.habilidades.length && f.req_anios !== ''
+  // Primero las asignaturas del programa elegido; luego el resto del catálogo.
+  const opciones = useMemo(() => {
+    const delPrograma = (a) => a.programas.some(p => String(p.id) === f.programa_id)
+    return [...asignaturas.filter(delPrograma), ...asignaturas.filter(a => !delPrograma(a))]
+  }, [asignaturas, f.programa_id])
+  const elegida = asignaturas.find(a => String(a.id) === f.asignatura_id)
 
   const guardar = async (e) => {
     e.preventDefault()
     if (!listo) return
     setGuardando(true)
-    const datos = { ...f, programa_id: Number(f.programa_id), area_id: Number(f.area_id), req_anios: Number(f.req_anios) }
+    const datos = { ...f, programa_id: Number(f.programa_id), area_id: Number(f.area_id), asignatura_id: Number(f.asignatura_id), req_anios: Number(f.req_anios) }
     try {
       if (curso) await actualizarCatalogoCurso(curso.id, datos)
       else await crearCatalogoCurso(datos)
@@ -198,13 +174,15 @@ function CursoCatalogoModal({ curso, programas, areas, habilidades, onClose, onG
               </SelectBuscable>
             </div>
             <div className="modal-field cat-ancho">
-              <label htmlFor="cat-nombre">Curso <span className="cat-req" aria-hidden="true">*</span></label>
-              <input id="cat-nombre" type="text" required maxLength={200} placeholder="Ej. Álgebra lineal" value={f.nombre} onChange={set('nombre')} />
-            </div>
-            <div className="modal-field">
-              <label htmlFor="cat-codigo">Códigos de asignatura <span className="cat-req" aria-hidden="true">*</span></label>
-              <CodigosSelector id="cat-codigo" valor={f.codigos} onChange={(codigos) => setF(x => ({ ...x, codigos }))} />
-              <span className="asignia-ayuda">Si el curso tiene dos códigos, agrega ambos: la programación encuentra el curso por cualquiera.</span>
+              <label htmlFor="cat-asignatura">Asignatura <span className="cat-req" aria-hidden="true">*</span></label>
+              <SelectBuscable id="cat-asignatura" required value={f.asignatura_id} onChange={set('asignatura_id')}>
+                <option value="">Elige la asignatura</option>
+                {opciones.map(a => <option key={a.id} value={a.id}>{a.nombre} ({a.codigos.join(' / ')})</option>)}
+              </SelectBuscable>
+              <span className="asignia-ayuda">
+                {elegida ? <>Códigos: <b>{elegida.codigos.join(' / ')}</b>. </> : null}
+                El nombre y los códigos se editan en Configuración &gt; Asignaturas y programas (o en Nexo).
+              </span>
             </div>
             <div className="modal-field">
               <label htmlFor="cat-anios">Años mínimos de experiencia <span className="cat-req" aria-hidden="true">*</span></label>
@@ -333,19 +311,18 @@ function HabilidadesModal({ onCambio, onClose }) {
   )
 }
 
-function ProgramasAreasModal({ programas, areas, onCambio, onClose }) {
+function ProgramasAreasModal({ areas, onCambio, onClose }) {
   return (
     <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal-box asignia-modal cat-modal" role="dialog" aria-modal="true" aria-labelledby="cat-pa-titulo">
         <div className="modal-header">
-          <h3 id="cat-pa-titulo">Programas y áreas</h3>
+          <h3 id="cat-pa-titulo">Áreas</h3>
           <button className="modal-close" onClick={onClose} aria-label="Cerrar">✕</button>
         </div>
         <div className="modal-form">
-          <p className="asignia-ayuda">Son las opciones de los desplegables de los cursos y los nombres válidos en la carga masiva.</p>
+          <p className="asignia-ayuda">Son las opciones del desplegable de área y los nombres válidos en la carga masiva.
+            Los programas y las asignaturas son los del catálogo global: se editan en Configuración &gt; Asignaturas y programas.</p>
           <div className="cat-listas">
-            <ListaSimple titulo="Programas" singular="Programa" items={programas} onCambio={onCambio}
-              crear={crearPrograma} renombrar={actualizarPrograma} borrar={borrarPrograma} />
             <ListaSimple titulo="Áreas" singular="Área" f items={areas} onCambio={onCambio}
               crear={crearArea} renombrar={actualizarArea} borrar={borrarArea} />
           </div>
@@ -402,7 +379,7 @@ function CargaCursosModal({ onClose, onCargado }) {
               Sube el Excel (.xlsx) con las columnas Programa, Área, Curso, Habilidades o aptitudes y Código de asignatura; Años
               mínimos y Observación son opcionales. Separa las habilidades con punto y coma (;). Va una fila por código: si un curso
               tiene dos códigos, repite la fila con el otro y quedan como un solo curso con las mismas habilidades. Si el curso ya
-              existe se actualiza; ningún curso se borra. Programa y Área deben existir en "Programas y áreas".
+              existe se actualiza; ningún curso se borra. El programa debe existir en el catálogo global y el área en "Áreas"; si un código no está en el catálogo global, la asignatura se crea allá.
             </p>
             <a className="asignia-enlace-formato" href={FORMATO_CURSOS} download><Download size={15} /> Descargar formato guía</a>
             <div className="modal-field">
@@ -432,6 +409,7 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
   const [programas, setProgramas] = useState([])
   const [areas, setAreas] = useState([])
   const [habilidades, setHabilidades] = useState([])
+  const [asignaturas, setAsignaturas] = useState([])
   const [busqueda, setBusqueda] = useState('')
   const [programa, setPrograma] = useState('')
   const [area, setArea] = useState('')
@@ -443,7 +421,7 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
   const [accion, setAccion] = useState(null) // 'nuevo' | 'cargar'
   const [borrando, setBorrando] = useState(false)
 
-  const cargarListas = useCallback(() => Promise.all([listarProgramas(), listarAreas()])
+  const cargarListas = useCallback(() => Promise.all([listarProgramas(), listarAreas(), listarAsignaturas().then(setAsignaturas)])
     .then(([p, a]) => { setProgramas(p); setAreas(a) }).catch(e => alertError(e.message)), [])
   const cargar = useCallback(() => Promise.all([listarCatalogoCursos(), listarRequerimientos()])
     .then(([c, h]) => { setCursos(c); setHabilidades(h) })
@@ -502,7 +480,7 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
   }
 
   const modalCurso = (editando || accion === 'nuevo') && (
-    <CursoCatalogoModal curso={editando} programas={programas} areas={areas} habilidades={habilidades}
+    <CursoCatalogoModal curso={editando} programas={programas} areas={areas} habilidades={habilidades} asignaturas={asignaturas}
       onClose={() => { setEditando(null); setAccion(null) }} onGuardado={recargar} />
   )
   const modales = (
@@ -510,7 +488,7 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
       {modalCurso}
       {accion === 'cargar' && <CargaCursosModal onClose={() => setAccion(null)} onCargado={recargar} />}
       {habAbiertas && <HabilidadesModal onCambio={recargar} onClose={() => setHabAbiertas(false)} />}
-      {listasAbiertas && <ProgramasAreasModal programas={programas} areas={areas} onCambio={recargar} onClose={() => setListasAbiertas(false)} />}
+      {listasAbiertas && <ProgramasAreasModal areas={areas} onCambio={recargar} onClose={() => setListasAbiertas(false)} />}
     </>
   )
 
@@ -519,7 +497,7 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
   const acciones = (
     <div className="cat-acciones">
       <a className="btn-secondary" href={FORMATO_CURSOS} download><Download size={15} /> Formato guía</a>
-      {puedeConfig && <button className="btn-secondary" onClick={() => setListasAbiertas(true)}><Layers size={15} /> Programas y áreas</button>}
+      {puedeConfig && <button className="btn-secondary" onClick={() => setListasAbiertas(true)}><Layers size={15} /> Áreas</button>}
       {puedeEditar && <button className="btn-secondary" onClick={() => setHabAbiertas(true)}><Sparkles size={15} /> Habilidades</button>}
       {puedeEditar && (
         <>
