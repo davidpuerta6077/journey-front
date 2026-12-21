@@ -8,8 +8,8 @@ function iniciales(nombre) {
 }
 
 // Celda de profesor de las tablas de Mi cátedra (Programación y Postulaciones):
-// iniciales, nombre, correo copiable, coincidencia de habilidades y lo que se agregue debajo.
-export default function CeldaProfesor({ nombre, documento, correo, coincidencia, avatar, vacio = 'Vacante', children }) {
+// iniciales, nombre, correo copiable, tipo de contratación, coincidencia de habilidades y lo que se agregue debajo.
+export default function CeldaProfesor({ nombre, documento, correo, vinculacion, coincidencia, avatar, vacio = 'Vacante', children }) {
   if (!nombre) {
     return (
       <div className="pc-profesor pc-vacante">
@@ -27,6 +27,7 @@ export default function CeldaProfesor({ nombre, documento, correo, coincidencia,
           {correo ? <CopiarDato texto={correo} etiqueta="Correo" />
             : documento ? <CopiarDato texto={documento} etiqueta="Documento" /> : 'Sin correo'}
         </span>
+        {vinculacion && <span className="pc-linea pc-sec" title="Tipo de contratación">{vinculacion}</span>}
         {coincidencia && <span className="pc-linea-libre"><CoincidenciaDetalle m={coincidencia} /></span>}
         {children}
       </div>

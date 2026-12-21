@@ -80,6 +80,7 @@ const COLUMNAS_EXPORT = [
   { label: 'H. semana', get: c => c.horas_semana },
   { label: 'Días y horario', get: c => horarioTexto(c.horario) },
   { label: 'Profesor', get: c => c.profesor_nombre },
+  { label: 'Tipo de contratación', get: c => c.profesor_vinculacion || '' },
   { label: 'Documento', get: c => c.profesor_documento },
   { label: 'Correo institucional', get: c => c.profesor_correo },
   { label: 'Horas acumuladas del profesor', get: c => c.horas_profesor ?? '' },
@@ -97,6 +98,7 @@ const COL_GETTERS = {
   jornada: c => c.jornada || '—',
   horario: c => [...new Set((c.horario || []).map(h => h.dia))].join(', ') || '—',
   profesor: c => c.profesor_nombre || '—',
+  contratacion: c => (c.profesor_nombre ? c.profesor_vinculacion || 'Sin dato' : 'Vacante'),
   horas: c => (c.horas_profesor === null ? '—' : `${c.horas_profesor} h`),
   verificacion: c => ESTADOS[c.verificacion]?.label || c.verificacion,
 }
@@ -122,7 +124,7 @@ const COL_GETTERS_PROF = {
   documento: p => p.documento,
   nombre: p => p.nombre,
   correo: p => p.correo || '—',
-  vinculacion: p => p.vinculacion || '—',
+  vinculacion: p => p.vinculacion || 'Sin dato',
   cursos: p => String(p.cursos),
   horas: p => `${p.horas} h`,
   nivel: p => (p.nivel ? `${p.nivel.nombre}${p.alerta === 'minimo' ? ' · bajo el mínimo' : p.alerta === 'maximo' ? ' · cupo alcanzado' : ''}` : 'Sin nivel'),
@@ -683,7 +685,7 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
         <table className="data-table asignia-tabla asignia-tabla-prof">
           <thead>
             <tr>
-              <th><ColumnFilter label="Profesor" {...colProps('nombre')} /></th>
+              <th><span className="pc-th-filtros"><ColumnFilter label="Profesor" {...colProps('nombre')} /><ColumnFilter label="Contratación" {...colProps('vinculacion')} /></span></th>
               <th><ColumnFilter label={`Carga ${periodo || ''}`} {...colProps('nivel')} /></th>
               <th><ColumnFilter label="Tutor virtual" {...colProps('induccion')} /></th>
               <th><ColumnFilter label="Evaluación profesoral" {...colProps('sicau')} /></th>
@@ -697,11 +699,10 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
             ) : visibles.map(p => (
               <tr key={p.id}>
                 <td data-label="Profesor">
-                  <CeldaProfesor nombre={p.nombre} documento={p.documento} correo={p.correo}
+                  <CeldaProfesor nombre={p.nombre} documento={p.documento} correo={p.correo} vinculacion={p.vinculacion}
                     avatar={<AvatarProfesor url={p.url_imagen_perfil} nombre={p.nombre} tamano={32} ampliable />}>
                     <span className="pc-linea pc-sec pc-contacto"><CopiarDato texto={p.documento} etiqueta="Documento" /></span>
                     {p.celular && <span className="pc-linea pc-sec pc-contacto"><CopiarDato texto={p.celular} etiqueta="Celular" /></span>}
-                    {p.vinculacion && <span className="pc-linea pc-sec">{p.vinculacion}</span>}
                   </CeldaProfesor>
                 </td>
                 <td data-label="Carga">
@@ -1085,7 +1086,7 @@ export default function AsigniaAdmin() {
                   <th><span className="pc-th-filtros"><ColumnFilter label="Curso" {...colProps('curso')} /><ColumnFilter label="Programa" {...colProps('programa')} /></span></th>
                   <th><ColumnFilter label="Sede" {...colProps('sede')} /></th>
                   <th><ColumnFilter label="Horario" {...colProps('horario')} /></th>
-                  <th><ColumnFilter label="Profesor" {...colProps('profesor')} /></th>
+                  <th><span className="pc-th-filtros"><ColumnFilter label="Profesor" {...colProps('profesor')} /><ColumnFilter label="Contratación" {...colProps('contratacion')} /></span></th>
                   <th className="pc-num"><ColumnFilter label="Horas" {...colProps('horas')} /></th>
                   <th><ColumnFilter label="Estado" {...colProps('verificacion')} /></th>
                   <th className="pc-acciones-th">Acciones</th>
@@ -1128,7 +1129,7 @@ export default function AsigniaAdmin() {
                       ) : <span className="pc-sec">Sin horario</span>}
                     </td>
                     <td data-label="Profesor">
-                      <CeldaProfesor nombre={c.profesor_nombre} documento={c.profesor_documento} correo={c.profesor_correo} coincidencia={c.coincidencia} />
+                      <CeldaProfesor nombre={c.profesor_nombre} documento={c.profesor_documento} correo={c.profesor_correo} vinculacion={c.profesor_vinculacion} coincidencia={c.coincidencia} />
                     </td>
                     <td data-label="Horas profesor" className="pc-num" title="Suma de horas semanales de los cursos asignados o aceptados del profesor en el periodo">
                       {c.horas_profesor === null ? <span className="pc-sec">—</span> : (
