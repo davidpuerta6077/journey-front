@@ -8,7 +8,7 @@ const POR_PAGINA = 10
 function choque(c, a) {
   if (c.coincidencias.includes('profesor')) return { Icono: UserRound, titulo: 'Mismo profesor', valor: a?.profesor_nombre || 'Profesor', campo: 'profesor' }
   if (c.coincidencias.includes('aula')) return { Icono: DoorOpen, titulo: 'Misma aula', valor: a?.aula || 'Aula', campo: 'aula' }
-  return { Icono: Users, titulo: 'Mismos estudiantes', valor: String(c.etiqueta || '').replaceAll(' · ', ', '), campo: 'cohorte' }
+  return { Icono: Users, titulo: 'Mismos alumnos', valor: String(c.etiqueta || '').replaceAll(' · ', ', '), campo: 'cohorte' }
 }
 
 const duracion = (c) => {
@@ -64,14 +64,14 @@ export default function PanelCruces({ grupos, sesionesPorId, onIr, criterios = [
           {nImp > 0
             ? <><span className="cruces-total">{nImp}</span> {nImp === 1 ? 'cruce imposible' : 'cruces imposibles'}</>
             : <>Sin cruces imposibles</>}
-          {nAlu > 0 && <span className="cruces-secundario">y {nAlu} {nAlu === 1 ? 'choque' : 'choques'} de estudiantes</span>}
+          {nAlu > 0 && <span className="cruces-secundario">y {nAlu} {nAlu === 1 ? 'cruce que afecta' : 'cruces que afectan'} a los alumnos</span>}
         </h3>
         <div className="cruces-pestanas" role="tablist" aria-label="Gravedad del cruce">
           {disponibles.map(g => (
             <button key={g} type="button" role="tab" aria-selected={g === gActual}
               className={`cruces-pestana cruces-g-${g}${g === gActual ? ' activa' : ''}`}
               onClick={() => { onGravedad(g); setLimite(POR_PAGINA) }}>
-              <span className="cruces-pestana-n">{n(g)}</span>{g === 'imposible' ? 'Imposibles' : 'De estudiantes'}
+              <span className="cruces-pestana-n">{n(g)}</span>{GRAVEDAD[g].etiqueta}
             </button>
           ))}
         </div>
@@ -79,7 +79,7 @@ export default function PanelCruces({ grupos, sesionesPorId, onIr, criterios = [
       <p className="cruces-ayuda">
         {gActual === 'imposible'
           ? 'Una persona o un salón no pueden estar en dos clases a la vez. Hay que mover una de las clases.'
-          : 'Los mismos estudiantes tendrían varias clases a la vez. Si son electivas o alternativas no hay problema; si no, mueve una.'}
+          : 'Los mismos alumnos tendrían varias clases a la vez. Si son electivas o alternativas no hay problema; si no, mueve una.'}
       </p>
       <ol className="cruces-lista" role="tabpanel">
         {lista.slice(0, limite).map(c => {

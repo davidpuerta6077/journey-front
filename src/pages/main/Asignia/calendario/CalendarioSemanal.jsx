@@ -54,7 +54,7 @@ export default function CalendarioSemanal({
       <ul className="cal-leyenda" aria-label="Leyenda del horario">
         {leyenda.map(t => <li key={t.label}><span className={`cal-leyenda-muestra ${t.cal}`} aria-hidden="true" />{t.label}</li>)}
         {gravedades.has('imposible') && <li><span className="cal-leyenda-muestra cal-leyenda-imposible" aria-hidden="true" />Cruce imposible</li>}
-        {gravedades.has('alumnos') && <li><span className="cal-leyenda-muestra cal-leyenda-alumnos" aria-hidden="true" />Choque de estudiantes</li>}
+        {gravedades.has('alumnos') && <li><span className="cal-leyenda-muestra cal-leyenda-alumnos" aria-hidden="true" />Cruce que afecta a los alumnos</li>}
       </ul>
     )}
     <div className={`cal cal-${modo}`} style={{ '--cal-cols': dias.length }}>

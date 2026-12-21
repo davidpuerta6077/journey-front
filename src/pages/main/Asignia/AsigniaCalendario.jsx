@@ -270,7 +270,7 @@ export default function AsigniaCalendario({ periodo }) {
           {cruceVisto && (
             <div className="cruce-viendo cal-no-imprimir" role="status">
               <span className="cruce-viendo-texto">
-                <strong>{cruceVisto.gravedad === 'imposible' ? 'Cruce imposible' : 'Choque de estudiantes'} {iCruce + 1} de {listaGrav.length}</strong>
+                <strong>{cruceVisto.gravedad === 'imposible' ? 'Cruce imposible' : 'Cruce que afecta a los alumnos'} {iCruce + 1} de {listaGrav.length}</strong>
                 <span>{cruceVisto.dia}, se pisan {cruceVisto.inicio}–{cruceVisto.fin}. {cruceVisto.gravedad === 'imposible' ? cruceVisto.motivo : `${cruceVisto.sesiones.length} clases de ${String(cruceVisto.etiqueta || '').replaceAll(' · ', ', ')}.`}</span>
               </span>
               <span className="cruce-viendo-acciones">

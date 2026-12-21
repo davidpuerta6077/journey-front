@@ -12,7 +12,7 @@ export default function BloqueSesion({ s, color, estado, verEstado, cruces, styl
     s.aula ? `aula ${s.aula}` : s.modalidad,
     s.profesor_nombre,
     estado,
-    enCruce ? (imposible ? 'cruce imposible' : 'choque de estudiantes') : '',
+    enCruce ? (imposible ? 'cruce imposible' : 'cruce que afecta a los alumnos') : '',
   ].filter(Boolean).join(', ')
 
   return (
@@ -25,7 +25,7 @@ export default function BloqueSesion({ s, color, estado, verEstado, cruces, styl
       aria-label={etiqueta}
       title={etiqueta}
     >
-      {enCruce && <span className="cal-bloque-alerta"><AlertTriangle size={12} aria-hidden="true" /> {imposible ? 'Cruce' : 'Choque'}</span>}
+      {enCruce && <span className="cal-bloque-alerta"><AlertTriangle size={12} aria-hidden="true" /> {imposible ? 'Cruce' : 'Cruce alumnos'}</span>}
       {verEstado && <span className="cal-bloque-estado">{estado}</span>}
       {s.tentativa && !verEstado && <span className="cal-bloque-revision">En revisión</span>}
       <strong className="cal-bloque-titulo">{s.curso}</strong>

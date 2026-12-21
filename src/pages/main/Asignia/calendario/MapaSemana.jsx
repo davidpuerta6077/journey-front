@@ -75,7 +75,7 @@ export default function MapaSemana({ sesiones, cruces, lunes, sinClase = {}, hor
                       <button type="button" disabled={!n}
                         className={`mapa-celda mapa-n${nivel(n)}${sel ? ' mapa-sel' : ''}`}
                         aria-pressed={sel}
-                        aria-label={`${d.nombre} ${hhmm(h)}: ${n} clases${info.imposibles ? `, ${info.imposibles} cruces imposibles` : ''}${info.alumnos ? `, ${info.alumnos} choques de estudiantes` : ''}`}
+                        aria-label={`${d.nombre} ${hhmm(h)}: ${n} clases${info.imposibles ? `, ${info.imposibles} cruces imposibles` : ''}${info.alumnos ? `, ${info.alumnos} cruces que afectan a los alumnos` : ''}`}
                         onClick={() => setCelda(sel ? null : { d: d.num, h })}>
                         <span className="mapa-num">{n || ''}</span>
                         {(info.imposibles > 0 || info.alumnos > 0) && (
@@ -97,7 +97,7 @@ export default function MapaSemana({ sesiones, cruces, lunes, sinClase = {}, hor
         <li><span className="mapa-muestra mapa-n1" aria-hidden="true" />Pocas clases</li>
         <li><span className="mapa-muestra mapa-n4" aria-hidden="true" />Muchas clases</li>
         <li><span className="mapa-marca mapa-imposible" aria-hidden="true">n</span>Cruces imposibles</li>
-        <li><span className="mapa-marca mapa-alumnos" aria-hidden="true">n</span>Choques de estudiantes</li>
+        <li><span className="mapa-marca mapa-alumnos" aria-hidden="true">n</span>Cruces que afectan a los alumnos</li>
       </ul>
 
       {elegida && (
@@ -117,7 +117,7 @@ export default function MapaSemana({ sesiones, cruces, lunes, sinClase = {}, hor
                     <span className="mapa-clase-curso"><strong>{s.curso}</strong><span>{s.codigo}{s.grupo ? `, grupo ${s.grupo}` : ''}</span></span>
                     <span className="mapa-clase-dato">{s.profesor_nombre || 'Sin profesor'}</span>
                     <span className="mapa-clase-dato">{s.aula || s.modalidad}</span>
-                    {g && <span className={`mapa-marca mapa-${g}`}>{g === 'imposible' ? 'Cruce' : 'Choque'}</span>}
+                    {g && <span className={`mapa-marca mapa-${g}`}>{g === 'imposible' ? 'Imposible' : 'Alumnos'}</span>}
                   </button>
                 </li>
               )
