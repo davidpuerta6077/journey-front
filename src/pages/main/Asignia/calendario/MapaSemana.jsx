@@ -1,11 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
-import { DIAS_CAL, sumarDias, hhmm, minutos } from './calendarioUtil'
+import { Eye, Pencil, CalendarDays, Search } from 'lucide-react'
+import { DIAS_CAL, sumarDias, hhmm, minutos, razonDe } from './calendarioUtil'
+import DetalleCruce from './DetalleCruce'
 
 // Vista general sin filtro: con cientos de clases los bloques no caben, así que
-// cada celda (día × hora) dice cuántas clases hay y cuántos cruces, y al hacer
-// clic se listan esas clases debajo.
-export default function MapaSemana({ sesiones, cruces, lunes, sinClase = {}, horaInicio = '06:00', horaFin = '22:00', onSelect, porSesion }) {
+// cada celda (día × hora) dice cuántas clases hay y cuántos cruces; el clic abre
+// un modal con los cruces de esa hora (uno a la vez) y las demás clases plegadas.
+export default function MapaSemana({
+  sesiones, cruces, lunes, sinClase = {}, horaInicio = '06:00', horaFin = '22:00', onSelect, porSesion,
+  sesionesPorId, todas, onFiltrar, onEditar,
+}) {
   const [celda, setCelda] = useState(null)
+  const [crucePos, setCrucePos] = useState(0)
+  const [verOtras, setVerOtras] = useState(false)
+  const [buscar, setBuscar] = useState('')
+  const abrir = (c) => { setCelda(c); setCrucePos(0); setVerOtras(false); setBuscar('') }
 
   const [ini, fin] = useMemo(() => {
     let a = minutos(horaInicio)
@@ -32,6 +41,7 @@ export default function MapaSemana({ sesiones, cruces, lunes, sinClase = {}, hor
         const cr = cruces.filter(c => c.diaNum === d.num && minutos(c.inicio) < h + 60 && minutos(c.fin) > h)
         const info = {
           clases,
+          cruces: cr.sort((x, y) => (x.gravedad === 'imposible' ? 0 : 1) - (y.gravedad === 'imposible' ? 0 : 1)),
           imposibles: cr.filter(c => c.gravedad === 'imposible').length,
           alumnos: cr.filter(c => c.gravedad === 'alumnos').length,
         }
@@ -54,10 +64,6 @@ export default function MapaSemana({ sesiones, cruces, lunes, sinClase = {}, hor
 
   return (
     <div className="mapa">
-      <p className="mapa-ayuda">
-        Las casillas en color tienen cruces. Haz clic en una para ver sus clases, o elige un profesor, un aula o un programa
-        arriba para ver el horario en bloques.
-      </p>
       <div className="mapa-scroll">
         <table className="mapa-tabla">
           <thead>
@@ -81,7 +87,7 @@ export default function MapaSemana({ sesiones, cruces, lunes, sinClase = {}, hor
                         className={`mapa-celda${info.imposibles ? ' mapa-con-imposible' : info.alumnos ? ' mapa-con-grupo' : ''}${sel ? ' mapa-sel' : ''}`}
                         aria-pressed={sel}
                         aria-label={`${d.nombre} ${hhmm(h)}: ${n} clases${info.imposibles ? `, ${info.imposibles} cruces imposibles` : ''}${info.alumnos ? `, ${info.alumnos} posibles cruces de grupo` : ''}`}
-                        onClick={() => setCelda(sel ? null : { d: d.num, h })}>
+                        onClick={() => abrir(sel ? null : { d: d.num, h })}>
                         <span className="mapa-num">{n || ''}</span>
                         {(info.imposibles > 0 || info.alumnos > 0) && (
                           <span className="mapa-marcas">
@@ -111,29 +117,67 @@ export default function MapaSemana({ sesiones, cruces, lunes, sinClase = {}, hor
               <button className="modal-close" onClick={() => setCelda(null)} aria-label="Cerrar">✕</button>
             </div>
             <div className="modal-form">
-              <p className="mapa-modal-resumen">
-                {elegida.clases.length} clases en esta hora
-                {elegida.imposibles > 0 && <>, <strong className="mapa-txt-imposible">{elegida.imposibles} {elegida.imposibles > 1 ? 'cruces imposibles' : 'cruce imposible'}</strong></>}
-                {elegida.alumnos > 0 && <>, <strong className="mapa-txt-grupo">{elegida.alumnos} {elegida.alumnos > 1 ? 'posibles cruces de grupo' : 'posible cruce de grupo'}</strong></>}.
-                Las clases con cruce van primero; haz clic en una para ver su detalle.
-              </p>
-              <ul className="mapa-clases">
-                {[...elegida.clases].sort((a, b) => (porSesion.has(b.id) - porSesion.has(a.id)) || a.inicioMin - b.inicioMin).map(s => {
-                  const cr = porSesion.get(s.id) || []
-                  const g = cr.some(c => c.gravedad === 'imposible') ? 'imposible' : cr.length ? 'alumnos' : null
-                  return (
-                    <li key={s.id}>
-                      <button type="button" className={`mapa-clase${g ? ` mapa-clase-${g}` : ''}`} onClick={() => onSelect(s)}>
-                        <span className="mapa-clase-hora">{s.inicio}–{s.fin}</span>
-                        <span className="mapa-clase-curso"><strong>{s.curso}</strong><span>{s.codigo}{s.grupo ? `, grupo ${s.grupo}` : ''}</span></span>
-                        <span className="mapa-clase-dato">{s.profesor_nombre || 'Sin profesor'}</span>
-                        <span className="mapa-clase-dato">{s.aula || s.modalidad}</span>
-                        <span className={g ? `mapa-marca mapa-${g}` : 'mapa-marca-vacia'}>{g === 'imposible' ? 'Imposible' : g ? 'De grupo' : ''}</span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
+              {elegida.cruces.length > 0 && (
+                <>
+                  <div className="mapa-cruces-tabs" role="tablist" aria-label="Cruces en esta hora">
+                    {elegida.cruces.map((c, k) => {
+                      const r = razonDe(c, sesionesPorId.get(c.sesiones[0]))
+                      return (
+                        <button key={c.id} type="button" role="tab" aria-selected={k === crucePos}
+                          className={`mapa-cruce-tab cruces-g-${c.gravedad}${k === crucePos ? ' activo' : ''}`} onClick={() => setCrucePos(k)}>
+                          <r.Icono size={14} aria-hidden="true" />
+                          <span>{r.titulo}</span>
+                          <strong title={r.valor}>{r.valor}</strong>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <DetalleCruce key={elegida.cruces[crucePos]?.id} c={elegida.cruces[crucePos] || elegida.cruces[0]} sesionesPorId={sesionesPorId}
+                    todas={todas} jornada={{ inicio: horaInicio, fin: horaFin }}
+                    onFiltrar={(x) => { setCelda(null); onFiltrar(x) }}
+                    onEditar={onEditar && ((id) => { onEditar(id) })} />
+                </>
+              )}
+              {elegida.cruces.length === 0 && <p className="mapa-modal-resumen">Sin cruces en esta hora.</p>}
+
+              <button type="button" className="mapa-otras-toggle" aria-expanded={verOtras || !elegida.cruces.length}
+                onClick={() => setVerOtras(v => !v)}>
+                {verOtras || !elegida.cruces.length ? 'Ocultar' : 'Ver'} las {elegida.clases.length} clases de esta hora
+              </button>
+              {(verOtras || !elegida.cruces.length) && (
+                <>
+                  <div className="filter-input-wrapper mapa-buscar">
+                    <Search size={15} className="filter-icon" />
+                    <input className="filter-input" placeholder="Buscar curso, profesor o aula" value={buscar}
+                      onChange={(e) => setBuscar(e.target.value)} aria-label="Buscar en las clases de esta hora" />
+                  </div>
+                  <ul className="mapa-clases">
+                    {[...elegida.clases]
+                      .filter(s => !buscar.trim() || [s.curso, s.codigo, s.profesor_nombre, s.aula].some(v => String(v || '').toLowerCase().includes(buscar.trim().toLowerCase())))
+                      .sort((a, b) => (porSesion.has(b.id) - porSesion.has(a.id)) || a.inicioMin - b.inicioMin).map(s => {
+                        const cr = porSesion.get(s.id) || []
+                        const g = cr.some(c => c.gravedad === 'imposible') ? 'imposible' : cr.length ? 'alumnos' : null
+                        return (
+                          <li key={s.id} className={`mapa-clase${g ? ` mapa-clase-${g}` : ''}`}>
+                            <span className="mapa-clase-hora">{s.inicio}–{s.fin}</span>
+                            <span className="mapa-clase-curso"><strong>{s.curso}</strong><span>{s.codigo}{s.grupo ? `, grupo ${s.grupo}` : ''}</span></span>
+                            <span className="mapa-clase-dato">{s.profesor_nombre || 'Sin profesor'}</span>
+                            <span className="mapa-clase-dato">{s.aula || s.modalidad}</span>
+                            <span className={g ? `mapa-marca mapa-${g}` : 'mapa-marca-vacia'}>{g === 'imposible' ? 'Imposible' : g ? 'De grupo' : ''}</span>
+                            <span className="mapa-clase-acciones">
+                              <button type="button" className="btn-icon" onClick={() => onSelect(s)} aria-label={`Ver ${s.curso}`} title="Ver detalle"><Eye size={15} /></button>
+                              {onEditar && <button type="button" className="btn-icon" onClick={() => onEditar(s.curso_id)} aria-label={`Editar ${s.curso}`} title="Editar"><Pencil size={15} /></button>}
+                              {s.profesor_documento && (
+                                <button type="button" className="btn-icon" onClick={() => { setCelda(null); onFiltrar({ profesor: s.profesor_documento }) }}
+                                  aria-label={`Horario de ${s.profesor_nombre}`} title="Horario del profesor"><CalendarDays size={15} /></button>
+                              )}
+                            </span>
+                          </li>
+                        )
+                      })}
+                  </ul>
+                </>
+              )}
             </div>
             <div className="modal-actions">
               <button type="button" className="btn-secondary" onClick={() => setCelda(null)}>Cerrar</button>

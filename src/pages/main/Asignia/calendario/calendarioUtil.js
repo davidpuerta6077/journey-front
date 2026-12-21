@@ -183,3 +183,47 @@ export function razonDe(c, a) {
   if (c.coincidencias.includes('aula')) return { Icono: DoorOpen, titulo: 'Misma aula', valor: a?.aula || 'Aula', campo: 'aula' }
   return { Icono: Users, titulo: 'Mismo grupo', valor: sinPuntos(c.etiqueta), campo: 'cohorte' }
 }
+
+const esPresencial = (s) => s.aula && s.modalidad !== 'Virtual' && !/virtual|remot/i.test(s.aula)
+
+// Aulas de la misma sede que nadie usa ese día entre ini y fin (minutos). Las aulas
+// salen de la programación del periodo (las que alguna clase usa).
+export function aulasLibres(todas, sede, diaNum, ini, fin) {
+  const deSede = new Set(todas.filter(s => esPresencial(s) && s.sede === sede).map(s => s.aula))
+  for (const s of todas) {
+    if (s.diaNum === diaNum && s.sede === sede && s.inicioMin < fin && s.finMin > ini) deSede.delete(s.aula)
+  }
+  return [...deSede].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }))
+}
+
+// Franjas libres del profesor cada día (lunes a sábado) dentro de la jornada, de al menos `dur` minutos.
+export function huecosProfesor(todas, documento, dur, jIni, jFin) {
+  const suyas = todas.filter(s => s.profesor_documento === documento)
+  return DIAS_CAL.map(d => {
+    const ocupado = suyas.filter(s => s.diaNum === d.num).sort((a, b) => a.inicioMin - b.inicioMin)
+    const libres = []
+    let t = jIni
+    for (const s of ocupado) {
+      if (s.inicioMin - t >= dur) libres.push([t, s.inicioMin])
+      t = Math.max(t, s.finMin)
+    }
+    if (jFin - t >= dur) libres.push([t, jFin])
+    return { ...d, libres, ocupado }
+  })
+}
+
+// Meses (YYYY-MM) que toca el semestre.
+export function mesesDelSemestre(semestre) {
+  if (!semestre?.fecha_inicio || !semestre?.fecha_fin) return []
+  const out = []
+  let [y, m] = semestre.fecha_inicio.slice(0, 7).split('-').map(Number)
+  const fin = semestre.fecha_fin.slice(0, 7)
+  for (;;) {
+    const k = `${y}-${String(m).padStart(2, '0')}`
+    out.push(k)
+    if (k >= fin) break
+    m += 1; if (m > 12) { m = 1; y += 1 }
+  }
+  return out
+}
+export const nombreMes = (k) => `${MESES[Number(k.slice(5)) - 1]} de ${k.slice(0, 4)}`

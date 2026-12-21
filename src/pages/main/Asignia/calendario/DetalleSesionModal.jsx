@@ -3,7 +3,7 @@ import { ESTADOS } from '../asigniaUtil'
 import { GRAVEDAD, NOMBRE_CRITERIO } from './calendarioUtil'
 
 // Detalle completo de una sesión del calendario y sus cruces.
-export default function DetalleSesionModal({ s, cruces = [], sesionesPorId, onClose }) {
+export default function DetalleSesionModal({ s, cruces = [], sesionesPorId, onClose, onEditar }) {
   const otra = (c) => sesionesPorId.get(c.sesiones.find(id => id !== s.id))
   return (
     <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -54,6 +54,7 @@ export default function DetalleSesionModal({ s, cruces = [], sesionesPorId, onCl
         </div>
         <div className="modal-actions">
           <button className="btn-secondary" onClick={onClose}>Cerrar</button>
+          {onEditar && <button className="btn-primary" onClick={onEditar}>Editar esta clase</button>}
         </div>
       </div>
     </div>

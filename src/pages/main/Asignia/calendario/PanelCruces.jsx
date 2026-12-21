@@ -8,7 +8,7 @@ const DIA_CORTO = { Lunes: 'Lun', Martes: 'Mar', 'Miércoles': 'Mié', Jueves: '
 
 // Revisión de cruces: a la izquierda la lista (por gravedad), a la derecha el cruce
 // elegido dibujado sobre la regla de horas. `grupos` viene de agruparCruces.
-export default function PanelCruces({ grupos, sesionesPorId, criterios = [], gravedad, onGravedad, seleccion, onSeleccion, onFiltrar }) {
+export default function PanelCruces({ grupos, sesionesPorId, criterios = [], gravedad, onGravedad, seleccion, onSeleccion, onFiltrar, onEditar, todas, jornada }) {
   const [limite, setLimite] = useState(POR_PAGINA)
 
   if (!grupos.length) {
@@ -43,8 +43,8 @@ export default function PanelCruces({ grupos, sesionesPorId, criterios = [], gra
       </header>
       <p className="cruces-ayuda">
         {gActual === 'imposible'
-          ? 'Un profesor o un salón no pueden estar en dos clases a la vez: hay que mover una de las clases.'
-          : 'Clases del mismo programa, plan, nivel y jornada a la misma hora. Si son electivas o alternativas no hay problema; si no, mueve una.'}
+          ? 'Un profesor o un salón no pueden estar en dos clases a la vez. Hay que mover una.'
+          : 'El mismo grupo (programa, nivel y jornada) tiene dos clases a la misma hora. Si una es electiva, está bien.'}
       </p>
 
       <div className="cruces-revision">
@@ -74,7 +74,7 @@ export default function PanelCruces({ grupos, sesionesPorId, criterios = [], gra
             </button>
           )}
         </div>
-        <DetalleCruce key={elegido.id} c={elegido} sesionesPorId={sesionesPorId} onFiltrar={onFiltrar} />
+        <DetalleCruce key={elegido.id} c={elegido} sesionesPorId={sesionesPorId} onFiltrar={onFiltrar} onEditar={onEditar} todas={todas} jornada={jornada} />
       </div>
     </section>
   )

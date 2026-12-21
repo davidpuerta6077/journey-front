@@ -3,14 +3,16 @@ import { DIAS_CAL, rangoSemana, lunesDe } from './calendarioUtil'
 import SelectBuscable from '../../../../components/SelectBuscable'
 
 // Navegación por semanas del semestre + selector Día/Semana.
-export default function BarraSemana({ semanas, lunes, onLunes, hoy, modo, onModo, diaNum, onDia }) {
+const VISTAS = [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes'], ['mapa', 'Mapa de cruces']]
+
+export default function BarraSemana({ semanas, lunes, onLunes, hoy, modo, onModo, diaNum, onDia, conMes = true }) {
   const i = semanas.indexOf(lunes)
   const lunesHoy = lunesDe(hoy)
   const hoyEnSemestre = semanas.includes(lunesHoy)
 
   return (
     <div className="cal-barra">
-      {semanas.length > 0 ? (
+      {modo === 'mes' ? <span /> : semanas.length > 0 ? (
         <div className="cal-barra-semana">
           <button type="button" className="btn-icon cal-flecha" onClick={() => onLunes(semanas[i - 1])} disabled={i <= 0} aria-label="Semana anterior"><ChevronLeft size={16} /></button>
           <button type="button" className="btn-icon cal-flecha" onClick={() => onLunes(semanas[i + 1])} disabled={i < 0 || i >= semanas.length - 1} aria-label="Semana siguiente"><ChevronRight size={16} /></button>
@@ -31,8 +33,9 @@ export default function BarraSemana({ semanas, lunes, onLunes, hoy, modo, onModo
           </SelectBuscable>
         )}
         <div className="cal-segmentado" role="group" aria-label="Vista">
-          <button type="button" className={modo === 'dia' ? 'activo' : ''} aria-pressed={modo === 'dia'} onClick={() => onModo('dia')}>Día</button>
-          <button type="button" className={modo === 'semana' ? 'activo' : ''} aria-pressed={modo === 'semana'} onClick={() => onModo('semana')}>Semana</button>
+          {VISTAS.filter(([v]) => conMes || v !== 'mes').map(([v, t]) => (
+            <button key={v} type="button" className={modo === v ? 'activo' : ''} aria-pressed={modo === v} onClick={() => onModo(v)}>{t}</button>
+          ))}
         </div>
       </div>
     </div>

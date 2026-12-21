@@ -1,15 +1,16 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { X, Printer, Search, SlidersHorizontal, LayoutGrid } from 'lucide-react'
+import { X, Printer, Search, SlidersHorizontal } from 'lucide-react'
 import { obtenerCalendario } from '../../../services/asignia/obtenerCalendario'
 import CalendarioSemanal from './calendario/CalendarioSemanal'
 import BarraSemana from './calendario/BarraSemana'
 import PanelCruces from './calendario/PanelCruces'
 import MapaSemana from './calendario/MapaSemana'
+import MesCalendario from './calendario/MesCalendario'
 import ResumenCarga from './calendario/ResumenCarga'
 import DetalleSesionModal from './calendario/DetalleSesionModal'
 import {
   semanasDelSemestre, lunesDe, hoyBogota, diaSemana, diasSinClase, diasMarcados, crucesPorSesion, rangoSemana,
-  CRITERIOS, NOMBRE_CRITERIO, agruparCruces,
+  CRITERIOS, NOMBRE_CRITERIO, agruparCruces, mesesDelSemestre,
 } from './calendario/calendarioUtil'
 import { DIAS_SEMANA, FRANJAS, franjaDe, horasDistintas } from './asigniaUtil'
 import '../../../styles/main/Asignia/AsigniaCalendario.css'
@@ -25,7 +26,7 @@ const opciones = (lista, valor, etiqueta = valor) => {
 
 // Pestaña "Calendario" del líder: todas las clases con filtros y cruces. Al filtrar
 // por un profesor se muestran además su carga del semestre y el botón de imprimir.
-export default function AsigniaCalendario({ periodo }) {
+export default function AsigniaCalendario({ periodo, onEditar, recarga = 0 }) {
   const hoy = hoyBogota()
   // Respuestas guardadas con la clave de la consulta: si la clave no coincide, está cargando.
   const [respGeneral, setRespGeneral] = useState({ clave: null, data: null })
@@ -46,13 +47,12 @@ export default function AsigniaCalendario({ periodo }) {
   const horarioRef = useRef(null)
   const [gravedad, setGravedad] = useState('imposible')
   const [masFiltros, setMasFiltros] = useState(false)
-  // Sin filtro se ve el mapa (cientos de clases no caben en bloques); esto fuerza los bloques.
-  const [verBloques, setVerBloques] = useState(false)
+  const [mes, setMes] = useState(null)
   const refs = useRef(new Map())
   const registrar = useCallback((id, el) => { if (el) refs.current.set(id, el); else refs.current.delete(id) }, [])
 
   // La clave incluye qué se cruza: al cambiarlo se recalculan los cruces en el API.
-  const claveGeneral = `${periodo}|${criterios}`
+  const claveGeneral = `${periodo}|${criterios}|${recarga}`
   useEffect(() => {
     obtenerCalendario({ periodo, criterios })
       .then(data => setRespGeneral({ clave: claveGeneral, data }))
@@ -60,7 +60,7 @@ export default function AsigniaCalendario({ periodo }) {
   }, [claveGeneral]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const documento = f.profesor
-  const claveProfesor = documento ? `${periodo}|${documento}` : null
+  const claveProfesor = documento ? `${periodo}|${documento}|${recarga}` : null
   useEffect(() => {
     if (!claveProfesor) return
     obtenerCalendario({ periodo, documento })
@@ -119,14 +119,17 @@ export default function AsigniaCalendario({ periodo }) {
   // "Para resolverlo, revisa…": filtra el horario y lo lleva a la vista.
   const filtrar = (cambios) => {
     setF({ ...SIN_FILTROS, ...cambios })
-    setVerBloques(false)
+    if (modo === 'mes' || modo === 'mapa') setModo('semana')
     setTimeout(() => horarioRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
   }
 
   const set = (k) => (e) => setF(x => ({ ...x, [k]: e.target.value }))
   const nExtra = ['asignatura', 'modalidad', 'dia', 'franja', 'horas'].filter(k => f[k]).length + criterios.length + (soloCruces ? 1 : 0)
   const conFiltroFuerte = Boolean(f.q.trim() || f.profesor || f.aula || f.programa || f.asignatura)
-  const usaMapa = !soloCruces && !verBloques && !conFiltroFuerte
+  const meses = mesesDelSemestre(data?.semestre)
+  const mesActual = mes && meses.includes(mes) ? mes : (lunesActual && meses.find(m => m === lunesActual.slice(0, 7))) || meses[0]
+  // Clic en un día del mes: abre ese día en la vista Día.
+  const abrirDia = (fecha) => { setLunes(lunesDe(fecha)); setDiaNum(diaSemana(fecha)); setModo('dia') }
   const domingo = sesionesVista.filter(s => s.diaNum === 7)
 
   if (general === null) return <div className="loading-box"><span className="loader"></span>Cargando calendario...</div>
@@ -226,9 +229,10 @@ export default function AsigniaCalendario({ periodo }) {
       {domingo.length > 0 && <p className="asignia-aviso">{domingo.length} clase(s) programada(s) el domingo no se muestran en el calendario.</p>}
 
       <PanelCruces grupos={grupos} sesionesPorId={sesionesPorId} criterios={criterios}
-        gravedad={gravedad} onGravedad={setGravedad} seleccion={seleccion} onSeleccion={setSeleccion} onFiltrar={filtrar} />
+        gravedad={gravedad} onGravedad={setGravedad} seleccion={seleccion} onSeleccion={setSeleccion} onFiltrar={filtrar}
+        onEditar={onEditar} todas={data.sesiones} jornada={{ inicio: data.semestre?.hora_inicio, fin: data.semestre?.hora_fin }} />
 
-      <h3 className="cal-seccion" ref={horarioRef}>{conFiltroFuerte ? 'Horario filtrado' : 'Semana'}</h3>
+      <h3 className="cal-seccion" ref={horarioRef}>{conFiltroFuerte ? 'Horario filtrado' : 'Horario'}</h3>
       {!data ? (
         <div className="loading-box"><span className="loader"></span>Cargando horario...</div>
       ) : (
@@ -249,7 +253,7 @@ export default function AsigniaCalendario({ periodo }) {
           )}
           <div className="cal-no-imprimir">
             <BarraSemana semanas={semanas} lunes={lunesActual} onLunes={setLunes} hoy={hoy}
-              modo={modo} onModo={setModo} diaNum={diaNum} onDia={setDiaNum} />
+              modo={modo} onModo={setModo} diaNum={diaNum} onDia={setDiaNum} conMes={meses.length > 0} />
           </div>
           {soloCruces && (
             <p className="asignia-aviso">
@@ -258,33 +262,26 @@ export default function AsigniaCalendario({ periodo }) {
                 : 'No hay clases con cruce para mostrar. Quita el interruptor para ver el horario completo.'}
             </p>
           )}
-          {usaMapa ? (
-            <>
-              <MapaSemana sesiones={sesionesVista} cruces={grupos} lunes={lunesActual} sinClase={sinClase}
-                horaInicio={data.semestre?.hora_inicio} horaFin={data.semestre?.hora_fin} onSelect={setDetalle} porSesion={porSesion} />
-              <button type="button" className="btn-secondary cal-ver-bloques cal-no-imprimir" onClick={() => setVerBloques(true)}>
-                <LayoutGrid size={14} aria-hidden="true" /> Ver todas las clases en bloques
-              </button>
-            </>
+          {modo === 'mes' && mesActual ? (
+            <MesCalendario meses={meses} mes={mesActual} onMes={setMes} sesiones={sesionesVista} cruces={grupos}
+              semestre={data.semestre} sinClase={sinClase} marcados={marcados} hoy={hoy} onDia={abrirDia} />
+          ) : modo === 'mapa' ? (
+            <MapaSemana sesiones={sesionesVista} cruces={grupos} lunes={lunesActual} sinClase={sinClase}
+              horaInicio={data.semestre?.hora_inicio} horaFin={data.semestre?.hora_fin} onSelect={setDetalle} porSesion={porSesion}
+              sesionesPorId={sesionesPorId} todas={data.sesiones} onFiltrar={filtrar} onEditar={onEditar} />
           ) : (
-          <>
-          {verBloques && !conFiltroFuerte && (
-            <button type="button" className="btn-secondary cal-ver-bloques cal-no-imprimir" onClick={() => setVerBloques(false)}>
-              <LayoutGrid size={14} aria-hidden="true" /> Volver al mapa de la semana
-            </button>
-          )}
-          <CalendarioSemanal sesiones={sesionesVista} cruces={cruces} lunes={lunesActual} hoy={hoy}
-            sinClase={sinClase} marcados={marcados}
-            horaInicio={data.semestre?.hora_inicio} horaFin={data.semestre?.hora_fin}
-            colorPor={colorPor} modo={modo} diaNum={diaNum} enfocado={enfocado}
-            onSelect={setDetalle} registrar={registrar} />
-          </>
+            <CalendarioSemanal sesiones={sesionesVista} cruces={cruces} lunes={lunesActual} hoy={hoy}
+              sinClase={sinClase} marcados={marcados}
+              horaInicio={data.semestre?.hora_inicio} horaFin={data.semestre?.hora_fin}
+              colorPor={colorPor} modo={modo} diaNum={diaNum} enfocado={enfocado}
+              onSelect={setDetalle} registrar={registrar} />
           )}
         </div>
       )}
 
       {detalle && (
-        <DetalleSesionModal s={detalle} cruces={porSesion.get(detalle.id)} sesionesPorId={sesionesPorId} onClose={() => setDetalle(null)} />
+        <DetalleSesionModal s={detalle} cruces={porSesion.get(detalle.id)} sesionesPorId={sesionesPorId} onClose={() => setDetalle(null)}
+          onEditar={onEditar && (() => { setDetalle(null); onEditar(detalle.curso_id) })} />
       )}
     </div>
   )

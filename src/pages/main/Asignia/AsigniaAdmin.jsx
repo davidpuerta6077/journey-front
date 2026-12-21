@@ -777,6 +777,8 @@ export default function AsigniaAdmin() {
   const [cargaAbierta, setCargaAbierta] = useState(null) // 'programacion' | 'profesores'
   const [postCurso, setPostCurso] = useState(null)
   const [cursoEdit, setCursoEdit] = useState(null) // null | 'nuevo' | curso
+  // Sube cuando se guarda una clase: el calendario vuelve a pedir sus datos.
+  const [calRecarga, setCalRecarga] = useState(0)
   const [profNuevo, setProfNuevo] = useState(false)
   const [resumenSinc, setResumenSinc] = useState(null) // resultado de "Traer de la programación"
   const [borrandoLote, setBorrandoLote] = useState(false)
@@ -1004,7 +1006,8 @@ export default function AsigniaAdmin() {
         puedeConfig ? <AsigniaConfiguracion periodo={data?.periodo} puedeEditar={puedeConfig} onCatalogos={() => { cargarCatalogos(); cargarProfes(); cargar(periodo) }} /> : null
       ) : esCal ? (
         !data?.periodo ? <div className="asignia-vacio"><p>Aún no hay programación cargada.</p></div>
-          : tab === 'calendario' ? <AsigniaCalendario periodo={data.periodo} />
+          : tab === 'calendario' ? <AsigniaCalendario periodo={data.periodo} recarga={calRecarga}
+            onEditar={puedeCargar ? (id) => { const c = (data.cursos || []).find(x => x.id === id); if (c) setCursoEdit(c) } : undefined} />
             : <AsigniaPostulaciones periodo={data.periodo} puedeDecidir={puedeDecidir} onCambio={() => cargar(periodo)} />
       ) : esProf ? (
         <ProfesoresTab profesores={profesores} carga={carga} periodo={data?.periodo} puedeEditar={puedeCargar} onCambio={() => { cargarProfes(); cargar(periodo) }}
@@ -1232,7 +1235,7 @@ export default function AsigniaAdmin() {
       )}
       {cursoEdit && (
         <ProgramacionModal curso={cursoEdit === 'nuevo' ? null : cursoEdit} periodoPorDefecto={periodo} profesores={profesores} cursosPeriodo={data?.cursos || []}
-          onClose={() => setCursoEdit(null)} onGuardado={(p) => { cargar(p || periodo); cargarCatalogos() }} />
+          onClose={() => setCursoEdit(null)} onGuardado={(p) => { cargar(p || periodo); cargarCatalogos(); setCalRecarga(n => n + 1) }} />
       )}
       {postCurso && (
         <PostulacionesModal cursoId={postCurso} puedeDecidir={puedeDecidir} onClose={() => setPostCurso(null)} onCambio={() => cargar(periodo)} />
