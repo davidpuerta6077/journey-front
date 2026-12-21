@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { Printer } from 'lucide-react'
+import { Printer, Info } from 'lucide-react'
 import { calendarioProfesor } from '../../../../services/asignia/calendarioProfesor'
 import CalendarioSemanal from './CalendarioSemanal'
 import BarraSemana from './BarraSemana'
@@ -13,7 +13,8 @@ import '../../../../styles/main/Asignia/AsigniaCalendario.css'
 
 // Horario del profesor (enlace público, solo lectura): sus cursos asignados y
 // aceptados, y punteadas sus postulaciones en revisión. El back solo devuelve
-// sus datos y sus cruces de profesor.
+// sus datos y sus cruces de profesor. Las postulaciones en revisión no generan
+// cruce; si chocan con un curso ya asignado salen como aviso aparte.
 export default function MiHorario({ ident, nombre }) {
   const hoy = hoyBogota()
   const [resp, setResp] = useState({ clave: null, data: null, error: '' })
@@ -58,6 +59,8 @@ export default function MiHorario({ ident, nombre }) {
     setEnfocado(c.sesiones[0])
   }
   const tentativas = data.sesiones.filter(s => s.tentativa).length
+  const avisos = data.avisos || []
+  const describir = (s) => (s ? `${s.codigo} ${s.curso} (G${s.grupo || '—'})` : 'otro curso')
 
   return (
     <div className="cal-pagina cal-imprimible">
@@ -67,13 +70,28 @@ export default function MiHorario({ ident, nombre }) {
       </div>
       <div className="asignia-barra cal-no-imprimir">
         <p className="asignia-ayuda">
-          Tus clases asignadas y aceptadas.{tentativas ? ` Las ${tentativas} sesiones con borde punteado son postulaciones en revisión.` : ''}
+          Tus clases asignadas y aceptadas.{tentativas ? ` Las ${tentativas} sesiones punteadas son postulaciones en revisión: no cuentan como cruce mientras no te las asignen.` : ''}
           {!data.semestre ? ' Aún no están configuradas las fechas del semestre: ves la semana tipo.' : ''}
         </p>
         <button type="button" className="btn-secondary" onClick={() => window.print()}><Printer size={15} /> Imprimir horario</button>
       </div>
       <ResumenCarga carga={data.carga} semestre={data.semestre} />
       <PanelCruces cruces={data.cruces} sesionesPorId={sesionesPorId} onIr={irACruce} />
+      {avisos.length > 0 && (
+        <section className="cal-avisos cal-no-imprimir" aria-label="Postulaciones que chocan con tu horario">
+          <h3 className="cal-avisos-titulo"><Info size={16} aria-hidden="true" /> {avisos.length === 1 ? 'Una postulación choca' : `${avisos.length} postulaciones chocan`} con un curso que ya tienes asignado</h3>
+          <p className="asignia-ayuda">No es un cruce todavía, pero esa postulación no se podrá aprobar mientras tengas el otro curso a esa hora.</p>
+          <ul>
+            {avisos.map(a => (
+              <li key={a.id}>
+                <button type="button" className="cal-aviso-ir" onClick={() => irACruce({ diaNum: a.diaNum, sesiones: [a.postulacion] })}>
+                  <strong>{a.dia} {a.inicio}–{a.fin}</strong>: {describir(sesionesPorId.get(a.postulacion))} (en revisión) con {describir(sesionesPorId.get(a.asignado))}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="cal-no-imprimir">
         <BarraSemana semanas={semanas} lunes={lunesActual} onLunes={setLunes} hoy={hoy}
           modo={modo} onModo={setModo} diaNum={diaNum} onDia={setDiaNum} />

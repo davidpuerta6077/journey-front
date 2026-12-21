@@ -243,3 +243,15 @@
 :root[data-theme="dark"] .cal-leyenda-muestra { background: color-mix(in srgb, var(--c-borde) 24%, var(--bg-surface)); }
 @media print { .cal-leyenda-muestra { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .cal-config-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+
+/* Avisos del horario del profesor: postulación en revisión que choca con un curso asignado (no es cruce). */
+.cal-avisos { border: 1px solid #bfdbfe; background: #eff6ff; padding: 10px 12px; }
+.cal-avisos-titulo { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 0.95rem; color: #1e40af; }
+.cal-avisos-titulo svg.lucide { stroke: #1e40af; }
+.cal-avisos ul { margin: 6px 0 0; padding-left: 18px; }
+.cal-aviso-ir { background: none; border: 0; padding: 2px 0; text-align: left; cursor: pointer; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.cal-aviso-ir:focus-visible { outline: 2px solid var(--primary, #2563eb); outline-offset: 2px; }
+:root[data-theme="dark"] .cal-avisos { background: rgba(59, 130, 246, 0.1); border-color: rgba(59, 130, 246, 0.35); }
+:root[data-theme="dark"] .cal-avisos-titulo { color: #93c5fd; }
+:root[data-theme="dark"] .cal-avisos-titulo svg.lucide { stroke: #93c5fd; }
+.cal-bloque-revision { display: inline-block; font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; padding: 0 5px; border: 1px dashed currentColor; }
