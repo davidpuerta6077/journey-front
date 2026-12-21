@@ -1,0 +1,96 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: full
+ * paper: var(--bg-surface) · accent: brand gradient #5b7cfa→#9b6cff (selección) · display: Space Grotesk (botones) · body: Segoe UI
+ * nav: kept (section-nav de marca) · signature: la cola de Programación (franja de estados + tabla) · states: loading, empty, full; error por alerta
+ * axes: hub/brand/gradient · posture: app · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P3 H3 E3 S3 R3 V3 · weakest: color de estado en 6 tarjetas, pasó a una franja neutra con la selección en el degradado de marca */
+/* Hallmark · waive base.css · el CSS de Vite es global: base.css cambiaría body y h1–h3 de toda la app; los tokens van limitados a .asignia-page */
+/* Hallmark · waive 19 · los guiones que marca son rangos de hora en datos (18–20), no prosa */
+
+/* Tokens de la pantalla (marca Bravo Hub); en oscuro cambian foco y título. */
+:root {
+  --mc-title: #2d4375;
+  --mc-focus: #3e5996;
+  --mc-grad-a: #5b7cfa;
+  --mc-grad-b: #9b6cff;
+}
+:root[data-theme="dark"] { --mc-title: #e2e8f0; --mc-focus: #a5b8ff; }
+.asignia-page {
+  --color-paper: var(--bg-surface);
+  --color-paper-2: var(--bg-surface-alt);
+  --color-ink: var(--text-primary);
+  --color-ink-2: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-rule: var(--border-soft);
+  --color-title: var(--hub-titulo, var(--mc-title));
+  --color-focus: var(--mc-focus);
+  --grad-select: linear-gradient(to right top, var(--mc-grad-a), var(--mc-grad-b));
+  --dur-micro: 120ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+:root[data-theme="dark"] .asignia-page { --color-title: var(--text-primary); }
+
+/* Franja de estados: una sola pieza, cifras en numerales tabulares; el color
+   del estado vive en la etiqueta y la selección en el borde degradado de marca. */
+.asignia-page .asignia-estados {
+  display: flex; gap: 0; margin-bottom: 16px;
+  border: 1px solid var(--color-rule); background: var(--color-paper);
+}
+.asignia-page .asignia-estados > .asignia-estado {
+  flex: 1 1 0; min-width: 0; position: relative;
+  flex-direction: row; align-items: baseline; gap: 8px;
+  padding: 12px 16px; background: var(--color-paper); color: var(--color-ink-2);
+  border: 1px solid transparent; outline-offset: -2px;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+.asignia-page .asignia-estados > .asignia-estado + .asignia-estado { box-shadow: -1px 0 0 var(--color-rule); }
+.asignia-page .asignia-estados > .asignia-estado:hover { background: var(--color-paper-2); filter: none; }
+.asignia-page .asignia-estados > .asignia-estado:active { background: var(--bg-surface-hover); }
+.asignia-page .asignia-estados .asignia-estado-num {
+  font-size: 1.25rem; font-weight: 600; color: var(--color-title);
+  font-variant-numeric: tabular-nums;
+}
+.asignia-page .asignia-estados .asignia-estado > span:nth-child(2) { color: var(--est-texto, var(--color-ink-2)); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.asignia-page .asignia-estados .asignia-estado .asignia-estado-num { color: var(--color-title); }
+.asignia-page .asignia-estados > .asignia-estado.activo {
+  border: 1px solid transparent; box-shadow: none; z-index: 1;
+  background: linear-gradient(var(--color-paper), var(--color-paper)) padding-box, var(--grad-select) border-box;
+}
+.asignia-page .asignia-estados > .asignia-estado.activo + .asignia-estado { box-shadow: none; }
+@media (max-width: 900px) {
+  .asignia-page .asignia-estados { flex-wrap: wrap; }
+  .asignia-page .asignia-estados > .asignia-estado { flex: 1 1 33%; flex-direction: column; align-items: flex-start; gap: 0; padding: 12px; }
+}
+
+/* Filtros de Programación: una línea con lo que se usa siempre; el resto plegado. */
+.asignia-filtros-prog { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.asignia-filtros-prog .filter-input-wrapper { flex: 1 1 260px; min-width: 0; }
+.asignia-filtros-prog > .filter-select { flex: 0 0 180px; min-width: 0; }
+.asignia-filtros-prog .results-count { margin-left: auto; font-variant-numeric: tabular-nums; }
+.asignia-mas-filtros.abierto { color: var(--color-title); font-weight: 600; }
+.asignia-filtros-extra {
+  flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px;
+  padding-top: 12px; border-top: 1px solid var(--color-rule);
+}
+.asignia-filtros-extra .filter-select { min-width: 0; }
+@media (max-width: 700px) {
+  .asignia-filtros-prog > .filter-select, .asignia-filtros-prog > button { flex: 1 1 100%; }
+  .asignia-filtros-prog .results-count { margin-left: 0; }
+}
+
+/* Estados de los controles propios de la pantalla. */
+.asignia-page .section-nav-tab:focus-visible,
+.asignia-page .asignia-accion:focus-visible,
+.asignia-page .asignia-contacto summary:focus-visible,
+.asignia-page .asignia-mas-filtros:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; transition: none; }
+.asignia-page .asignia-accion:active { transform: translateY(1px); }
+.asignia-page .asignia-accion:disabled,
+.asignia-page .asignia-barra-acciones button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.asignia-page .asignia-tabla td, .asignia-page .asignia-tabla .asignia-dato { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .asignia-page .asignia-estados > .asignia-estado { transition: none; }
+  .asignia-page .asignia-accion:active { transform: none; }
+}
+
+/* Encabezados de tabla en la letra del cuerpo, sin versalitas espaciadas. */
+.asignia-page table.data-table th, .asignia-page table.data-table th button { text-transform: none; letter-spacing: 0; }

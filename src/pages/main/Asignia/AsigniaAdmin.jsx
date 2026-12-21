@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Upload, Link2, Search, Users, Lock, LockOpen, UserMinus, CheckCircle2, XCircle, Download, CalendarDays, GraduationCap, UserPlus, Pencil, Trash2, Save, Plus, Table2, Settings, Inbox, RefreshCw, BookOpen, DoorOpen, BadgeCheck } from 'lucide-react'
+import { Upload, Link2, Search, Users, Lock, LockOpen, UserMinus, CheckCircle2, XCircle, Download, CalendarDays, GraduationCap, UserPlus, Pencil, Trash2, Save, Plus, Table2, Settings, Inbox, RefreshCw, BookOpen, DoorOpen, BadgeCheck, SlidersHorizontal } from 'lucide-react'
 import AsigniaCalendario from './AsigniaCalendario'
 import AsigniaConfiguracion from './AsigniaConfiguracion'
 import CursosCatalogo from './CursosCatalogo'
@@ -41,6 +41,7 @@ import { listarNiveles } from '../../../services/asignia/listarNiveles'
 import '../../../styles/main/Sync/SyncMatriculas.css'
 import '../../../styles/main/Sync/SyncUsuariosP.css'
 import '../../../styles/main/Asignia/Asignia.css'
+import '../../../styles/main/Asignia/MiCatedra.css'
 import SelectBuscable from '../../../components/SelectBuscable'
 
 const ENLACE_PROFESORES = `${window.location.origin}/mi-catedra/profesor`
@@ -772,6 +773,7 @@ export default function AsigniaAdmin() {
   const [profNuevo, setProfNuevo] = useState(false)
   const [resumenSinc, setResumenSinc] = useState(null) // resultado de "Traer de la programación"
   const [borrandoLote, setBorrandoLote] = useState(false)
+  const [masFiltros, setMasFiltros] = useState(false) // sede, jornada, día, horario y horas, plegados
 
   const cargar = useCallback((p) => listarCursosAsignia(p)
     .then((r) => { setData(r); setPeriodo(r.periodo || '') })
@@ -826,6 +828,7 @@ export default function AsigniaAdmin() {
   const visibles = filtrados.slice((page - 1) * perPage, page * perPage)
   const sel = useSeleccionLote(visibles)
 
+  const filtrosPlegados = [sede, jornada, horarioF.dia, horarioF.franja, horarioF.horas].filter(Boolean).length
   const hayFiltros = anyFilter || estado || sede || jornada || busqueda || Object.values(horarioF).some(Boolean)
   const limpiarTodo = () => { clearFilters(); setEstado(''); setSede(''); setJornada(''); setHorarioF({ dia: '', franja: '', horas: '' }); setBusqueda(''); setPage(1) }
   const cambiarPeriodo = (p) => { setData(null); setPage(1); setSede(''); setJornada(''); setHorarioF({ dia: '', franja: '', horas: '' }); cargar(p) }
@@ -1002,43 +1005,51 @@ export default function AsigniaAdmin() {
             ))}
           </div>
 
-          <div className="filters-bar asignia-filtros-lider">
+          <div className="filters-bar asignia-filtros-prog">
             <div className="filter-input-wrapper">
               <Search size={15} className="filter-icon" />
-              <input className="filter-input" placeholder="Buscar curso, código, grupo, programa, sede, profesor, documento o correo..."
+              <input className="filter-input" placeholder="Buscar curso, código, grupo, programa, sede, profesor, documento o correo…"
                 value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPage(1) }} aria-label="Buscar" />
             </div>
             <SelectBuscable className="filter-select" value={periodo} onChange={(e) => cambiarPeriodo(e.target.value)} aria-label="Periodo">
               {data.periodos.map(p => <option key={p.periodo} value={p.periodo}>Periodo {p.periodo}</option>)}
             </SelectBuscable>
-            <SelectBuscable className="filter-select" value={sede} onChange={(e) => { setSede(e.target.value); setPage(1) }} aria-label="Sede">
-              <option value="">Todas las sedes</option>
-              {sedes.map(s => <option key={s} value={s}>{s}</option>)}
-            </SelectBuscable>
-            <SelectBuscable className="filter-select" value={jornada} onChange={(e) => { setJornada(e.target.value); setPage(1) }} aria-label="Jornada">
-              <option value="">Todas las jornadas</option>
-              {jornadas.map(j => <option key={j} value={j}>{j}</option>)}
-            </SelectBuscable>
-            <SelectBuscable className="filter-select" value={horarioF.dia} onChange={setH('dia')} aria-label="Día de la semana">
-              <option value="">Todos los días</option>
-              {DIAS_SEMANA.map(d => <option key={d} value={d}>{d}</option>)}
-            </SelectBuscable>
-            <SelectBuscable className="filter-select" value={horarioF.franja} onChange={setH('franja')} aria-label="Horario">
-              <option value="">Todo el horario</option>
-              {FRANJAS.map(f => <option key={f.v} value={f.v}>{f.label}</option>)}
-            </SelectBuscable>
-            <SelectBuscable className="filter-select" value={horarioF.horas} onChange={setH('horas')} aria-label="Horas por semana">
-              <option value="">Todas las horas</option>
-              {horasOpciones.map(h => <option key={h} value={h}>{h} h/semana</option>)}
-            </SelectBuscable>
+            <button type="button" className={`btn-secondary asignia-mas-filtros${masFiltros || filtrosPlegados ? ' abierto' : ''}`}
+              aria-expanded={masFiltros || filtrosPlegados > 0} aria-controls="asignia-filtros-extra" onClick={() => setMasFiltros(v => !v)}>
+              <SlidersHorizontal size={15} /> Más filtros{filtrosPlegados ? ` (${filtrosPlegados})` : ''}
+            </button>
             {hayFiltros && <button className="btn-secondary" onClick={limpiarTodo}>Limpiar filtros</button>}
             {puedeCargar && sel.hay && (
               <button type="button" className="btn-secondary asignia-btn-peligro" onClick={borrarLote} disabled={borrandoLote}>
-                <Trash2 size={15} /> {borrandoLote ? 'Borrando...' : `Borrar ${sel.cuantas}`}
+                <Trash2 size={15} /> {borrandoLote ? 'Borrando…' : `Borrar ${sel.cuantas}`}
               </button>
             )}
             <ExportMenu title={`Mi cátedra ${data.periodo}`} columns={COLUMNAS_EXPORT} rows={filtrados} allRows={cursos} />
             <span className="results-count">{filtrados.length} curso{filtrados.length !== 1 ? 's' : ''}</span>
+            {(masFiltros || filtrosPlegados > 0) && (
+              <div id="asignia-filtros-extra" className="asignia-filtros-extra" role="group" aria-label="Más filtros">
+                <SelectBuscable className="filter-select" value={sede} onChange={(e) => { setSede(e.target.value); setPage(1) }} aria-label="Sede">
+                  <option value="">Todas las sedes</option>
+                  {sedes.map(s => <option key={s} value={s}>{s}</option>)}
+                </SelectBuscable>
+                <SelectBuscable className="filter-select" value={jornada} onChange={(e) => { setJornada(e.target.value); setPage(1) }} aria-label="Jornada">
+                  <option value="">Todas las jornadas</option>
+                  {jornadas.map(j => <option key={j} value={j}>{j}</option>)}
+                </SelectBuscable>
+                <SelectBuscable className="filter-select" value={horarioF.dia} onChange={setH('dia')} aria-label="Día de la semana">
+                  <option value="">Todos los días</option>
+                  {DIAS_SEMANA.map(d => <option key={d} value={d}>{d}</option>)}
+                </SelectBuscable>
+                <SelectBuscable className="filter-select" value={horarioF.franja} onChange={setH('franja')} aria-label="Horario">
+                  <option value="">Todo el horario</option>
+                  {FRANJAS.map(f => <option key={f.v} value={f.v}>{f.label}</option>)}
+                </SelectBuscable>
+                <SelectBuscable className="filter-select" value={horarioF.horas} onChange={setH('horas')} aria-label="Horas por semana">
+                  <option value="">Todas las horas</option>
+                  {horasOpciones.map(h => <option key={h} value={h}>{h} h/semana</option>)}
+                </SelectBuscable>
+              </div>
+            )}
           </div>
 
           <div className="table-wrapper">
@@ -1095,7 +1106,7 @@ export default function AsigniaAdmin() {
                       <div className="asignia-celda">
                         <span>{c.curso}</span>
                         {(c.agrupamiento || c.horas_semana) && (
-                          <span className="asignia-dato">{[c.horas_semana && `${c.horas_semana} h/sem`, c.agrupamiento && `Agrupamiento ${c.agrupamiento}`].filter(Boolean).join(' · ')}</span>
+                          <span className="asignia-dato">{[c.horas_semana && `${c.horas_semana} h/sem`, c.agrupamiento && `agrupamiento ${c.agrupamiento}`].filter(Boolean).join(', ')}</span>
                         )}
                       </div>
                     </td>
@@ -1104,7 +1115,7 @@ export default function AsigniaAdmin() {
                         <div className="asignia-celda">
                           {c.horario.map((h, i) => (
                             <span key={i} className="asignia-horario" title={`${h.dia} ${h.hora}${h.aula ? ` · ${h.aula}` : ''}`}>
-                              <strong>{h.dia.slice(0, 3)}</strong> {h.hora.replace(/:00/g, '').replace(' - ', '–')}{h.aula ? <span className="asignia-dato"> · {h.aula}</span> : null}
+                              <strong>{h.dia.slice(0, 3)}</strong> {h.hora.replace(/:00/g, '').replace(' - ', '–')}{h.aula ? <span className="asignia-dato"> {h.aula}</span> : null}
                             </span>
                           ))}
                         </div>

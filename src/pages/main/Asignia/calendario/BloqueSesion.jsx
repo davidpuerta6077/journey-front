@@ -29,8 +29,8 @@ export default function BloqueSesion({ s, color, estado, verEstado, cruces, styl
       {s.tentativa && !verEstado && <span className="cal-bloque-revision">En revisión</span>}
       <strong className="cal-bloque-titulo">{s.curso}</strong>
       <span className="cal-bloque-dato cal-bloque-profesor">{s.profesor_nombre || 'Sin profesor'}</span>
-      <span className="cal-bloque-dato">{s.codigo} · G{s.grupo || '—'}</span>
-      <span className="cal-bloque-dato">{s.aula || s.modalidad} · {s.inicio}–{s.fin}</span>
+      <span className="cal-bloque-dato">{s.codigo}, grupo {s.grupo || '—'}</span>
+      <span className="cal-bloque-dato">{s.aula || s.modalidad}, {s.inicio}–{s.fin}</span>
     </button>
   )
 }
