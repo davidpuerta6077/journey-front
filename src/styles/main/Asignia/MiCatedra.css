@@ -99,10 +99,10 @@
    Siete columnas con ancho propio (no las decide el contenido) y cada celda
    en el mismo orden de máximo tres líneas: dato principal, dato de apoyo, detalle. */
 :root {
-  --mc-alerta-min: #b45309;
-  --mc-alerta-max: #b91c1c;
+  --mc-alerta-min: #4a5d86;
+  --mc-alerta-max: #7d4a86;
 }
-:root[data-theme="dark"] { --mc-alerta-min: #fbbf24; --mc-alerta-max: #f87171; }
+:root[data-theme="dark"] { --mc-alerta-min: #a9b6d6; --mc-alerta-max: #c9a6d1; }
 .pc-celda { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pc-linea { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
 .pc-linea-libre { display: block; min-width: 0; line-height: 1.35; }
@@ -152,9 +152,9 @@
    Sin caja de color: un ícono propio por estado en su tono y el texto en tinta.
    El tono es la señal secundaria; el ícono y la palabra bastan sin color. */
 :root {
-  --mc-ok: #15803d; --mc-warn: #b45309; --mc-info: #1d4ed8; --mc-neutral: #64748b; --mc-bad: #b91c1c;
+  --mc-ok: #0e7c7b; --mc-warn: #4a5d86; --mc-info: #5b6fa6; --mc-neutral: #5f6b7a; --mc-bad: #7d4a86;
 }
-:root[data-theme="dark"] { --mc-ok: #4ade80; --mc-warn: #fbbf24; --mc-info: #93b4ff; --mc-neutral: #94a3b8; --mc-bad: #f87171; }
+:root[data-theme="dark"] { --mc-ok: #7fcbc9; --mc-warn: #a9b6d6; --mc-info: #aab6dc; --mc-neutral: #a3adba; --mc-bad: #c9a6d1; }
 .marca-estado {
   display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
   font-size: 0.82rem; font-weight: 500; color: var(--color-ink, var(--text-primary)); white-space: nowrap;
@@ -212,13 +212,13 @@ summary:hover .marca-coincidencia span:last-child, summary:focus-visible .marca-
    Los estados del horario van en tonos apagados de la marca; los cruces son el único color
    saturado de la pantalla: imposible en carmín, choque de estudiantes en naranja quemado. */
 :root {
-  --mc-cruce: #c8102e; --mc-cruce-bg: #fbe9ec; --mc-cruce-rule: #e7a1ac; --mc-cruce-ink: #8e0b20;
-  --mc-choque: #b35900; --mc-choque-bg: #fdf0e3; --mc-choque-rule: #e6b07a; --mc-choque-ink: #7a3d00;
+  --mc-cruce: #6a3fd0; --mc-cruce-bg: #f3eefd; --mc-cruce-rule: #cbb8f3; --mc-cruce-ink: #4a2a96;
+  --mc-choque: #3c64d6; --mc-choque-bg: #eef2fd; --mc-choque-rule: #b8c8f3; --mc-choque-ink: #23439c;
   --mc-mapa-1: #f1f4fa; --mc-mapa-2: #dfe6f3; --mc-mapa-3: #c3cfe6; --mc-mapa-4: #9fb1d6;
 }
 :root[data-theme="dark"] {
-  --mc-cruce: #ff5a6e; --mc-cruce-bg: rgba(255, 90, 110, 0.14); --mc-cruce-rule: rgba(255, 90, 110, 0.5); --mc-cruce-ink: #ffb3bd;
-  --mc-choque: #f0913a; --mc-choque-bg: rgba(240, 145, 58, 0.14); --mc-choque-rule: rgba(240, 145, 58, 0.5); --mc-choque-ink: #ffd2a8;
+  --mc-cruce: #b69cf5; --mc-cruce-bg: rgba(182, 156, 245, 0.14); --mc-cruce-rule: rgba(182, 156, 245, 0.45); --mc-cruce-ink: #d9ccfb;
+  --mc-choque: #93acf5; --mc-choque-bg: rgba(147, 172, 245, 0.14); --mc-choque-rule: rgba(147, 172, 245, 0.45); --mc-choque-ink: #c6d4fb;
   --mc-mapa-1: rgba(165, 184, 255, 0.08); --mc-mapa-2: rgba(165, 184, 255, 0.16); --mc-mapa-3: rgba(165, 184, 255, 0.28); --mc-mapa-4: rgba(165, 184, 255, 0.42);
 }
 .cruces-g-imposible { --mc-tono: var(--mc-cruce); --mc-tono-bg: var(--mc-cruce-bg); --mc-tono-rule: var(--mc-cruce-rule); --mc-tono-ink: var(--mc-cruce-ink); }
