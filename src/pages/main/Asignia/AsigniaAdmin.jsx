@@ -154,6 +154,13 @@ function HabilidadesProfesor({ habilidades = [] }) {
   )
 }
 
+// "Ruben Dario Fonnegra Tarazona" -> "RF": nombre y primer apellido (o las dos primeras palabras).
+function iniciales(nombre) {
+  const p = String(nombre || '').trim().split(/\s+/).filter(Boolean)
+  const segunda = p.length >= 4 ? p[2] : p[1]
+  return ((p[0]?.[0] || '') + (segunda?.[0] || '')).toUpperCase()
+}
+
 function EstadoBadge({ estado }) {
   return <MarcaEstado t={ESTADOS[estado]} label={ESTADOS[estado] ? undefined : estado} />
 }
@@ -1073,7 +1080,7 @@ export default function AsigniaAdmin() {
               <colgroup>
                 {puedeCargar && <col className="pc-check" />}
                 <col className="pc-curso" /><col className="pc-sede" /><col className="pc-horario" />
-                <col className="pc-profesor" /><col className="pc-horas" /><col className="pc-estado" /><col className="pc-acciones" />
+                <col className="pc-col-profesor" /><col className="pc-horas" /><col className="pc-estado" /><col className="pc-acciones" />
               </colgroup>
               <thead>
                 <tr>
@@ -1130,15 +1137,23 @@ export default function AsigniaAdmin() {
                     </td>
                     <td data-label="Profesor">
                       {c.profesor_nombre ? (
-                        <div className="pc-celda">
-                          <span className="pc-linea pc-principal" title={[c.profesor_nombre, c.profesor_documento, c.profesor_correo].filter(Boolean).join('\n')}>{c.profesor_nombre}</span>
-                          <span className="pc-linea-libre"><CoincidenciaDetalle m={c.coincidencia} /></span>
-                          <span className="pc-linea pc-sec">
-                            {c.profesor_correo ? <CopiarDato texto={c.profesor_correo} etiqueta="Correo" className="asignia-correo" />
-                              : c.profesor_documento ? <CopiarDato texto={c.profesor_documento} etiqueta="Documento" /> : 'Sin correo'}
-                          </span>
+                        <div className="pc-profesor">
+                          <span className="pc-iniciales" aria-hidden="true">{iniciales(c.profesor_nombre)}</span>
+                          <div className="pc-celda">
+                            <span className="pc-linea pc-principal" title={[c.profesor_nombre, c.profesor_documento && `CC ${c.profesor_documento}`].filter(Boolean).join('\n')}>{c.profesor_nombre}</span>
+                            <span className="pc-linea pc-sec pc-contacto">
+                              {c.profesor_correo ? <CopiarDato texto={c.profesor_correo} etiqueta="Correo" />
+                                : c.profesor_documento ? <CopiarDato texto={c.profesor_documento} etiqueta="Documento" /> : 'Sin correo'}
+                            </span>
+                            <span className="pc-linea-libre"><CoincidenciaDetalle m={c.coincidencia} /></span>
+                          </div>
                         </div>
-                      ) : <span className="pc-sec">Vacante</span>}
+                      ) : (
+                        <div className="pc-profesor pc-vacante">
+                          <span className="pc-iniciales" aria-hidden="true" />
+                          <div className="pc-celda"><span className="pc-linea pc-sec">Vacante</span></div>
+                        </div>
+                      )}
                     </td>
                     <td data-label="Horas profesor" className="pc-num" title="Suma de horas semanales de los cursos asignados o aceptados del profesor en el periodo">
                       {c.horas_profesor === null ? <span className="pc-sec">—</span> : (

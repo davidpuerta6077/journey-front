@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { UserRound, FileText, X, Plus, Search, Copy, CircleHelp, Save, CheckCircle2, Clock, Eye, CircleDashed, XCircle, Target, TriangleAlert } from 'lucide-react'
+import { UserRound, FileText, X, Plus, Search, Copy, CircleHelp, Save, CheckCircle2, Clock, Eye, CircleDashed, XCircle, TriangleAlert } from 'lucide-react'
 import Paginacion from '../../../components/Paginacion'
 import { guardarHabilidades } from '../../../services/asignia/guardarHabilidades'
 import { descargarSolicitudHoras } from '../../../services/asignia/solicitudHorasPdf'
@@ -50,7 +50,7 @@ export function Coincidencia({ m, compacto }) {
   ].filter(Boolean).join('; ')
   return (
     <span className={`marca-coincidencia ${c.clase}`} title={detalle} aria-label={`Coincidencias: ${detalle}`}>
-      <Target size={14} aria-hidden="true" />
+      {m.total > 0 && <span className="marca-medidor" aria-hidden="true"><span style={{ width: `${Math.min(100, (m.coincidencias / m.total) * 100)}%` }} /></span>}
       <span><strong>{m.coincidencias}</strong>{m.total ? ` de ${m.total}` : ''} {(m.total || m.coincidencias) === 1 ? 'habilidad' : 'habilidades'}</span>
       {m.anios_ok === false && <span className="marca-coincidencia-extra">faltan años</span>}
     </span>

@@ -121,13 +121,13 @@
 @media (min-width: 769px) {
   .asignia-page table.asignia-tabla-prog { table-layout: fixed; width: 100%; }
   .asignia-tabla-prog col.pc-check { width: 40px; }
-  .asignia-tabla-prog col.pc-curso { width: 23%; }
-  .asignia-tabla-prog col.pc-sede { width: 9%; }
-  .asignia-tabla-prog col.pc-horario { width: 17%; }
-  .asignia-tabla-prog col.pc-profesor { width: 21%; }
+  .asignia-tabla-prog col.pc-curso { width: 19%; }
+  .asignia-tabla-prog col.pc-sede { width: 8%; }
+  .asignia-tabla-prog col.pc-horario { width: 15%; }
+  /* Profesor sin ancho: toma lo que dejan las demás (nunca queda en 0). */
   .asignia-tabla-prog col.pc-horas { width: 64px; }
-  .asignia-tabla-prog col.pc-estado { width: 136px; }
-  .asignia-tabla-prog col.pc-acciones { width: 140px; }
+  .asignia-tabla-prog col.pc-estado { width: 144px; }
+  .asignia-tabla-prog col.pc-acciones { width: 132px; }
   .asignia-page table.asignia-tabla-prog td { padding: 12px; vertical-align: top; max-width: none; min-width: 0; white-space: normal; }
   .asignia-page table.asignia-tabla-prog th { padding: 10px 12px; }
   .asignia-tabla-prog .pc-num { text-align: right; }
@@ -176,3 +176,34 @@
 .marca-coincidencia-extra { color: var(--mc-bad); font-size: 0.75rem; }
 summary .marca-coincidencia { text-decoration: underline dotted var(--color-rule, var(--border-soft)); text-underline-offset: 3px; }
 summary:hover .marca-coincidencia { text-decoration-color: currentColor; }
+
+/* ── Celda Profesor: iniciales + tres líneas al mismo borde ── */
+.pc-profesor { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; align-items: start; }
+.pc-iniciales {
+  width: 32px; height: 32px; display: grid; place-items: center;
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0; color: var(--color-title);
+  background: var(--color-paper-2); border: 1px solid var(--color-rule);
+}
+.pc-vacante .pc-iniciales { border-style: dashed; background: transparent; }
+.pc-vacante .pc-celda { justify-content: center; min-height: 32px; }
+/* Correo: el texto es el botón de copiar; el ícono aparece solo al pasar o enfocar. */
+.pc-contacto .asignia-copiar {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0;
+  padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left;
+}
+.pc-contacto .asignia-copiar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-contacto .asignia-copiar svg { opacity: 0; transition: opacity var(--dur-micro) var(--ease-out); }
+.pc-contacto .asignia-copiar:hover svg, .pc-contacto .asignia-copiar:focus-visible svg { opacity: 1; }
+.pc-contacto .asignia-copiar:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+/* Habilidades: una barra fina y la fracción; el color de la barra es el nivel de coincidencia. */
+.marca-medidor { flex: none; width: 44px; height: 4px; background: var(--color-rule, var(--border-soft)); overflow: hidden; }
+.marca-medidor > span { display: block; height: 100%; background: var(--match-texto, var(--mc-neutral)); }
+.pc-linea-libre .marca-coincidencia { gap: 8px; font-size: 0.78rem; }
+summary .marca-coincidencia { text-decoration: none; }
+summary:hover .marca-coincidencia span:last-child, summary:focus-visible .marca-coincidencia span:last-child { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 768px) {
+  .pc-profesor { grid-template-columns: minmax(0, 1fr) 32px; }
+  .pc-profesor .pc-iniciales { grid-column: 2; grid-row: 1; }
+  .pc-profesor .pc-celda { grid-column: 1; grid-row: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .pc-contacto .asignia-copiar svg { transition: none; } }
