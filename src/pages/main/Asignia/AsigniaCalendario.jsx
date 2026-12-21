@@ -40,6 +40,8 @@ export default function AsigniaCalendario({ periodo }) {
   const [diaNum, setDiaNum] = useState(() => Math.min(diaSemana(hoy), 6))
   const [enfocado, setEnfocado] = useState(null)
   const [detalle, setDetalle] = useState(null)
+  // Cruce que se está revisando: sus dos clases quedan en primer plano y el resto se atenúa.
+  const [cruceVisto, setCruceVisto] = useState(null)
   const refs = useRef(new Map())
   const registrar = useCallback((id, el) => { if (el) refs.current.set(id, el); else refs.current.delete(id) }, [])
 
@@ -98,8 +100,9 @@ export default function AsigniaCalendario({ periodo }) {
   // en círculo (los cruces se calculan a partir de ella).
   const enCruce = useMemo(() => new Set(cruces.flatMap(c => c.sesiones)), [cruces])
   const sesionesVista = useMemo(
-    () => (soloCruces ? sesiones.filter(s => enCruce.has(s.id)) : sesiones),
-    [soloCruces, sesiones, enCruce],
+    () => (cruceVisto ? [...(data?.sesiones || []), ...(data?.sesionesRelacionadas || [])].filter((s, i, l) => cruceVisto.sesiones.includes(s.id) && l.findIndex(x => x.id === s.id) === i)
+      : soloCruces ? sesiones.filter(s => enCruce.has(s.id)) : sesiones),
+    [cruceVisto, data, soloCruces, sesiones, enCruce],
   )
 
   const semanas = useMemo(() => semanasDelSemestre(data?.semestre), [data])
@@ -109,6 +112,8 @@ export default function AsigniaCalendario({ periodo }) {
 
   // Salta a la primera semana (desde la actual) en que ese día sí tiene clase.
   const irACruce = (c) => {
+    setCruceVisto(c)
+    setModo('dia')
     setDiaNum(c.diaNum)
     if (semanas.length) {
       const i0 = Math.max(semanas.indexOf(lunesActual), 0)
@@ -228,22 +233,32 @@ export default function AsigniaCalendario({ periodo }) {
                 : <div className="loading-box"><span className="loader"></span>Calculando la carga del profesor...</div>}
             </>
           )}
-          <PanelCruces cruces={cruces} sesionesPorId={sesionesPorId} onIr={irACruce} criterios={criterios} />
+          <PanelCruces cruces={cruces} sesionesPorId={sesionesPorId} onIr={irACruce} criterios={criterios} enfocado={cruceVisto ? enfocado : null} />
           <div className="cal-no-imprimir">
             <BarraSemana semanas={semanas} lunes={lunesActual} onLunes={setLunes} hoy={hoy}
               modo={modo} onModo={setModo} diaNum={diaNum} onDia={setDiaNum} />
           </div>
-          {soloCruces && (
+          {soloCruces && !cruceVisto && (
             <p className="asignia-aviso">
               {sesionesVista.length
                 ? `Mostrando solo las ${sesionesVista.length} clase(s) con cruce. El resto del horario está oculto.`
                 : 'No hay clases con cruce para mostrar. Quita el interruptor para ver el horario completo.'}
             </p>
           )}
+          {cruceVisto && (
+            <div className="cruce-viendo cal-no-imprimir" role="status">
+              <span>
+                Solo se muestran las dos clases del cruce del <strong>{cruceVisto.dia} {cruceVisto.inicio}–{cruceVisto.fin}</strong>. {cruceVisto.motivo}
+              </span>
+              <button type="button" className="btn-secondary" onClick={() => { setCruceVisto(null); setEnfocado(null) }}>
+                <X size={14} aria-hidden="true" /> Ver todo el horario
+              </button>
+            </div>
+          )}
           <CalendarioSemanal sesiones={sesionesVista} cruces={cruces} lunes={lunesActual} hoy={hoy}
             sinClase={sinClase} marcados={marcados}
             horaInicio={data.semestre?.hora_inicio} horaFin={data.semestre?.hora_fin}
-            colorPor={colorPor} modo={modo} diaNum={diaNum} enfocado={enfocado}
+            colorPor={colorPor} modo={modo} diaNum={diaNum} enfocado={enfocado} franja={cruceVisto}
             onSelect={setDetalle} registrar={registrar} />
         </div>
       )}

@@ -207,3 +207,87 @@ summary:hover .marca-coincidencia span:last-child, summary:focus-visible .marca-
   .pc-profesor .pc-celda { grid-column: 1; grid-row: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .pc-contacto .asignia-copiar svg { transition: none; } }
+
+/* ── Cruces de horario (Calendario) ──
+   Lista por gravedad; cada cruce pone las dos clases lado a lado y resalta lo que choca.
+   Sin fondo rosado en todo el panel: el rojo queda solo donde está el problema. */
+:root { --mc-bad-bg: #fef2f2; --mc-bad-rule: #fca5a5; --mc-warn-bg: #fffbeb; --mc-warn-rule: #fcd34d; }
+:root[data-theme="dark"] { --mc-bad-bg: rgba(248, 113, 113, 0.12); --mc-bad-rule: rgba(248, 113, 113, 0.45); --mc-warn-bg: rgba(251, 191, 36, 0.1); --mc-warn-rule: rgba(251, 191, 36, 0.4); }
+.cruces { border: 1px solid var(--border-soft); background: var(--bg-surface); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.cruces-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.cruces-titulo { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 1rem; font-weight: 600; color: var(--mc-title); }
+.cruces-total { font-size: 1.6rem; line-height: 1; font-weight: 700; color: var(--mc-bad); font-variant-numeric: tabular-nums; }
+.cruces-pestanas { display: flex; gap: 0; border: 1px solid var(--border-soft); }
+.cruces-pestana {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; min-height: 36px;
+  font: inherit; font-size: 0.85rem; color: var(--text-secondary); background: transparent; border: 0; cursor: pointer;
+}
+.cruces-pestana + .cruces-pestana { border-left: 1px solid var(--border-soft); }
+.cruces-pestana-n { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.cruces-pestana.activa { color: var(--text-primary); font-weight: 600; background: var(--mc-tono-bg); box-shadow: inset 0 0 0 1px var(--mc-tono-rule); }
+.cruces-pestana.activa .cruces-pestana-n { color: var(--mc-tono); }
+.cruces-pestana:focus-visible, .cruce-ir:focus-visible, .cruces-mas:focus-visible { outline: 2px solid var(--mc-focus); outline-offset: 2px; }
+.cruces-g-imposible { --mc-tono: var(--mc-bad); --mc-tono-bg: var(--mc-bad-bg); --mc-tono-rule: var(--mc-bad-rule); }
+.cruces-g-alumnos { --mc-tono: var(--mc-warn); --mc-tono-bg: var(--mc-warn-bg); --mc-tono-rule: var(--mc-warn-rule); }
+.cruces-ayuda { margin: 0; font-size: 0.85rem; color: var(--text-secondary); }
+.cruces-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 560px; overflow: auto; }
+.cruce {
+  display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 16px; align-items: start;
+  padding: 12px 16px; border: 1px solid var(--border-soft); background: var(--bg-surface);
+}
+.cruce-activo { border-color: var(--mc-tono); box-shadow: inset 0 0 0 1px var(--mc-tono); }
+.cruce-cuando { display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
+.cruce-cuando strong { font-size: 0.95rem; color: var(--text-primary); }
+.cruce-cuando > span { font-size: 0.85rem; color: var(--text-secondary); }
+.cruce-pisan { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 0.76rem; color: var(--mc-tono); font-weight: 600; }
+.cruce-pisan svg.lucide { stroke: var(--mc-tono); }
+.cruce-cuerpo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cruce-razon { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--text-secondary); }
+.cruce-razon svg.lucide { stroke: var(--mc-tono); flex: none; }
+.cruce-razon strong { color: var(--mc-tono); font-weight: 700; }
+.cruce-par { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: stretch; }
+.cruce-vs { align-self: center; font-size: 0.8rem; color: var(--text-muted); }
+.cruce-clase { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 12px; background: var(--color-paper-2, var(--bg-muted, transparent)); border: 1px solid var(--border-soft); }
+.cruce-clase-codigo { font-size: 0.76rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.cruce-clase-curso { font-size: 0.86rem; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cruce-clase-dato { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-secondary); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cruce-clase-dato svg.lucide { flex: none; stroke: var(--text-muted); }
+/* El dato que choca: mismo texto en las dos tarjetas, en el tono del cruce y con fondo. */
+.cruce-choca { color: var(--mc-tono); font-weight: 700; background: var(--mc-tono-bg); outline: 1px solid var(--mc-tono-rule); padding: 0 4px; margin: 0 -4px; }
+.cruce-choca svg.lucide { stroke: var(--mc-tono); }
+.cruce-motivo { margin: 0; font-size: 0.78rem; color: var(--text-muted); }
+.cruce-ir { white-space: nowrap; }
+.cruces-mas { align-self: flex-start; }
+.cruce-viendo {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  padding: 10px 16px; font-size: 0.86rem; color: var(--text-primary);
+  border: 1px solid var(--mc-bad-rule); background: var(--mc-bad-bg);
+}
+@media (max-width: 900px) {
+  .cruce { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .cruce-cuando { flex-direction: row; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+  .cruce-pisan { margin: 0; }
+  .cruce-par { grid-template-columns: minmax(0, 1fr); }
+  .cruce-vs { display: none; }
+  .cruce-ir { justify-self: start; }
+}
+
+/* Bloques del horario en cruce: imposible = rojo con rayado, alumnos = borde ámbar grueso.
+   La etiqueta ocupa todo el ancho del bloque para que se lea aunque la columna sea angosta. */
+.cal-bloque.cal-bloque-cruce { border-width: 2px; }
+.cal-bloque.cal-cruce-imposible {
+  border-color: var(--mc-bad); z-index: 3;
+  background: repeating-linear-gradient(135deg, var(--mc-bad-bg) 0 6px, var(--c-bg) 6px 12px);
+}
+.cal-bloque.cal-cruce-alumnos { border-color: var(--mc-warn); z-index: 3; }
+.cal-bloque-cruce .cal-bloque-alerta { align-self: stretch; justify-content: flex-start; margin: -4px -6px 2px; padding: 2px 6px; font-size: 0.68rem; white-space: nowrap; overflow: hidden; }
+.cal-cruce-alumnos .cal-bloque-alerta { background: var(--mc-warn); }
+.cal-leyenda-imposible { background: repeating-linear-gradient(135deg, var(--mc-bad-bg) 0 3px, var(--bg-surface) 3px 6px); border: 2px solid var(--mc-bad); }
+.cal-leyenda-alumnos { background: var(--bg-surface); border: 2px solid var(--mc-warn); }
+@media (prefers-reduced-motion: no-preference) { .cal-bloque { transition: opacity var(--dur-micro, 120ms) ease-out; } }
+/* Horas exactas en que se pisan las dos clases del cruce que se revisa. */
+.cal-franja-cruce {
+  position: absolute; left: 0; right: 0; z-index: 6; pointer-events: none;
+  border: 2px dashed var(--mc-bad);
+}
+.cal-franja-cruce span { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); white-space: nowrap; font-size: 0.76rem; font-weight: 700; color: var(--bg-surface); background: var(--mc-bad); padding: 2px 8px; }
