@@ -90,47 +90,31 @@
 .cal-bloque-cruce { border: 2px solid #dc2626; }
 .cal-bloque-alerta { display: inline-flex; align-items: center; gap: 3px; font-size: 0.66rem; font-weight: 700; color: #fff; background: #b91c1c; padding: 0 5px; }
 .cal-bloque-alerta svg.lucide { stroke: #fff; }
-.cal-bloque-tentativa { border-style: dashed; background: repeating-linear-gradient(135deg, var(--c-bg) 0 8px, var(--bg-surface) 8px 14px); }
-.cal-bloque-enfocado { outline: 3px solid #5b7cfa; outline-offset: 1px; z-index: 5; }
+.cal-bloque-tentativa { border-style: dashed; background: var(--bg-surface); }
+.cal-bloque-enfocado { outline: 2px solid #2d4375; outline-offset: 2px; z-index: 5; }
 
-.cal-c-0  { --c-bg: #dbeafe; --c-borde: #3b82f6; --c-texto: #1e3a8a; }
-.cal-c-1  { --c-bg: #dcfce7; --c-borde: #22c55e; --c-texto: #14532d; }
-.cal-c-2  { --c-bg: #fef3c7; --c-borde: #f59e0b; --c-texto: #78350f; }
-.cal-c-3  { --c-bg: #ede9fe; --c-borde: #8b5cf6; --c-texto: #4c1d95; }
-.cal-c-4  { --c-bg: #fce7f3; --c-borde: #ec4899; --c-texto: #831843; }
-.cal-c-5  { --c-bg: #ccfbf1; --c-borde: #14b8a6; --c-texto: #134e4a; }
-.cal-c-6  { --c-bg: #ffedd5; --c-borde: #f97316; --c-texto: #7c2d12; }
-.cal-c-7  { --c-bg: #cffafe; --c-borde: #06b6d4; --c-texto: #164e63; }
-.cal-c-8  { --c-bg: #ecfccb; --c-borde: #84cc16; --c-texto: #365314; }
-.cal-c-9  { --c-bg: #e0e7ff; --c-borde: #6366f1; --c-texto: #312e81; }
-.cal-c-10 { --c-bg: #ffe4e6; --c-borde: #f43f5e; --c-texto: #881337; }
-.cal-c-11 { --c-bg: #e0f2fe; --c-borde: #0ea5e9; --c-texto: #0c4a6e; }
+.cal-c-0  { --c-bg: #e9eef8; --c-borde: #7f93c2; --c-texto: #2d4375; }
+.cal-c-1  { --c-bg: #ecf3ef; --c-borde: #7fa892; --c-texto: #2f5641; }
+.cal-c-2  { --c-bg: #f5f0e8; --c-borde: #b39d7a; --c-texto: #5b4a2e; }
+.cal-c-3  { --c-bg: #f0edf8; --c-borde: #9688c4; --c-texto: #463a78; }
+.cal-c-4  { --c-bg: #f6ecf0; --c-borde: #b78a9c; --c-texto: #64394b; }
+.cal-c-5  { --c-bg: #e9f3f3; --c-borde: #78a8a8; --c-texto: #2c5656; }
+.cal-c-6  { --c-bg: #f6efe9; --c-borde: #b8957c; --c-texto: #5f4330; }
+.cal-c-7  { --c-bg: #eaf1f6; --c-borde: #7c9fb8; --c-texto: #2e4a5f; }
+.cal-c-8  { --c-bg: #f0f3e8; --c-borde: #9aa874; --c-texto: #47502c; }
+.cal-c-9  { --c-bg: #ecedf8; --c-borde: #8a8fc4; --c-texto: #3a3e78; }
+.cal-c-10 { --c-bg: #f3eef5; --c-borde: #a58aae; --c-texto: #523d5a; }
+.cal-c-11 { --c-bg: #eaf2f5; --c-borde: #7aa3b3; --c-texto: #2d5260; }
 :root[data-theme="dark"] .cal-bloque {
   background: color-mix(in srgb, var(--c-borde) 24%, var(--bg-surface));
   color: var(--text-primary);
 }
-:root[data-theme="dark"] .cal-bloque-tentativa {
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c-borde) 24%, var(--bg-surface)) 0 8px, var(--bg-surface) 8px 14px);
-}
+:root[data-theme="dark"] .cal-bloque-tentativa { background: var(--bg-surface); }
 
 /* Panel de cruces */
 .cal-cruces-ok { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 8px 12px; font-size: 0.88rem; color: #15803d; background: #f0fdf4; border: 1px solid #bbf7d0; align-self: flex-start; }
 .cal-cruces-ok svg.lucide { stroke: #15803d; }
-.cal-cruces { border: 1px solid #fecaca; background: #fef2f2; padding: 10px 12px; }
-:root[data-theme="dark"] .cal-cruces { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.35); }
-.cal-cruces-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 0.95rem; color: #b91c1c; }
-.cal-cruces-titulo svg.lucide { stroke: #b91c1c; }
-.cal-cruces-conteo { font-size: 0.8rem; font-weight: 400; color: var(--text-secondary); }
-/* Tabla de cruces: una fila por par de clases, con el motivo concreto del choque. */
-.cal-cruces-tabla-scroll { max-height: 340px; overflow: auto; background: var(--bg-surface); border: 1px solid var(--border-soft); }
-.cal-cruces-tabla { font-size: 0.82rem; }
-.cal-cruces-tabla thead th { position: sticky; top: 0; z-index: 1; background: var(--bg-surface); }
-.cal-cruces-tabla td { vertical-align: top; }
-.cal-cruce-motivo { display: block; color: var(--text-primary); }
-.cal-cruce-coincide { display: block; margin-top: 3px; font-size: 0.76rem; color: var(--text-muted); }
-.cal-cruce-clase { display: block; }
-.cal-cruce-clase + .cal-cruce-clase { margin-top: 4px; }
-.cal-cruce-clase em { display: block; font-style: normal; font-size: 0.76rem; color: var(--text-secondary); }
+:root[data-theme="dark"] .cal-cruce-coincide { display: block; margin-top: 3px; font-size: 0.76rem; color: var(--text-muted); }
 .cal-cruzar-limpiar {
   margin-left: 8px; padding: 0; font: inherit; font-size: 0.82rem; color: var(--text-link, #2d4375);
   background: none; border: none; text-decoration: underline; cursor: pointer;
@@ -138,10 +122,6 @@
 /* Aísla en el horario las clases que salen en la tabla de cruces. */
 .cal-solo-cruces { font-weight: 600; }
 
-/* En celular la tabla se vuelve tarjetas (Tables.css), así que se suelta el alto fijo. */
-@media (max-width: 768px) {
-  .cal-cruces-tabla-scroll { max-height: none; border: none; background: none; }
-}
 
 /* Carga del profesor */
 .cal-carga { display: flex; flex-direction: column; gap: 10px; }
@@ -231,11 +211,11 @@
 
 /* Color por estado (mismos tonos que asigniaUtil.js: TONOS). El bloque también
    muestra el texto del estado; el color nunca es la única señal. */
-.cal-e-aceptado   { --c-bg: #dcfce7; --c-borde: #22c55e; --c-texto: #14532d; }
-.cal-e-revision   { --c-bg: #dbeafe; --c-borde: #3b82f6; --c-texto: #1e3a8a; }
-.cal-e-responder  { --c-bg: #fef3c7; --c-borde: #f59e0b; --c-texto: #78350f; }
-.cal-e-disponible { --c-bg: #f1f5f9; --c-borde: #94a3b8; --c-texto: #334155; }
-.cal-e-rechazado  { --c-bg: #fee2e2; --c-borde: #ef4444; --c-texto: #7f1d1d; }
+.cal-e-aceptado   { --c-bg: #eef1f7; --c-borde: #8a9bc4; --c-texto: #2d4375; }
+.cal-e-revision   { --c-bg: #f1effc; --c-borde: #9b8ae0; --c-texto: #4a3a8c; }
+.cal-e-responder  { --c-bg: #fbfbfd; --c-borde: #aab4cc; --c-texto: #2d4375; }
+.cal-e-disponible { --c-bg: #f6f7f9; --c-borde: #c5cad3; --c-texto: #5b6372; }
+.cal-e-rechazado  { --c-bg: #f4f1ef; --c-borde: #a39488; --c-texto: #5c4a3d; }
 .cal-bloque-estado { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; opacity: 0.85; }
 .cal-leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 0.8rem; color: var(--text-secondary); }
 .cal-leyenda li { display: inline-flex; align-items: center; gap: 6px; }

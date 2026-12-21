@@ -3,7 +3,7 @@ import BloqueSesion from './BloqueSesion'
 import { DIAS_CAL, sumarDias, minutos, hhmm, carriles, colorDe, crucesPorSesion } from './calendarioUtil'
 import { ESTADOS, TONOS } from '../asigniaUtil'
 
-const ALTO_30 = 22 // px por franja de 30 minutos
+const ALTO_30 = 22 // px por franja de 30 minutos (por defecto)
 
 // Estado de una sesión: la postulación pendiente del profesor va "En revisión".
 const tonoDe = (s) => (s.tentativa ? TONOS.revision : ESTADOS[s.verificacion] || TONOS.disponible)
@@ -13,8 +13,9 @@ const tonoDe = (s) => (s.tentativa ? TONOS.revision : ESTADOS[s.verificacion] ||
 export default function CalendarioSemanal({
   sesiones, cruces = [], lunes = null, hoy, sinClase = {}, marcados = {},
   horaInicio = '06:00', horaFin = '22:00', colorPor = 'estado',
-  modo = 'semana', diaNum = 1, enfocado, onSelect, registrar, franja = null,
+  modo = 'semana', diaNum = 1, enfocado, onSelect, registrar, franja = null, altoFranja = ALTO_30,
 }) {
+  const ALTO = altoFranja
   const porSesion = useMemo(() => crucesPorSesion(cruces), [cruces])
 
   // La jornada se amplía si alguna clase queda por fuera de la configurada.
@@ -41,8 +42,8 @@ export default function CalendarioSemanal({
 
   const horas = []
   for (let m = ini; m < fin; m += 60) horas.push(m)
-  const alto = ((fin - ini) / 30) * ALTO_30
-  const y = (min) => ((min - ini) / 30) * ALTO_30
+  const alto = ((fin - ini) / 30) * ALTO
+  const y = (min) => ((min - ini) / 30) * ALTO
 
   const leyenda = colorPor === 'estado' ? [...new Set(sesiones.map(s => tonoDe(s)))] : []
   const gravedades = new Set(cruces.map(c => c.gravedad))
@@ -53,7 +54,7 @@ export default function CalendarioSemanal({
       <ul className="cal-leyenda" aria-label="Leyenda del horario">
         {leyenda.map(t => <li key={t.label}><span className={`cal-leyenda-muestra ${t.cal}`} aria-hidden="true" />{t.label}</li>)}
         {gravedades.has('imposible') && <li><span className="cal-leyenda-muestra cal-leyenda-imposible" aria-hidden="true" />Cruce imposible</li>}
-        {gravedades.has('alumnos') && <li><span className="cal-leyenda-muestra cal-leyenda-alumnos" aria-hidden="true" />Cruce que afecta a los alumnos</li>}
+        {gravedades.has('alumnos') && <li><span className="cal-leyenda-muestra cal-leyenda-alumnos" aria-hidden="true" />Choque de estudiantes</li>}
       </ul>
     )}
     <div className={`cal cal-${modo}`} style={{ '--cal-cols': dias.length }}>
@@ -72,6 +73,7 @@ export default function CalendarioSemanal({
       <div className="cal-cuerpo">
         <div className="cal-horas" style={{ height: alto }} aria-hidden="true">
           {horas.map(m => <span key={m} className="cal-hora" style={{ top: y(m) }}>{hhmm(m)}</span>)}
+          {franja && <span className="cal-franja-gutter" style={{ top: y(minutos(franja.inicio)), height: y(minutos(franja.fin)) - y(minutos(franja.inicio)) }} />}
         </div>
         {dias.map(d => {
           const lista = porDia.get(d.num) || []
@@ -90,9 +92,7 @@ export default function CalendarioSemanal({
           return (
             <div key={d.num} className="cal-col" style={{ height: alto }} role="group" aria-label={`${d.nombre}${d.fecha ? ` ${d.fecha}` : ''}: ${lista.length} clase${lista.length !== 1 ? 's' : ''}`}>
               {franja && franja.diaNum === d.num && (
-                <div className="cal-franja-cruce" style={{ top: y(minutos(franja.inicio)), height: y(minutos(franja.fin)) - y(minutos(franja.inicio)) }}>
-                  <span>Se pisan {franja.inicio}–{franja.fin}</span>
-                </div>
+                <div className="cal-franja-cruce" style={{ top: y(minutos(franja.inicio)), height: y(minutos(franja.fin)) - y(minutos(franja.inicio)) }} aria-hidden="true" />
               )}
               {lista.map(s => {
                 const { carril, carriles: n } = lanes.get(s.id)

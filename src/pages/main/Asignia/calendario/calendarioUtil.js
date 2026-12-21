@@ -137,3 +137,39 @@ export function crucesPorSesion(cruces = []) {
 
 const fmtNum = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
 export const fmtHoras = (n) => (n === null || n === undefined ? '—' : `${fmtNum(n)} h`)
+
+// Junta los cruces de alumnos que son un mismo choque: si A-B, A-C y B-C son de la
+// misma cohorte el mismo día, es UNA decisión (tres clases a la vez), no tres.
+// Los imposibles (profesor/aula) se dejan por par. Devuelve objetos con la misma forma
+// que un cruce (sesiones con todas las clases, inicio/fin = tramo que se pisa) más `pares`.
+export function agruparCruces(cruces = []) {
+  const imposibles = cruces.filter(c => c.gravedad !== 'alumnos').map(c => ({ ...c, pares: [c] }))
+  const porClave = new Map()
+  for (const c of cruces.filter(x => x.gravedad === 'alumnos')) {
+    const k = `${c.diaNum}|${c.etiqueta}`
+    if (!porClave.has(k)) porClave.set(k, [])
+    porClave.get(k).push(c)
+  }
+  const grupos = []
+  for (const lista of porClave.values()) {
+    // Componentes conexas por sesiones compartidas.
+    const padre = new Map()
+    const raiz = (x) => { while (padre.get(x) !== x) x = padre.get(x); return x }
+    for (const c of lista) for (const id of c.sesiones) if (!padre.has(id)) padre.set(id, id)
+    for (const c of lista) padre.set(raiz(c.sesiones[0]), raiz(c.sesiones[1]))
+    const comp = new Map()
+    for (const c of lista) {
+      const r = raiz(c.sesiones[0])
+      if (!comp.has(r)) comp.set(r, [])
+      comp.get(r).push(c)
+    }
+    for (const pares of comp.values()) {
+      const ids = [...new Set(pares.flatMap(p => p.sesiones))]
+      const ini = pares.map(p => p.inicio).sort()[0]
+      const fin = pares.map(p => p.fin).sort().at(-1)
+      grupos.push({ ...pares[0], id: pares.map(p => p.id).join('|'), sesiones: ids, inicio: ini, fin, pares })
+    }
+  }
+  grupos.sort((x, y) => x.diaNum - y.diaNum || x.inicio.localeCompare(y.inicio))
+  return [...imposibles, ...grupos]
+}

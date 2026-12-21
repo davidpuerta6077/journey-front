@@ -1,14 +1,15 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { X, Printer, Search } from 'lucide-react'
+import { X, Printer, Search, SlidersHorizontal, ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react'
 import { obtenerCalendario } from '../../../services/asignia/obtenerCalendario'
 import CalendarioSemanal from './calendario/CalendarioSemanal'
 import BarraSemana from './calendario/BarraSemana'
 import PanelCruces from './calendario/PanelCruces'
+import MapaSemana from './calendario/MapaSemana'
 import ResumenCarga from './calendario/ResumenCarga'
 import DetalleSesionModal from './calendario/DetalleSesionModal'
 import {
   semanasDelSemestre, lunesDe, hoyBogota, diaSemana, sumarDias, diasSinClase, diasMarcados, crucesPorSesion, rangoSemana,
-  CRITERIOS, NOMBRE_CRITERIO,
+  CRITERIOS, NOMBRE_CRITERIO, agruparCruces, minutos, hhmm,
 } from './calendario/calendarioUtil'
 import { DIAS_SEMANA, FRANJAS, franjaDe, horasDistintas } from './asigniaUtil'
 import '../../../styles/main/Asignia/AsigniaCalendario.css'
@@ -42,6 +43,10 @@ export default function AsigniaCalendario({ periodo }) {
   const [detalle, setDetalle] = useState(null)
   // Cruce que se está revisando: sus dos clases quedan en primer plano y el resto se atenúa.
   const [cruceVisto, setCruceVisto] = useState(null)
+  const [gravedad, setGravedad] = useState('imposible')
+  const [masFiltros, setMasFiltros] = useState(false)
+  // Sin filtro se ve el mapa (cientos de clases no caben en bloques); esto fuerza los bloques.
+  const [verBloques, setVerBloques] = useState(false)
   const refs = useRef(new Map())
   const registrar = useCallback((id, el) => { if (el) refs.current.set(id, el); else refs.current.delete(id) }, [])
 
@@ -94,6 +99,7 @@ export default function AsigniaCalendario({ periodo }) {
   const cruces = useMemo(() => (data?.cruces || []).filter(c => c.sesiones.some(id => visibles.has(id))), [data, visibles])
   const sesionesPorId = useMemo(() => new Map([...(data?.sesiones || []), ...(data?.sesionesRelacionadas || [])].map(s => [s.id, s])), [data])
   const porSesion = useMemo(() => crucesPorSesion(cruces), [cruces])
+  const grupos = useMemo(() => agruparCruces(cruces), [cruces])
 
   // Lo que se dibuja en el horario. Con el interruptor encendido quedan solo las
   // clases que salen en la tabla de cruces; `sesiones` no se toca para no entrar
@@ -113,6 +119,7 @@ export default function AsigniaCalendario({ periodo }) {
   // Salta a la primera semana (desde la actual) en que ese día sí tiene clase.
   const irACruce = (c) => {
     setCruceVisto(c)
+    setGravedad(c.gravedad)
     setModo('dia')
     setDiaNum(c.diaNum)
     if (semanas.length) {
@@ -124,6 +131,12 @@ export default function AsigniaCalendario({ periodo }) {
   }
 
   const set = (k) => (e) => setF(x => ({ ...x, [k]: e.target.value }))
+  const nExtra = ['asignatura', 'modalidad', 'dia', 'franja', 'horas'].filter(k => f[k]).length + criterios.length + (soloCruces ? 1 : 0)
+  const conFiltroFuerte = Boolean(f.q.trim() || f.profesor || f.aula || f.programa || f.asignatura)
+  const usaMapa = !cruceVisto && !soloCruces && !verBloques && !conFiltroFuerte
+  // Cruce anterior/siguiente dentro de la misma gravedad.
+  const listaGrav = grupos.filter(c => c.gravedad === cruceVisto?.gravedad)
+  const iCruce = cruceVisto ? listaGrav.findIndex(c => c.id === cruceVisto.id) : -1
   const domingo = sesionesVista.filter(s => s.diaNum === 7)
 
   if (general === null) return <div className="loading-box"><span className="loader"></span>Cargando calendario...</div>
@@ -131,6 +144,9 @@ export default function AsigniaCalendario({ periodo }) {
 
   return (
     <div className="cal-pagina">
+      <PanelCruces grupos={grupos} sesionesPorId={sesionesPorId} onIr={irACruce} criterios={criterios}
+        activo={cruceVisto?.id} gravedad={gravedad} onGravedad={setGravedad} />
+      <h3 className="cal-seccion">Horario</h3>
       <div className="cal-herramientas">
           <div className="cal-filtros">
             <div className="filter-input-wrapper cal-buscar">
@@ -142,17 +158,24 @@ export default function AsigniaCalendario({ periodo }) {
               <option value="">Todos los profesores</option>
               {profesores.map(([doc, nombre]) => <option key={doc} value={doc}>{nombre}</option>)}
             </SelectBuscable>
+            <SelectBuscable className="filter-select" value={f.aula} onChange={set('aula')} aria-label="Aula">
+              <option value="">Todas las aulas</option>
+              {opciones(general.sesiones, s => s.aula).map(([v]) => <option key={v} value={v}>{v}</option>)}
+            </SelectBuscable>
             <SelectBuscable className="filter-select" value={f.programa} onChange={set('programa')} aria-label="Programa">
               <option value="">Todos los programas</option>
               {opciones(general.sesiones, s => s.programa).map(([v]) => <option key={v} value={v}>{v}</option>)}
             </SelectBuscable>
+            <button type="button" className={`btn-secondary cal-mas-filtros${masFiltros ? ' activo' : ''}`} aria-expanded={masFiltros} aria-controls="cal-filtros-extra" onClick={() => setMasFiltros(v => !v)}>
+              <SlidersHorizontal size={14} aria-hidden="true" /> Más filtros{nExtra ? ` (${nExtra})` : ''}
+            </button>
+            {Object.values(f).some(Boolean) && <button type="button" className="btn-secondary asignia-btn-fila" onClick={() => setF(SIN_FILTROS)}><X size={14} /> Limpiar</button>}
+          </div>
+          {masFiltros && (
+          <div className="cal-filtros cal-filtros-extra" id="cal-filtros-extra">
             <SelectBuscable className="filter-select" value={f.asignatura} onChange={set('asignatura')} aria-label="Asignatura">
               <option value="">Todas las asignaturas</option>
-              {opciones(general.sesiones, s => s.codigo, s => `${s.codigo} · ${s.curso}`).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-            </SelectBuscable>
-            <SelectBuscable className="filter-select" value={f.aula} onChange={set('aula')} aria-label="Aula">
-              <option value="">Todas las aulas</option>
-              {opciones(general.sesiones, s => s.aula).map(([v]) => <option key={v} value={v}>{v}</option>)}
+              {opciones(general.sesiones, s => s.codigo, s => `${s.codigo}, ${s.curso}`).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
             </SelectBuscable>
             <SelectBuscable className="filter-select" value={f.modalidad} onChange={set('modalidad')} aria-label="Modalidad">
               <option value="">Toda modalidad</option>
@@ -171,8 +194,6 @@ export default function AsigniaCalendario({ periodo }) {
               <option value="">Todas las horas</option>
               {horasDistintas(general.sesiones).map(h => <option key={h} value={h}>{h} h/semana</option>)}
             </SelectBuscable>
-            {Object.values(f).some(Boolean) && <button type="button" className="btn-secondary asignia-btn-fila" onClick={() => setF(SIN_FILTROS)}><X size={14} /> Limpiar</button>}
-          </div>
         <label className="cal-color-por">
           Color por
           <SelectBuscable className="filter-select" value={colorPor} onChange={(e) => setColorPor(e.target.value)}>
@@ -181,9 +202,11 @@ export default function AsigniaCalendario({ periodo }) {
             <option value="profesor">Profesor</option>
           </SelectBuscable>
         </label>
+          </div>
+          )}
       </div>
 
-      <div className="cal-cruzar">
+      {masFiltros && <div className="cal-cruzar">
         <span className="cal-cruzar-titulo" id="cal-cruzar-criterios">Cruzar por</span>
         <div className="cal-chips" role="group" aria-labelledby="cal-cruzar-criterios">
           {CRITERIOS.map(([v, t]) => (
@@ -204,7 +227,7 @@ export default function AsigniaCalendario({ periodo }) {
             <button type="button" className="cal-cruzar-limpiar" onClick={() => setCriterios([])}>Quitar criterios</button>
           )}
         </span>
-      </div>
+      </div>}
 
       {error && general && <div className="public-form-error" role="alert">{error}</div>}
       {!general.semestre && (
@@ -233,7 +256,6 @@ export default function AsigniaCalendario({ periodo }) {
                 : <div className="loading-box"><span className="loader"></span>Calculando la carga del profesor...</div>}
             </>
           )}
-          <PanelCruces cruces={cruces} sesionesPorId={sesionesPorId} onIr={irACruce} criterios={criterios} enfocado={cruceVisto ? enfocado : null} />
           <div className="cal-no-imprimir">
             <BarraSemana semanas={semanas} lunes={lunesActual} onLunes={setLunes} hoy={hoy}
               modo={modo} onModo={setModo} diaNum={diaNum} onDia={setDiaNum} />
@@ -247,19 +269,46 @@ export default function AsigniaCalendario({ periodo }) {
           )}
           {cruceVisto && (
             <div className="cruce-viendo cal-no-imprimir" role="status">
-              <span>
-                Solo se muestran las dos clases del cruce del <strong>{cruceVisto.dia} {cruceVisto.inicio}–{cruceVisto.fin}</strong>. {cruceVisto.motivo}
+              <span className="cruce-viendo-texto">
+                <strong>{cruceVisto.gravedad === 'imposible' ? 'Cruce imposible' : 'Choque de estudiantes'} {iCruce + 1} de {listaGrav.length}</strong>
+                <span>{cruceVisto.dia}, se pisan {cruceVisto.inicio}–{cruceVisto.fin}. {cruceVisto.gravedad === 'imposible' ? cruceVisto.motivo : `${cruceVisto.sesiones.length} clases de ${String(cruceVisto.etiqueta || '').replaceAll(' · ', ', ')}.`}</span>
               </span>
-              <button type="button" className="btn-secondary" onClick={() => { setCruceVisto(null); setEnfocado(null) }}>
-                <X size={14} aria-hidden="true" /> Ver todo el horario
-              </button>
+              <span className="cruce-viendo-acciones">
+                <button type="button" className="btn-icon" disabled={iCruce <= 0} onClick={() => irACruce(listaGrav[iCruce - 1])} aria-label="Cruce anterior"><ChevronLeft size={16} /></button>
+                <button type="button" className="btn-icon" disabled={iCruce < 0 || iCruce >= listaGrav.length - 1} onClick={() => irACruce(listaGrav[iCruce + 1])} aria-label="Cruce siguiente"><ChevronRight size={16} /></button>
+                <button type="button" className="btn-secondary" onClick={() => { setCruceVisto(null); setEnfocado(null) }}>
+                  <X size={14} aria-hidden="true" /> Ver todo el horario
+                </button>
+              </span>
             </div>
+          )}
+          {usaMapa ? (
+            <>
+              <MapaSemana sesiones={sesionesVista} cruces={grupos} lunes={lunesActual} sinClase={sinClase}
+                horaInicio={data.semestre?.hora_inicio} horaFin={data.semestre?.hora_fin} onSelect={setDetalle} porSesion={porSesion} />
+              <button type="button" className="btn-secondary cal-ver-bloques cal-no-imprimir" onClick={() => setVerBloques(true)}>
+                <LayoutGrid size={14} aria-hidden="true" /> Ver todas las clases en bloques
+              </button>
+            </>
+          ) : (
+          <>
+          {verBloques && !conFiltroFuerte && !cruceVisto && (
+            <button type="button" className="btn-secondary cal-ver-bloques cal-no-imprimir" onClick={() => setVerBloques(false)}>
+              <LayoutGrid size={14} aria-hidden="true" /> Volver al mapa de la semana
+            </button>
           )}
           <CalendarioSemanal sesiones={sesionesVista} cruces={cruces} lunes={lunesActual} hoy={hoy}
             sinClase={sinClase} marcados={marcados}
             horaInicio={data.semestre?.hora_inicio} horaFin={data.semestre?.hora_fin}
             colorPor={colorPor} modo={modo} diaNum={diaNum} enfocado={enfocado} franja={cruceVisto}
-            onSelect={setDetalle} registrar={registrar} />
+            onSelect={setDetalle} registrar={registrar}
+            {...(cruceVisto ? {
+              horaInicio: hhmm(Math.max(0, minutos(cruceVisto.inicio) - 60)),
+              horaFin: hhmm(Math.min(24 * 60, minutos(cruceVisto.fin) + 60)),
+              altoFranja: 40, enfocado: null,
+            } : {})} />
+          </>
+          )}
         </div>
       )}
 
