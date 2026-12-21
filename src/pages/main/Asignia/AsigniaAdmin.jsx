@@ -126,6 +126,7 @@ const COL_GETTERS_PROF = {
   nivel: p => (p.nivel ? `${p.nivel.nombre}${p.alerta === 'minimo' ? ' · bajo el mínimo' : p.alerta === 'maximo' ? ' · cupo alcanzado' : ''}` : 'Sin nivel'),
   induccion: p => (p.induccion_realizada ? 'Sí' : 'No'),
   sicau: p => (p.calificacion_sicau ?? 'Sin registrar').toString(),
+  habilidades: p => { const n = p.habilidades?.length || 0; return (n === 0 ? 'Sin habilidades' : `${n} habilidad${n > 1 ? 'es' : ''}`) },
 }
 
 // Filtros rápidos de la pestaña Profesores (lo que el líder revisa a diario).
@@ -921,7 +922,7 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
               <th><ColumnFilter label={`Carga ${periodo || ''}`} {...colProps('nivel')} /></th>
               <th><ColumnFilter label="Tutor virtual" {...colProps('induccion')} /></th>
               <th><ColumnFilter label="Evaluación profesoral" {...colProps('sicau')} /></th>
-              <th>Habilidades</th>
+              <th><ColumnFilter label="Habilidades" {...colProps('habilidades')} /></th>
               <th className="asignia-col-acciones">Acciones</th>
             </tr>
           </thead>
