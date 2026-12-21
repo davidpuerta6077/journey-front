@@ -1,3 +1,4 @@
+import { UserRound, DoorOpen, Users } from 'lucide-react'
 // Utilidades del calendario de Asignia. Fechas como texto 'YYYY-MM-DD' con
 // aritmética en UTC (día calendario); "hoy" se toma en America/Bogota.
 
@@ -28,7 +29,7 @@ export const NOMBRE_CRITERIO = Object.fromEntries(CRITERIOS)
 // Qué tan grave es el choque, con la frase que explica por qué.
 export const GRAVEDAD = {
   imposible: { etiqueta: 'Imposible', badge: 'badge-error' },
-  alumnos: { etiqueta: 'Afecta a los alumnos', badge: 'badge-pending' },
+  alumnos: { etiqueta: 'Posible cruce de grupo', badge: 'badge-pending' },
 }
 
 const fecha = (iso) => new Date(`${iso}T00:00:00Z`)
@@ -172,4 +173,13 @@ export function agruparCruces(cruces = []) {
   }
   grupos.sort((x, y) => x.diaNum - y.diaNum || x.inicio.localeCompare(y.inicio))
   return [...imposibles, ...grupos]
+}
+
+const sinPuntos = (t) => String(t || '').replaceAll(' · ', ', ')
+
+// Qué choca: el profesor, el salón o el grupo (mismo programa, plan, nivel y jornada).
+export function razonDe(c, a) {
+  if (c.coincidencias.includes('profesor')) return { Icono: UserRound, titulo: 'Mismo profesor', valor: a?.profesor_nombre || 'Profesor', campo: 'profesor' }
+  if (c.coincidencias.includes('aula')) return { Icono: DoorOpen, titulo: 'Misma aula', valor: a?.aula || 'Aula', campo: 'aula' }
+  return { Icono: Users, titulo: 'Mismo grupo', valor: sinPuntos(c.etiqueta), campo: 'cohorte' }
 }

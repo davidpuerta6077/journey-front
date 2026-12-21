@@ -226,66 +226,93 @@ summary:hover .marca-coincidencia span:last-child, summary:focus-visible .marca-
 
 .cruces { border: 1px solid var(--border-soft); background: var(--bg-surface); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .cruces-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.cruces-titulo { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 1rem; font-weight: 600; color: var(--mc-title); }
-.cruces-total { font-size: 1.75rem; line-height: 1; font-weight: 700; color: var(--mc-cruce); font-variant-numeric: tabular-nums; }
-.cruces-secundario { font-size: 0.88rem; font-weight: 400; color: var(--text-secondary); }
+.cruces-titulo { margin: 0; font-size: 1.05rem; font-weight: 600; color: var(--mc-title); }
 .cruces-pestanas { display: flex; border: 1px solid var(--border-soft); }
 .cruces-pestana {
-  display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; min-height: 36px;
-  font: inherit; font-size: 0.85rem; color: var(--text-secondary); background: transparent; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; min-height: 38px;
+  font: inherit; font-size: 0.86rem; color: var(--text-secondary); background: transparent; border: 0; cursor: pointer;
 }
 .cruces-pestana + .cruces-pestana { border-left: 1px solid var(--border-soft); }
-.cruces-pestana-n { min-width: 24px; padding: 0 6px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--mc-tono); }
-.cruces-pestana.activa { color: var(--bg-surface); font-weight: 600; background: var(--mc-tono); }
-.cruces-pestana.activa .cruces-pestana-n { color: var(--mc-tono); background: var(--bg-surface); }
-.cruces-pestana:focus-visible, .cruce-ir:focus-visible, .cruces-mas:focus-visible, .mapa-celda:focus-visible, .mapa-clase:focus-visible { outline: 2px solid var(--mc-focus); outline-offset: 2px; }
+.cruces-pestana-n { min-width: 26px; padding: 1px 6px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--bg-surface); background: var(--mc-tono); }
+.cruces-pestana.activa { color: var(--text-primary); font-weight: 600; background: var(--mc-tono-bg); box-shadow: inset 0 0 0 1px var(--mc-tono); }
+.cruces-pestana:focus-visible, .cruce-item:focus-visible, .cruces-mas:focus-visible, .mapa-celda:focus-visible, .mapa-clase:focus-visible { outline: 2px solid var(--mc-focus); outline-offset: 2px; }
 .cruces-ayuda { margin: 0; font-size: 0.85rem; color: var(--text-secondary); }
-.cruces-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.cruce {
-  display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 16px; align-items: start;
-  padding: 12px 16px; border: 1px solid var(--border-soft); background: var(--bg-surface);
+
+/* Lista a la izquierda, cruce elegido a la derecha. */
+.cruces-revision { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.cruces-indice { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cruces-lista { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border-soft); max-height: 520px; overflow: auto; }
+.cruces-lista li + li { border-top: 1px solid var(--border-soft); }
+.cruce-item {
+  width: 100%; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: start;
+  padding: 10px 12px; font: inherit; text-align: left; color: var(--text-primary); background: var(--bg-surface); border: 0; cursor: pointer;
 }
-.cruce-activo { border-color: var(--mc-tono); box-shadow: inset 0 0 0 1px var(--mc-tono); }
-.cruce-cuando { display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
-.cruce-cuando strong { font-size: 0.95rem; color: var(--text-primary); }
-.cruce-cuando > span { font-size: 0.85rem; color: var(--text-secondary); }
-.cruce-cuando > .cruce-pisan { align-self: flex-start; margin-top: 4px; padding: 2px 8px; font-size: 0.76rem; font-weight: 600; color: var(--bg-surface); background: var(--mc-tono); }
-.cruce-cuerpo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.cruce-razon { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--text-secondary); }
-.cruce-razon svg.lucide { stroke: var(--mc-tono); flex: none; }
-.cruce-razon strong { color: var(--mc-tono-ink); font-weight: 700; }
-.cruce-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.cruce-par-varios { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-.cruce-clase { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 12px; background: var(--bg-surface); border: 1px solid var(--mc-tono-rule); }
-.cruce-clase-codigo { font-size: 0.76rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.cruce-clase-curso { font-size: 0.86rem; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cruce-clase-dato { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-secondary); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cruce-clase-dato svg.lucide { flex: none; stroke: var(--text-muted); }
-/* El dato que choca: igual en todas las tarjetas, en la tinta del cruce sobre su fondo. */
-.cruce-choca { color: var(--mc-tono-ink); font-weight: 700; background: var(--mc-tono-bg); padding: 0 4px; margin: 0 -4px; }
-.cruce-choca svg.lucide { stroke: var(--mc-tono); }
-.cruce-ir { white-space: nowrap; }
+.cruce-item:hover { background: var(--mc-tono-bg); }
+.cruce-item.activo { background: var(--mc-tono-bg); box-shadow: inset 0 0 0 2px var(--mc-tono); }
+.cruce-item-cuando { display: flex; flex-direction: column; font-size: 0.78rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.cruce-item-cuando strong { font-size: 0.9rem; color: var(--text-primary); }
+.cruce-item-cuerpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cruce-item-razon { display: flex; align-items: center; gap: 6px; font-size: 0.84rem; color: var(--text-secondary); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cruce-item-razon svg.lucide { flex: none; stroke: var(--mc-tono); }
+.cruce-item-razon strong { color: var(--mc-tono-ink); overflow: hidden; text-overflow: ellipsis; }
+.cruce-item-clases { font-size: 0.8rem; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cruces-mas { align-self: flex-start; }
-.cal-seccion { margin: 8px 0 0; font-size: 1rem; font-weight: 600; color: var(--mc-title); }
+
+/* Detalle: el cruce dibujado sobre la regla de horas. */
+.detalle-cruce { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 16px 20px; border: 1px solid var(--mc-tono-rule); background: var(--bg-surface); }
+.detalle-cruce-cabeza { display: flex; flex-direction: column; gap: 4px; }
+.detalle-cruce-gravedad { margin: 0; font-size: 0.8rem; font-weight: 600; color: var(--mc-tono-ink); }
+.detalle-cruce-titulo { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 1.15rem; font-weight: 500; color: var(--text-secondary); }
+.detalle-cruce-titulo svg.lucide { stroke: var(--mc-tono); }
+.detalle-cruce-titulo strong { color: var(--text-primary); font-weight: 700; }
+.detalle-cruce-cuando { margin: 0; font-size: 0.88rem; color: var(--text-secondary); }
+.detalle-cruce-cuando strong { color: var(--mc-tono-ink); }
+.gantt { display: flex; flex-direction: column; }
+.gantt-cuerpo { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 8px 0; }
+.gantt-fila { display: grid; grid-template-columns: minmax(160px, 240px) minmax(0, 1fr); gap: 16px; align-items: center; }
+.gantt-etiqueta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.gantt-codigo { font-size: 0.76rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.gantt-curso { font-size: 0.88rem; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gantt-dato { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gantt-dato svg.lucide { flex: none; stroke: var(--text-muted); }
+.gantt-choca { color: var(--mc-tono-ink); font-weight: 700; }
+.gantt-choca svg.lucide { stroke: var(--mc-tono); }
+.gantt-pista { position: relative; height: 48px; }
+.gantt-regla .gantt-pista { height: 24px; }
+.gantt-hora { position: absolute; bottom: 4px; transform: translateX(-50%); font-size: 0.75rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.gantt-linea { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border-soft); }
+.gantt-barra {
+  position: absolute; top: 4px; bottom: 4px; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 1px;
+  padding: 0 10px; min-width: 0; overflow: hidden; white-space: nowrap;
+  font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--c-texto); background: var(--c-bg); border: 1px solid var(--c-borde);
+}
+.gantt-barra-estado { font-size: 0.72rem; font-weight: 500; opacity: 0.85; }
+/* El tramo que se pisan, marcado en cada pista (el rótulo solo en la primera). */
+.gantt-franja {
+  position: absolute; top: 0; bottom: 0; z-index: 2; pointer-events: none;
+  background: color-mix(in srgb, var(--mc-tono) 14%, transparent); border: 2px solid var(--mc-tono);
+}
+.gantt-franja-rotulo {
+  position: absolute; top: -2px; left: 50%; transform: translate(-50%, -100%); white-space: nowrap;
+  padding: 2px 8px; font-size: 0.76rem; font-weight: 700; color: var(--bg-surface); background: var(--mc-tono);
+}
+.gantt-cuerpo .gantt-fila:first-child { margin-top: 20px; }
+.detalle-cruce-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border-soft); }
+.detalle-cruce-acciones-titulo { font-size: 0.84rem; color: var(--text-secondary); margin-right: 4px; }
+
+.cal-seccion { margin: 8px 0 0; font-size: 1.05rem; font-weight: 600; color: var(--mc-title); scroll-margin-top: 80px; }
 .cal-filtros-extra { margin-top: 8px; }
 .cal-mas-filtros.activo { border-color: var(--mc-focus); }
 .cal-ver-bloques { align-self: flex-start; }
-
-/* Aviso de "estás revisando el cruce N de M" sobre el horario. */
-.cruce-viendo {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
-  padding: 12px 16px; font-size: 0.86rem; color: var(--text-primary);
-  border: 1px solid var(--border-soft); background: var(--bg-surface);
+@media (max-width: 1100px) {
+  .cruces-revision { grid-template-columns: minmax(0, 1fr); }
+  .cruces-lista { max-height: 320px; }
 }
-.cruce-viendo-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.cruce-viendo-texto strong { color: var(--mc-cruce); }
-.cruce-viendo-acciones { display: flex; align-items: center; gap: 8px; }
-@media (max-width: 900px) {
-  .cruce { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .cruce-cuando { flex-direction: row; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
-  .cruce-cuando > .cruce-pisan { margin: 0; }
-  .cruce-par { grid-template-columns: minmax(0, 1fr); }
-  .cruce-ir { justify-self: start; }
+@media (max-width: 640px) {
+  .gantt-fila { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .gantt-regla .gantt-etiqueta { display: none; }
+  .detalle-cruce { padding: 12px; }
 }
 
 /* Bloques del horario en cruce: fondo y borde del cruce, etiqueta sólida a todo el ancho. */
@@ -297,9 +324,6 @@ summary:hover .marca-coincidencia span:last-child, summary:focus-visible .marca-
 .cal-cruce-alumnos .cal-bloque-alerta { background: var(--mc-choque); }
 .cal-leyenda-imposible { background: var(--mc-cruce-bg); border: 2px solid var(--mc-cruce); }
 .cal-leyenda-alumnos { background: var(--mc-choque-bg); border: 2px solid var(--mc-choque); }
-/* Tramo que se pisan: velo carmín en la columna del día y en la de horas. */
-.cal-franja-cruce { position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none; background: var(--mc-cruce-bg); border: 1px solid var(--mc-cruce-rule); }
-.cal-franja-gutter { position: absolute; left: 0; right: 0; background: var(--mc-cruce); opacity: 0.16; }
 @media (prefers-reduced-motion: no-preference) { .cal-bloque { transition: opacity var(--dur-micro, 120ms) ease-out; } }
 
 /* ── Mapa de la semana (sin filtro) ── */
@@ -313,31 +337,31 @@ summary:hover .marca-coincidencia span:last-child, summary:focus-visible .marca-
 .mapa-tabla td { padding: 2px; border-top: 1px solid var(--border-soft); }
 .mapa-sin-clase { background: var(--bg-muted, transparent); font-size: 0.78rem; color: var(--text-muted); text-align: center; }
 .mapa-celda {
-  width: 100%; height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 8px;
-  font: inherit; color: var(--mc-title); background: transparent; border: 1px solid transparent; cursor: pointer;
+  width: 100%; height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 8px;
+  font: inherit; color: var(--text-muted); background: transparent; border: 1px solid transparent; cursor: pointer;
 }
 .mapa-celda:disabled { cursor: default; }
-.mapa-celda:not(:disabled):hover { border-color: var(--mc-focus); }
-.mapa-n1 { background: var(--mc-mapa-1); }
-.mapa-n2 { background: var(--mc-mapa-2); }
-.mapa-n3 { background: var(--mc-mapa-3); }
-.mapa-n4 { background: var(--mc-mapa-4); }
-.mapa-sel { border-color: var(--mc-title); box-shadow: inset 0 0 0 1px var(--mc-title); }
-.mapa-num { font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.mapa-marcas { display: inline-flex; gap: 4px; }
-.mapa-marca { display: inline-block; min-width: 22px; padding: 1px 6px; font-size: 0.76rem; font-weight: 700; line-height: 1.4; text-align: center; color: #fff; font-variant-numeric: tabular-nums; }
+.mapa-celda:not(:disabled):hover { border-color: var(--border-strong, var(--mc-focus)); }
+.mapa-con-grupo { background: var(--mc-choque-bg); }
+.mapa-con-imposible { background: var(--mc-cruce-bg); border-color: var(--mc-cruce); }
+.mapa-sel { box-shadow: inset 0 0 0 2px var(--mc-title); }
+.mapa-num { font-size: 0.8rem; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mapa-marcas { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px; flex: none; }
+.mapa-marca { display: inline-block; white-space: nowrap; padding: 1px 6px; font-size: 0.75rem; font-weight: 700; line-height: 1.4; text-align: center; color: #fff; font-variant-numeric: tabular-nums; }
 .mapa-imposible { background: var(--mc-cruce); }
-.mapa-alumnos { background: var(--mc-choque); }
+.mapa-alumnos { background: none; padding: 0; color: var(--mc-choque-ink); font-weight: 600; }
 .mapa-leyenda { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; font-size: 0.8rem; color: var(--text-secondary); }
 .mapa-leyenda li { display: inline-flex; align-items: center; gap: 8px; }
 .mapa-muestra { width: 16px; height: 16px; border: 1px solid var(--border-soft); }
-.mapa-detalle { border: 1px solid var(--border-soft); background: var(--bg-surface); }
-.mapa-detalle-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border-soft); }
-.mapa-detalle-cabeza h4 { margin: 0; font-size: 0.95rem; color: var(--mc-title); }
-.mapa-clases { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; }
+.mapa-modal { max-width: 880px; width: 100%; }
+.mapa-modal-resumen { margin: 0 0 12px; font-size: 0.88rem; color: var(--text-secondary); }
+.mapa-txt-imposible { color: var(--mc-cruce-ink); }
+.mapa-txt-grupo { color: var(--mc-choque-ink); }
+.mapa-marca-vacia { display: inline-block; }
+.mapa-clases { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border-soft); max-height: 60vh; overflow: auto; }
 .mapa-clases li + li { border-top: 1px solid var(--border-soft); }
 .mapa-clase {
-  width: 100%; display: grid; grid-template-columns: 96px minmax(0, 2fr) minmax(0, 1.2fr) 96px 72px; gap: 12px; align-items: center;
+  width: 100%; display: grid; grid-template-columns: 96px minmax(0, 2fr) minmax(0, 1.4fr) 88px 80px; gap: 12px; align-items: center;
   padding: 8px 16px; font: inherit; font-size: 0.84rem; text-align: left; color: var(--text-primary); background: transparent; border: 0; cursor: pointer;
 }
 .mapa-clase:hover { background: var(--mc-mapa-1); }
