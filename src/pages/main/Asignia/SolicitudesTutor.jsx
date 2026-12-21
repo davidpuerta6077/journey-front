@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { CheckCircle2, Search } from 'lucide-react'
 import ExportMenu from '../../../components/ExportMenu'
+import { MarcaEstado } from './PerfilProfesor'
 import { listarSolicitudesTutor } from '../../../services/asignia/listarSolicitudesTutor'
 import { matricularSolicitudTutor } from '../../../services/asignia/matricularSolicitudTutor'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
@@ -10,8 +11,9 @@ import ColumnFilter from '../../../components/ColumnFilter'
 import useColumnFilters from '../../../components/useColumnFilters'
 
 const ESTADO = {
-  pendiente: { label: 'Pendiente', clase: 'badge-novedad' },
-  matriculado: { label: 'Matriculado', clase: 'badge-synced' },
+  pendiente: { label: 'Pendiente', tono: 'responder' },
+  matriculado: { label: 'Matriculado', tono: 'revision' },
+  certificado: { label: 'Ya certificado', tono: 'aceptado' },
 }
 
 // Texto de la celda para el filtro por columna (mismo texto que muestra el badge).
@@ -95,7 +97,7 @@ export default function SolicitudesTutor({ puedeDecidir }) {
                 <td data-label="Solicitada">{fecha(s.created_at)}</td>
                 <td data-label="Estado">
                   <div className="asignia-celda">
-                    <span className={`badge asignia-badge ${ESTADO[s.estado]?.clase || ''}`}>{ESTADO[s.estado]?.label || s.estado}</span>
+                    <MarcaEstado t={ESTADO[s.estado]} label={ESTADO[s.estado] ? undefined : s.estado} />
                     {s.matriculado_at && <span className="asignia-dato">{fecha(s.matriculado_at)}{s.matriculado_por ? `, por ${s.matriculado_por}` : ''}</span>}
                   </div>
                 </td>
