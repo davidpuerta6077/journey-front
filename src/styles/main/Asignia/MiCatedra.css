@@ -94,3 +94,56 @@
 
 /* Encabezados de tabla en la letra del cuerpo, sin versalitas espaciadas. */
 .asignia-page table.data-table th, .asignia-page table.data-table th button { text-transform: none; letter-spacing: 0; }
+
+/* ── Tabla de Programación: retícula fija ──
+   Siete columnas con ancho propio (no las decide el contenido) y cada celda
+   en el mismo orden de máximo tres líneas: dato principal, dato de apoyo, detalle. */
+:root {
+  --mc-alerta-min: #b45309;
+  --mc-alerta-max: #b91c1c;
+}
+:root[data-theme="dark"] { --mc-alerta-min: #fbbf24; --mc-alerta-max: #f87171; }
+.pc-celda { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pc-linea { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
+.pc-linea-libre { display: block; min-width: 0; line-height: 1.35; }
+.pc-principal { color: var(--color-ink); font-weight: 500; }
+.pc-sec { color: var(--color-muted); font-size: 0.78rem; }
+.pc-codigo { display: flex; align-items: baseline; gap: 8px; font-size: 0.78rem; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.pc-codigo strong { color: var(--color-title); font-weight: 600; }
+.pc-sesion { display: grid; grid-template-columns: 32px auto minmax(0, 1fr); gap: 6px; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.pc-sesion .pc-aula { color: var(--color-muted); overflow: hidden; text-overflow: ellipsis; }
+.pc-alerta { font-size: 0.72rem; font-weight: 600; }
+.pc-alerta-min { color: var(--mc-alerta-min); }
+.pc-alerta-max { color: var(--mc-alerta-max); }
+.pc-hueco { display: inline-block; width: 32px; }
+.pc-th-filtros { display: inline-flex; gap: 12px; flex-wrap: wrap; }
+
+@media (min-width: 769px) {
+  .asignia-page table.asignia-tabla-prog { table-layout: fixed; width: 100%; }
+  .asignia-tabla-prog col.pc-check { width: 40px; }
+  .asignia-tabla-prog col.pc-curso { width: 24%; }
+  .asignia-tabla-prog col.pc-sede { width: 9%; }
+  .asignia-tabla-prog col.pc-horario { width: 17%; }
+  .asignia-tabla-prog col.pc-profesor { width: 21%; }
+  .asignia-tabla-prog col.pc-horas { width: 64px; }
+  .asignia-tabla-prog col.pc-estado { width: 120px; }
+  .asignia-tabla-prog col.pc-acciones { width: 148px; }
+  .asignia-page table.asignia-tabla-prog td { padding: 12px; vertical-align: top; max-width: none; min-width: 0; white-space: normal; }
+  .asignia-page table.asignia-tabla-prog th { padding: 10px 12px; }
+  .asignia-tabla-prog .pc-num { text-align: right; }
+  .asignia-tabla-prog .pc-celda-num { align-items: flex-end; }
+  .asignia-tabla-prog .pc-acciones { flex-wrap: nowrap; justify-content: flex-start; }
+}
+@media (max-width: 768px) {
+  .pc-celda { align-items: flex-end; text-align: right; min-width: 0; max-width: 100%; }
+  .pc-linea { white-space: normal; overflow-wrap: anywhere; }
+  .asignia-tabla-prog td { min-width: 0; }
+  .pc-sesion { grid-template-columns: auto auto auto; }
+  .pc-hueco { display: none; }
+}
+
+/* Coincidencias: la etiqueta misma abre el detalle, sin el triángulo que la descuadraba. */
+.pc-linea-libre summary { list-style: none; cursor: pointer; width: fit-content; }
+.pc-linea-libre summary::-webkit-details-marker { display: none; }
+.pc-linea-libre summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.asignia-tabla-prog .badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

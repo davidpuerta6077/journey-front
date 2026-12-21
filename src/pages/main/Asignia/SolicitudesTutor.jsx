@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from 'react'
-import { CheckCircle2 } from 'lucide-react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import { CheckCircle2, Search } from 'lucide-react'
+import ExportMenu from '../../../components/ExportMenu'
 import { listarSolicitudesTutor } from '../../../services/asignia/listarSolicitudesTutor'
 import { matricularSolicitudTutor } from '../../../services/asignia/matricularSolicitudTutor'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
@@ -14,10 +15,20 @@ const ESTADO = {
 }
 
 // Texto de la celda para el filtro por columna (mismo texto que muestra el badge).
+const fecha = (v) => (v ? new Date(v).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }) : '—')
+const dia = (v) => (v ? new Date(v).toLocaleDateString('es-CO', { dateStyle: 'medium' }) : '—')
 const COL_GETTERS = {
+  nombre: s => s.nombre || '—',
+  documento: s => s.documento || '—',
+  correo: s => s.correo || '—',
+  solicitada: s => dia(s.created_at),
   estado: s => ESTADO[s.estado]?.label || s.estado || '—',
 }
-const fecha = (v) => (v ? new Date(v).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }) : '—')
+const COLUMNAS_EXPORT = [
+  { label: 'Profesor', get: s => s.nombre }, { label: 'Documento', get: s => s.documento },
+  { label: 'Correo institucional', get: s => s.correo }, { label: 'Solicitada', get: s => fecha(s.created_at) },
+  { label: 'Estado', get: s => ESTADO[s.estado]?.label || s.estado },
+]
 
 // RF-07: solicitudes de matrícula al curso Tutor Virtual de profesores sin el certificado.
 // "Marcar matriculado" solo cambia el estado aquí; la matrícula en Moodle la hace el administrador.
@@ -25,7 +36,12 @@ export default function SolicitudesTutor({ puedeDecidir }) {
   const [lista, setLista] = useState(null)
   const cargar = useCallback(() => listarSolicitudesTutor().then(setLista).catch((e) => { setLista([]); alertError(e.message) }), [])
   useEffect(() => { cargar() }, [cargar])
-  const { filtered: porColumna, colProps, anyFilter, clearFilters } = useColumnFilters(lista || [], COL_GETTERS)
+  const [busqueda, setBusqueda] = useState('')
+  const buscadas = useMemo(() => {
+    const q = busqueda.trim().toLowerCase()
+    return (lista || []).filter(s => !q || [s.nombre, s.documento, s.correo].some(v => String(v || '').toLowerCase().includes(q)))
+  }, [lista, busqueda])
+  const { filtered: porColumna, colProps, anyFilter, clearFilters } = useColumnFilters(buscadas, COL_GETTERS)
   const pag = usePaginacion(porColumna)
 
   const matricular = async (s) => {
@@ -50,12 +66,22 @@ export default function SolicitudesTutor({ puedeDecidir }) {
     <>
       <p className="asignia-ayuda asignia-barra">
         Profesores sin el certificado Tutor Virtual que pidieron matrícula al curso desde su pantalla. {pendientes} pendiente{pendientes !== 1 ? 's' : ''}.
-        {anyFilter && <button type="button" className="btn-secondary asignia-btn-fila" onClick={clearFilters}>Limpiar filtros</button>}
       </p>
+      <div className="filters-bar asignia-filtros-prog">
+        <div className="filter-input-wrapper">
+          <Search size={15} className="filter-icon" />
+          <input className="filter-input" placeholder="Buscar profesor, documento o correo…" value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)} aria-label="Buscar solicitud" />
+        </div>
+        {(anyFilter || busqueda) && <button type="button" className="btn-secondary" onClick={() => { clearFilters(); setBusqueda('') }}>Limpiar filtros</button>}
+        <ExportMenu title="Solicitudes Tutor Virtual" columns={COLUMNAS_EXPORT} rows={porColumna} allRows={lista} />
+        <span className="results-count">{porColumna.length} solicitud{porColumna.length !== 1 ? 'es' : ''}</span>
+      </div>
       <div className="table-wrapper">
         <table className="data-table asignia-tabla">
           <thead>
-            <tr><th>Profesor</th><th>Documento</th><th>Correo institucional</th><th>Solicitada</th>
+            <tr><th><ColumnFilter label="Profesor" {...colProps('nombre')} /></th><th><ColumnFilter label="Documento" {...colProps('documento')} /></th>
+              <th><ColumnFilter label="Correo institucional" {...colProps('correo')} /></th><th><ColumnFilter label="Solicitada" {...colProps('solicitada')} /></th>
               <th><ColumnFilter label="Estado" {...colProps('estado')} /></th>{puedeDecidir && <th>Acciones</th>}</tr>
           </thead>
           <tbody>
@@ -70,7 +96,7 @@ export default function SolicitudesTutor({ puedeDecidir }) {
                 <td data-label="Estado">
                   <div className="asignia-celda">
                     <span className={`badge asignia-badge ${ESTADO[s.estado]?.clase || ''}`}>{ESTADO[s.estado]?.label || s.estado}</span>
-                    {s.matriculado_at && <span className="asignia-dato">{fecha(s.matriculado_at)}{s.matriculado_por ? ` · ${s.matriculado_por}` : ''}</span>}
+                    {s.matriculado_at && <span className="asignia-dato">{fecha(s.matriculado_at)}{s.matriculado_por ? `, por ${s.matriculado_por}` : ''}</span>}
                   </div>
                 </td>
                 {puedeDecidir && (
