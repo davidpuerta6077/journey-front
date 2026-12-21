@@ -100,7 +100,7 @@
   .asignia-correo { white-space: normal; overflow-wrap: anywhere; max-width: none; }
   .asignia-acciones { justify-content: flex-end; }
   .asignia-header-acciones { width: 100%; }
-  .asignia-header-acciones > * { flex: 1 1 auto; justify-content: center; }
+  .asignia-header-acciones > * { flex: 1 1 auto; justify-content: flex-start; }
 }
 .asignia-acciones { display: flex; align-items: center; gap: 6px; }
 .asignia-accion { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; }
@@ -570,3 +570,33 @@ button.asignia-avatar-btn:focus-visible { outline: 2px solid #5b7cfa; outline-of
 
 .asignia-intro { margin: 0 0 12px; }
 .asignia-tabla-cursos td[data-label="Curso"] { min-width: 260px; }
+
+/* Acciones de la pestaña: siempre en el mismo lugar, bajo las pestañas
+   (la cabecera solo lleva la acción global "Copiar enlace"). */
+.asignia-barra-acciones { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin: -4px 0 16px; }
+.asignia-barra-acciones a.btn-secondary { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+
+/* Documento y correo del profesor, plegados para que la fila no crezca. */
+.asignia-contacto summary { cursor: pointer; font-size: 0.75rem; color: var(--text-secondary); width: fit-content; }
+.asignia-contacto summary:hover { color: var(--text-primary); }
+.asignia-contacto[open] { display: flex; flex-direction: column; gap: 2px; }
+
+/* Escritorio: la columna Acciones queda fija a la derecha cuando la tabla no cabe. */
+@media (min-width: 769px) {
+  .asignia-tabla th:last-child, .asignia-tabla td:last-child {
+    position: sticky; right: 0; z-index: 1; background: var(--bg-surface);
+  }
+  .asignia-tabla thead th:last-child { z-index: 2; background: var(--bg-surface-alt); }
+  .asignia-tabla tr:hover td:last-child { background: var(--bg-surface-alt); }
+  .asignia-tabla .row-selected td:last-child { background: #eff6ff; }
+}
+@media (max-width: 768px) {
+  .asignia-barra-acciones { justify-content: stretch; }
+  .asignia-barra-acciones > * { flex: 1 1 auto; justify-content: flex-start; }
+  .asignia-contacto { align-self: flex-end; text-align: right; }
+}
+
+/* Las 8 pestañas caben en una línea desde 1280px (antes "Configuración" caía sola abajo). */
+@media (min-width: 769px) and (max-width: 1500px) {
+  .asignia-page .section-nav-tab { padding: 9px 8px; font-size: 0.86rem; }
+}

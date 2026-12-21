@@ -268,8 +268,8 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
                           <VerCalificacion profesor={p} periodo={periodo} />
                           {p.estado === 'pendiente' && abierto && rechazoId !== p.id ? (
                             <>
+                              <button type="button" className="btn-primary asignia-btn-fila" onClick={() => aprobar(p)}><CheckCircle2 size={15} /> Asignar</button>
                               <button type="button" className="btn-secondary asignia-btn-fila asignia-btn-peligro" onClick={() => setRechazoId(p.id)}><XCircle size={15} /> Rechazar</button>
-                              <button type="button" className="btn-secondary asignia-btn-fila" onClick={() => aprobar(p)}><CheckCircle2 size={15} /> Asignar</button>
                             </>
                           ) : p.estado !== 'pendiente' ? (
                             <button type="button" className="btn-secondary asignia-btn-fila asignia-btn-peligro" onClick={() => borrar(p)}

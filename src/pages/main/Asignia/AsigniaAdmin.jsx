@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Upload, Link2, Search, Users, Lock, LockOpen, UserMinus, CheckCircle2, XCircle, Download, CalendarDays, GraduationCap, UserPlus, Pencil, Trash2, Save, Plus, Table2, Settings, Inbox, RefreshCw, BookOpen, DoorOpen } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { Upload, Link2, Search, Users, Lock, LockOpen, UserMinus, CheckCircle2, XCircle, Download, CalendarDays, GraduationCap, UserPlus, Pencil, Trash2, Save, Plus, Table2, Settings, Inbox, RefreshCw, BookOpen, DoorOpen, BadgeCheck } from 'lucide-react'
 import AsigniaCalendario from './AsigniaCalendario'
 import AsigniaConfiguracion from './AsigniaConfiguracion'
 import CursosCatalogo from './CursosCatalogo'
@@ -750,7 +751,11 @@ export default function AsigniaAdmin() {
   const puedeDecidir = todo || codigos.has('asignia_postulaciones')
   const puedeCargar = todo || codigos.has('asignia_load')
   const puedeConfig = todo || codigos.has('asignia_config')
-  const [tab, setTab] = useState('programacion')
+  // La pestaña vive en la URL (?tab=): F5 o un enlace compartido abren la misma.
+  const [params, setParams] = useSearchParams()
+  const TABS = ['programacion', 'cursos', 'aulas', 'calendario', 'profesores', 'postulaciones', 'tutor', 'configuracion']
+  const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'programacion'
+  const setTab = (t) => setParams(t === 'programacion' ? {} : { tab: t }, { replace: true })
   const [data, setData] = useState(null) // null = cargando
   const [profesores, setProfesores] = useState([])
   const [periodo, setPeriodo] = useState('')
@@ -914,20 +919,6 @@ export default function AsigniaAdmin() {
         </div>
         <div className="asignia-header-acciones">
           <button className="btn-secondary" onClick={copiarEnlace} title={ENLACE_PROFESORES}><Link2 size={15} /> Copiar enlace para profesores</button>
-          {!esCal && !esCursos && <a className="btn-secondary" href={esProf ? FORMATO_PROFESORES : FORMATO_PROGRAMACION} download><Download size={15} /> Formato guía</a>}
-          {puedeCargar && !esCal && !esCursos && (esProf ? (
-            <>
-              {data?.periodo && <button className="btn-secondary" onClick={traerProfesores}><RefreshCw size={15} /> Traer de la programación</button>}
-              <button className="btn-secondary" onClick={() => setProfNuevo(true)}><UserPlus size={15} /> Nuevo profesor</button>
-            </>
-          ) : (
-            <button className="btn-secondary" onClick={() => setCursoEdit('nuevo')}><Plus size={15} /> Nueva programación</button>
-          ))}
-          {puedeCargar && !esCal && !esCursos && (
-            <button className="btn-primary" onClick={() => setCargaAbierta(tab)}>
-              <Upload size={15} /> {esProf ? 'Cargar profesores' : 'Cargar programación'}
-            </button>
-          )}
         </div>
       </div>
 
@@ -951,7 +942,7 @@ export default function AsigniaAdmin() {
           <Inbox size={16} /> Postulaciones
         </button>
         <button type="button" className={`section-nav-tab${tab === 'tutor' ? ' active' : ''}`} aria-current={tab === 'tutor' ? 'page' : undefined} onClick={() => setTab('tutor')}>
-          <GraduationCap size={16} /> Tutor Virtual
+          <BadgeCheck size={16} /> Tutor Virtual
         </button>
         {puedeConfig && (
           <button type="button" className={`section-nav-tab${tab === 'configuracion' ? ' active' : ''}`} aria-current={tab === 'configuracion' ? 'page' : undefined} onClick={() => setTab('configuracion')}>
@@ -959,6 +950,23 @@ export default function AsigniaAdmin() {
           </button>
         )}
       </nav>
+
+      {puedeCargar && (tab === 'programacion' || esProf) && (
+        <div className="asignia-barra-acciones" role="toolbar" aria-label={esProf ? 'Acciones de profesores' : 'Acciones de programación'}>
+          <a className="btn-secondary" href={esProf ? FORMATO_PROFESORES : FORMATO_PROGRAMACION} download><Download size={15} /> Formato guía</a>
+          {esProf ? (
+            <>
+              {data?.periodo && <button className="btn-secondary" onClick={traerProfesores}><RefreshCw size={15} /> Traer de la programación</button>}
+              <button className="btn-secondary" onClick={() => setProfNuevo(true)}><UserPlus size={15} /> Nuevo profesor</button>
+            </>
+          ) : (
+            <button className="btn-secondary" onClick={() => setCursoEdit('nuevo')}><Plus size={15} /> Nueva programación</button>
+          )}
+          <button className="btn-primary" onClick={() => setCargaAbierta(tab)}>
+            <Upload size={15} /> {esProf ? 'Cargar profesores' : 'Cargar programación'}
+          </button>
+        </div>
+      )}
 
       {esCursos ? (
         <CursosCatalogo puedeEditar={puedeCargar} puedeConfig={puedeConfig} onCambio={cargarCatalogos} />
@@ -1047,8 +1055,6 @@ export default function AsigniaAdmin() {
                   <th><ColumnFilter label="Programa" {...colProps('programa')} /></th>
                   <th><ColumnFilter label="Código" {...colProps('codigo')} /></th>
                   <th><ColumnFilter label="Curso" {...colProps('curso')} /></th>
-                  <th><ColumnFilter label="Grupo" {...colProps('grupo')} /></th>
-                  <th><ColumnFilter label="Jornada" {...colProps('jornada')} /></th>
                   <th><ColumnFilter label="Horario" {...colProps('horario')} /></th>
                   <th><ColumnFilter label="Profesor" {...colProps('profesor')} /></th>
                   <th><ColumnFilter label="Horas" {...colProps('horas')} /></th>
@@ -1058,7 +1064,7 @@ export default function AsigniaAdmin() {
               </thead>
               <tbody>
                 {visibles.length === 0 ? (
-                  <tr><td colSpan={puedeCargar ? 12 : 11} className="asignia-sin-filas">No hay cursos con estos filtros.</td></tr>
+                  <tr><td colSpan={puedeCargar ? 10 : 9} className="asignia-sin-filas">No hay cursos con estos filtros.</td></tr>
                 ) : visibles.map(c => (
                   <tr key={c.id}>
                     {puedeCargar && (
@@ -1067,24 +1073,32 @@ export default function AsigniaAdmin() {
                           aria-label={`Seleccionar ${c.codigo} ${c.curso} grupo ${c.grupo || '—'}`} />
                       </td>
                     )}
-                    <td data-label="Sede">{c.sede || '—'}</td>
+                    <td data-label="Sede">
+                      <div className="asignia-celda">
+                        <span>{c.sede || '—'}</span>
+                        {c.jornada && <span className="asignia-dato">{c.jornada}</span>}
+                      </div>
+                    </td>
                     <td data-label="Programa">
                       <div className="asignia-celda">
                         <span>{c.programa || '—'}</span>
                         {c.plan && <span className="asignia-dato">Plan {c.plan}</span>}
                       </div>
                     </td>
-                    <td data-label="Código">{c.codigo}</td>
+                    <td data-label="Código">
+                      <div className="asignia-celda">
+                        <span>{c.codigo}</span>
+                        {c.grupo && <span className="asignia-dato">Grupo {c.grupo}</span>}
+                      </div>
+                    </td>
                     <td data-label="Curso">
                       <div className="asignia-celda">
                         <span>{c.curso}</span>
                         {(c.agrupamiento || c.horas_semana) && (
-                          <span className="asignia-dato">{[c.horas_semana && `${c.horas_semana} h/sem`, c.agrupamiento && `Agrup. ${c.agrupamiento}`].filter(Boolean).join(' · ')}</span>
+                          <span className="asignia-dato">{[c.horas_semana && `${c.horas_semana} h/sem`, c.agrupamiento && `Agrupamiento ${c.agrupamiento}`].filter(Boolean).join(' · ')}</span>
                         )}
                       </div>
                     </td>
-                    <td data-label="Grupo">{c.grupo || '—'}</td>
-                    <td data-label="Jornada">{c.jornada || '—'}</td>
                     <td data-label="Días y horario">
                       {c.horario?.length ? (
                         <div className="asignia-celda">
@@ -1100,9 +1114,12 @@ export default function AsigniaAdmin() {
                       {c.profesor_nombre ? (
                         <div className="asignia-celda">
                           <span>{c.profesor_nombre}</span>
-                          {c.profesor_documento ? <CopiarDato texto={c.profesor_documento} etiqueta="Documento" className="asignia-dato" /> : <span className="asignia-dato">Sin documento</span>}
-                          {c.profesor_correo ? <CopiarDato texto={c.profesor_correo} etiqueta="Correo" className="asignia-dato asignia-correo" /> : <span className="asignia-dato">Sin correo</span>}
                           <CoincidenciaDetalle m={c.coincidencia} />
+                          <details className="asignia-contacto">
+                            <summary>Documento y correo</summary>
+                            {c.profesor_documento ? <CopiarDato texto={c.profesor_documento} etiqueta="Documento" className="asignia-dato" /> : <span className="asignia-dato">Sin documento</span>}
+                            {c.profesor_correo ? <CopiarDato texto={c.profesor_correo} etiqueta="Correo" className="asignia-dato asignia-correo" /> : <span className="asignia-dato">Sin correo</span>}
+                          </details>
                         </div>
                       ) : '—'}
                     </td>
@@ -1130,7 +1147,7 @@ export default function AsigniaAdmin() {
                           </button>
                         )}
                         {c.verificacion !== 'vacio' && puedeDecidir ? (
-                          <button className="btn-icon asignia-accion asignia-btn-peligro asignia-tip" onClick={() => liberar(c)}
+                          <button className="btn-icon asignia-accion asignia-tip" onClick={() => liberar(c)}
                             data-tip="Curso ocupado. Clic para liberarlo: se quita al profesor y queda vacante para que otros se postulen"
                             aria-label="Liberar curso: quitar al profesor y dejarlo vacante">
                             <UserMinus size={15} />

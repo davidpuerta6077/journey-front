@@ -885,8 +885,14 @@ const GRUPOS = [
 
 // Una sola barra (como la de Nexo): cada grupo abre un desplegable con sus secciones.
 export default function Configuracion() {
-  const [grupo, setGrupo] = useState(GRUPOS[0].key)
-  const [tab, setTab] = useState(GRUPOS[0].tabs[0].key)
+  // ?seccion=<tab> abre directo esa sección (p. ej. el enlace "Asignaturas y programas" de Mi cátedra).
+  const inicial = (() => {
+    const s = new URLSearchParams(window.location.search).get('seccion')
+    const g = GRUPOS.find(x => x.tabs.some(t => t.key === s))
+    return g ? { grupo: g.key, tab: s } : { grupo: GRUPOS[0].key, tab: GRUPOS[0].tabs[0].key }
+  })()
+  const [grupo, setGrupo] = useState(inicial.grupo)
+  const [tab, setTab] = useState(inicial.tab)
   const [abierto, setAbierto] = useState(null)
   const navRef = useRef(null)
   const grupoActivo = GRUPOS.find(g => g.key === grupo) || GRUPOS[0]

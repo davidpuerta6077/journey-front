@@ -181,7 +181,7 @@ function CursoCatalogoModal({ curso, programas, areas, habilidades, asignaturas,
               </SelectBuscable>
               <span className="asignia-ayuda">
                 {elegida ? <>Códigos: <b>{elegida.codigos.join(' / ')}</b>. </> : null}
-                El nombre y los códigos se editan en Configuración &gt; Asignaturas y programas (o en Nexo).
+                El nombre y los códigos se editan en <a href="/admin/configuracion?seccion=catalogo" target="_blank" rel="noreferrer">Configuración de Bravo Hub &gt; Asignaturas y programas</a> (o en Nexo).
               </span>
             </div>
             <div className="modal-field">
@@ -321,7 +321,7 @@ function ProgramasAreasModal({ areas, onCambio, onClose }) {
         </div>
         <div className="modal-form">
           <p className="asignia-ayuda">Son las opciones del desplegable de área y los nombres válidos en la carga masiva.
-            Los programas y las asignaturas son los del catálogo global: se editan en Configuración &gt; Asignaturas y programas.</p>
+            Los programas y las asignaturas son los del catálogo global: se editan en <a href="/admin/configuracion?seccion=catalogo" target="_blank" rel="noreferrer">Configuración de Bravo Hub &gt; Asignaturas y programas</a>.</p>
           <div className="cat-listas">
             <ListaSimple titulo="Áreas" singular="Área" f items={areas} onCambio={onCambio}
               crear={crearArea} renombrar={actualizarArea} borrar={borrarArea} />
