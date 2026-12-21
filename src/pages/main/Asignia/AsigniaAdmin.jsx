@@ -78,6 +78,7 @@ const COLUMNAS_EXPORT = [
   { label: 'H. semana', get: c => c.horas_semana },
   { label: 'Días y horario', get: c => horarioTexto(c.horario) },
   { label: 'Profesor', get: c => c.profesor_nombre },
+  { label: 'Tipo de contratación', get: c => c.profesor_vinculacion || '' },
   { label: 'Documento', get: c => c.profesor_documento },
   { label: 'Correo institucional', get: c => c.profesor_correo },
   { label: 'Horas acumuladas del profesor', get: c => c.horas_profesor ?? '' },
@@ -95,6 +96,7 @@ const COL_GETTERS = {
   jornada: c => c.jornada || '—',
   horario: c => [...new Set((c.horario || []).map(h => h.dia))].join(', ') || '—',
   profesor: c => c.profesor_nombre || '—',
+  contratacion: c => (c.profesor_nombre ? c.profesor_vinculacion || 'Sin dato' : 'Vacante'),
   horas: c => (c.horas_profesor === null ? '—' : `${c.horas_profesor} h`),
   verificacion: c => ESTADOS[c.verificacion]?.label || c.verificacion,
 }
@@ -120,7 +122,7 @@ const COL_GETTERS_PROF = {
   documento: p => p.documento,
   nombre: p => p.nombre,
   correo: p => p.correo || '—',
-  vinculacion: p => p.vinculacion || '—',
+  vinculacion: p => p.vinculacion || 'Sin dato',
   cursos: p => String(p.cursos),
   horas: p => `${p.horas} h`,
   nivel: p => (p.nivel ? `${p.nivel.nombre}${p.alerta === 'minimo' ? ' · bajo el mínimo' : p.alerta === 'maximo' ? ' · cupo alcanzado' : ''}` : 'Sin nivel'),
@@ -918,7 +920,7 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
         <table className="data-table asignia-tabla asignia-tabla-prof">
           <thead>
             <tr>
-              <th><ColumnFilter label="Profesor" {...colProps('nombre')} /></th>
+              <th><span className="pc-th-filtros"><ColumnFilter label="Profesor" {...colProps('nombre')} /><ColumnFilter label="Contratación" {...colProps('vinculacion')} /></span></th>
               <th><ColumnFilter label={`Carga ${periodo || ''}`} {...colProps('nivel')} /></th>
               <th><ColumnFilter label="Tutor virtual" {...colProps('induccion')} /></th>
               <th><ColumnFilter label="Evaluación profesoral" {...colProps('sicau')} /></th>
@@ -938,8 +940,8 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
                       <strong>{p.nombre}</strong>
                       <span className="asignia-dato"><CopiarDato texto={p.documento} etiqueta="Documento" /></span>
                       {p.correo && <span className="asignia-dato"><CopiarDato texto={p.correo} etiqueta="Correo" /></span>}
+                      {p.vinculacion && <span className="asignia-dato" title="Tipo de contratación">{p.vinculacion}</span>}
                       {p.celular && <span className="asignia-dato"><CopiarDato texto={p.celular} etiqueta="Celular" /></span>}
-                      {p.vinculacion && <span className="asignia-dato">{p.vinculacion}</span>}
                     </div>
                   </div>
                 </td>
@@ -1284,7 +1286,7 @@ export default function AsigniaAdmin() {
                   <th><ColumnFilter label="Grupo" {...colProps('grupo')} /></th>
                   <th><ColumnFilter label="Jornada" {...colProps('jornada')} /></th>
                   <th><ColumnFilter label="Horario" {...colProps('horario')} /></th>
-                  <th><ColumnFilter label="Profesor" {...colProps('profesor')} /></th>
+                  <th><span className="pc-th-filtros"><ColumnFilter label="Profesor" {...colProps('profesor')} /><ColumnFilter label="Contratación" {...colProps('contratacion')} /></span></th>
                   <th><ColumnFilter label="Horas" {...colProps('horas')} /></th>
                   <th><ColumnFilter label="Verificación" {...colProps('verificacion')} /></th>
                   <th>Acciones</th>
@@ -1336,6 +1338,7 @@ export default function AsigniaAdmin() {
                           <span>{c.profesor_nombre}</span>
                           {c.profesor_documento ? <CopiarDato texto={c.profesor_documento} etiqueta="Documento" className="asignia-dato" /> : <span className="asignia-dato">Sin documento</span>}
                           {c.profesor_correo ? <CopiarDato texto={c.profesor_correo} etiqueta="Correo" className="asignia-dato asignia-correo" /> : <span className="asignia-dato">Sin correo</span>}
+                          {c.profesor_vinculacion && <span className="asignia-dato" title="Tipo de contratación">{c.profesor_vinculacion}</span>}
                           <CoincidenciaDetalle m={c.coincidencia} />
                         </div>
                       ) : '—'}
