@@ -4,11 +4,11 @@ import awsAuth from '../AwsAuthService'
 
 const BASE = config.api_domain.url_base
 
-// Actualizar aula (el código no cambia).
-export const actualizarAula = async (codigo, aula) => {
+// Actualizar aula por id (el código no cambia).
+export const actualizarAula = async (id, aula) => {
   try {
     const token = awsAuth.getToken()
-    const res = await axios.put(`${BASE}/asignia/aulas/${encodeURIComponent(codigo)}`, aula, { headers: { Authorization: `Bearer ${token}` } })
+    const res = await axios.put(`${BASE}/asignia/aulas/${encodeURIComponent(id)}`, aula, { headers: { Authorization: `Bearer ${token}` } })
     return res.data?.body
   } catch (error) {
     console.error(error)

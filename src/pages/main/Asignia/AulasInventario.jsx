@@ -1,10 +1,11 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Search, Pencil, Trash2, Save, Plus, X, Eye, DoorOpen } from 'lucide-react'
+import { Search, Pencil, Trash2, Save, Plus, X, Eye, DoorOpen, Upload } from 'lucide-react'
 import { listarAulas } from '../../../services/asignia/listarAulas'
 import { crearAula } from '../../../services/asignia/crearAula'
 import { actualizarAula } from '../../../services/asignia/actualizarAula'
 import { borrarAula } from '../../../services/asignia/borrarAula'
 import { ocupacionAulas } from '../../../services/asignia/ocupacionAulas'
+import { cargarAulas } from '../../../services/asignia/cargarAulas'
 import { listarDepartamentos } from '../../../services/courseCatalog/listarDepartamentos'
 import { obtenerPeriodos } from '../../../services/asignia/obtenerPeriodos'
 import { alertError, confirmEliminar, toastExito } from '../../../services/alerts'
@@ -20,10 +21,13 @@ const cuentaBloques = (disp) => Object.values(disp || {}).reduce((n, l) => n + l
 const ocupadosDe = (oc) => Object.values(oc || {}).reduce((n, d) => n + Object.keys(d).length, 0)
 const COL_GETTERS_AULA = {
   aula: a => a.codigo,
-  departamento: a => a.departamento || '—',
+  sede: a => a.sede || '—',
+  tipo: a => a.tipo || '—',
+  capacidad: a => (a.capacidad == null ? '—' : String(a.capacidad)),
+  departamento: a => a.departamento || 'Compartida',
   disponibles: a => String(a.disp),
   ocupados: a => (!a.ocup ? 'Libre' : a.ocup >= a.disp ? 'Lleno' : 'Con clases'),
-  recursos: a => (a.recursos ? 'Con recursos' : 'Sin recursos'),
+  recursos: a => a.observaciones || (a.recursos ? 'Con recursos' : 'Sin notas'),
 }
 
 // Cuadrícula día x bloque. Modo edición: casillas marcables (disponibilidad).
@@ -105,6 +109,10 @@ function AulaModal({ aula, dias, bloques, departamentos, onClose, onGuardado }) 
   const [f, setF] = useState(() => ({
     codigo: aula?.codigo || '',
     nombre: aula?.nombre || '',
+    sede: aula?.sede || '',
+    tipo: aula?.tipo || '',
+    capacidad: aula?.capacidad ?? '',
+    observaciones: aula?.observaciones || '',
     departamento_id: aula?.departamento_id ? String(aula.departamento_id) : '',
     disponibilidad: aula?.disponibilidad || {},
     recursos: aula?.recursos || '',
@@ -112,15 +120,15 @@ function AulaModal({ aula, dias, bloques, departamentos, onClose, onGuardado }) 
   const [guardando, setGuardando] = useState(false)
   const set = (k) => (e) => setF(x => ({ ...x, [k]: e.target.value }))
   const bloquesMarcados = cuentaBloques(f.disponibilidad)
-  const listo = f.codigo.trim() && f.nombre.trim() && f.departamento_id && bloquesMarcados > 0
+  const listo = f.codigo.trim() && f.nombre.trim() && f.sede.trim() && bloquesMarcados > 0
 
   const guardar = async (e) => {
     e.preventDefault()
     if (!listo) return
     setGuardando(true)
-    const datos = { ...f, departamento_id: Number(f.departamento_id) }
+    const datos = { ...f, departamento_id: f.departamento_id ? Number(f.departamento_id) : null, capacidad: f.capacidad === '' ? null : Number(f.capacidad) }
     try {
-      if (aula) await actualizarAula(aula.codigo, datos)
+      if (aula) await actualizarAula(aula.id, datos)
       else await crearAula(datos)
       toastExito(aula ? 'Aula actualizada' : 'Aula creada')
       onGuardado()
@@ -144,19 +152,31 @@ function AulaModal({ aula, dias, bloques, departamentos, onClose, onGuardado }) 
               <label htmlFor="aula-codigo">Código <span className="cat-req" aria-hidden="true">*</span></label>
               <input id="aula-codigo" type="text" required maxLength={30} placeholder="Ej. 301-B" value={f.codigo}
                 onChange={set('codigo')} disabled={Boolean(aula)} />
-              <span className="asignia-ayuda">{aula ? 'El código no se cambia: es el que guarda la programación.' : 'Único. Es el que se guarda en la programación.'}</span>
+              <span className="asignia-ayuda">{aula ? 'El código no se cambia: es el que guarda la programación.' : 'Único en la sede. Es el que se guarda en la programación.'}</span>
+            </div>
+            <div className="modal-field">
+              <label htmlFor="aula-sede">Sede <span className="cat-req" aria-hidden="true">*</span></label>
+              <input id="aula-sede" type="text" required maxLength={120} placeholder="Ej. Robledo" value={f.sede} onChange={set('sede')} />
+            </div>
+            <div className="modal-field">
+              <label htmlFor="aula-tipo">Tipo <span className="asignia-dato">(opcional)</span></label>
+              <input id="aula-tipo" type="text" maxLength={120} placeholder="Ej. Aula de clases, Laboratorio" value={f.tipo} onChange={set('tipo')} />
+            </div>
+            <div className="modal-field">
+              <label htmlFor="aula-capacidad">Capacidad <span className="asignia-dato">(opcional)</span></label>
+              <input id="aula-capacidad" type="number" min={0} max={10000} placeholder="Ej. 40" value={f.capacidad} onChange={set('capacidad')} />
             </div>
             <div className="modal-field">
               <label htmlFor="aula-nombre">Nombre <span className="cat-req" aria-hidden="true">*</span></label>
               <input id="aula-nombre" type="text" required maxLength={120} placeholder="Ej. Laboratorio de electrónica" value={f.nombre} onChange={set('nombre')} />
             </div>
             <div className="modal-field cat-ancho">
-              <label htmlFor="aula-dep">Departamento responsable <span className="cat-req" aria-hidden="true">*</span></label>
-              <SelectBuscable id="aula-dep" required value={f.departamento_id} onChange={set('departamento_id')}>
-                <option value="">Elige el departamento</option>
+              <label htmlFor="aula-dep">Departamento responsable <span className="asignia-dato">(opcional)</span></label>
+              <SelectBuscable id="aula-dep" value={f.departamento_id} onChange={set('departamento_id')}>
+                <option value="">Compartida (cualquier programa)</option>
                 {departamentos.map(d => <option key={d.id} value={d.id}>{d.nombre}</option>)}
               </SelectBuscable>
-              <span className="asignia-ayuda">Solo los cursos de programas de este departamento podrán usar el aula.</span>
+              <span className="asignia-ayuda">Con departamento, solo los cursos de sus programas podrán usar el aula.</span>
             </div>
             <fieldset className="modal-field cat-ancho aula-fieldset">
               <legend>Horario disponible <span className="cat-req" aria-hidden="true">*</span> <span className="asignia-dato">({bloquesMarcados} bloque{bloquesMarcados !== 1 ? 's' : ''} de 2 horas)</span></legend>
@@ -169,6 +189,10 @@ function AulaModal({ aula, dias, bloques, departamentos, onClose, onGuardado }) 
               <textarea id="aula-recursos" rows={3} maxLength={2000} placeholder="Ej. 30 computadores, videobeam, tablero digital"
                 value={f.recursos} onChange={set('recursos')} />
             </div>
+            <div className="modal-field cat-ancho">
+              <label htmlFor="aula-obs">Observaciones <span className="asignia-dato">(opcional)</span></label>
+              <textarea id="aula-obs" rows={2} maxLength={1000} placeholder="Ej. Sólo de noche" value={f.observaciones} onChange={set('observaciones')} />
+            </div>
           </div>
           <div className="modal-actions">
             <button type="button" className="btn-secondary" onClick={onClose} disabled={guardando}>Cancelar</button>
@@ -180,9 +204,82 @@ function AulaModal({ aula, dias, bloques, departamentos, onClose, onGuardado }) 
   )
 }
 
+// Carga masiva desde el Excel "Distribución de aulas" (una hoja por semestre; por defecto la última).
+function CargaAulasModal({ onClose, onCargado }) {
+  const [archivo, setArchivo] = useState(null)
+  const [enviando, setEnviando] = useState(false)
+  const [resumen, setResumen] = useState(null)
+  const cargar = async () => {
+    setEnviando(true)
+    try {
+      const r = await cargarAulas(archivo)
+      setResumen(r)
+      onCargado()
+    } catch (e) { alertError(e.message) }
+    setEnviando(false)
+  }
+  return (
+    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && !enviando && onClose()}>
+      <div className="modal-box asignia-modal" role="dialog" aria-modal="true" aria-labelledby="aula-carga-titulo">
+        <div className="modal-header">
+          <h3 id="aula-carga-titulo">{resumen ? 'Aulas cargadas' : 'Cargar aulas'}</h3>
+          <button className="modal-close" onClick={onClose} disabled={enviando} aria-label="Cerrar">✕</button>
+        </div>
+        {resumen ? (
+          <div className="modal-form">
+            <p className="asignia-ayuda">Hoja "{resumen.hoja}": {resumen.total} filas leídas.</p>
+            <dl className="asignia-resumen-carga">
+              <div><dt>Nuevas</dt><dd>{resumen.creadas}</dd></div>
+              <div><dt>Actualizadas</dt><dd>{resumen.actualizadas}</dd></div>
+              <div><dt>Sin aula</dt><dd>{resumen.omitidas}</dd></div>
+              <div><dt>Con error</dt><dd>{resumen.conError}</dd></div>
+            </dl>
+            {resumen.avisos?.length > 0 && (
+              <div className="asignia-aviso">
+                <strong>Para revisar:</strong>
+                <ul className="asignia-cruces-carga">{resumen.avisos.map((e, i) => <li key={i}>{e}</li>)}</ul>
+              </div>
+            )}
+            {resumen.conError > 0 && (
+              <div className="asignia-aviso" role="alert">
+                <strong>{resumen.conError} fila(s) no se cargaron:</strong>
+                <ul className="asignia-cruces-carga">{resumen.errores.map((e, i) => <li key={i}>{e}</li>)}</ul>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="modal-form">
+            <p className="asignia-ayuda">
+              Sube el Excel de distribución de aulas (.xlsx) con las columnas NombreSede, Aula, Capacidad, Tipo, Departamento inicial y
+              Observaciones. Se lee la última hoja (el semestre más reciente). Si el aula ya existe en esa sede se actualiza; ninguna se borra.
+            </p>
+            <ul className="asignia-ayuda aula-reglas">
+              <li>En Robledo se agrega la B al código (6-501 queda B6-501), como en la programación.</li>
+              <li>"Sólo de noche": disponible de 18:00 a 22:00. "Reservar … para posgrados": esos bloques quedan no disponibles.</li>
+              <li>Sin departamento: queda como aula compartida.</li>
+            </ul>
+            <div className="modal-field">
+              <label htmlFor="aula-archivo">Archivo</label>
+              <input id="aula-archivo" type="file" accept=".xlsx" onChange={(e) => setArchivo(e.target.files?.[0] || null)} />
+            </div>
+          </div>
+        )}
+        <div className="modal-actions">
+          {resumen ? <button className="btn-primary" onClick={onClose}>Cerrar</button> : (
+            <>
+              <button className="btn-secondary" onClick={onClose} disabled={enviando}>Cancelar</button>
+              <button className="btn-primary" onClick={cargar} disabled={!archivo || enviando}><Upload size={15} /> {enviando ? 'Cargando...' : 'Cargar'}</button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // Detalle del aula: semana del periodo con lo libre, lo ocupado y lo no disponible.
 function AulaDetalle({ aula, dias, bloques, periodo, ocupacion, onClose }) {
-  const oc = ocupacion?.[aula.codigo] || {}
+  const oc = ocupacion?.[aula.id] || {}
   const disponibles = cuentaBloques(aula.disponibilidad)
   const ocupados = dias.reduce((n, d) => n + bloques.filter(b => (aula.disponibilidad?.[d] || []).includes(b) && oc[d]?.[b]?.length).length, 0)
   return (
@@ -194,7 +291,9 @@ function AulaDetalle({ aula, dias, bloques, periodo, ocupacion, onClose }) {
         </div>
         <div className="modal-form">
           <dl className="aula-resumen">
-            <div><dt>Departamento</dt><dd>{aula.departamento}</dd></div>
+            <div><dt>Sede</dt><dd>{aula.sede || '—'}</dd></div>
+            <div><dt>Tipo</dt><dd>{aula.tipo || '—'}{aula.capacidad != null ? `, ${aula.capacidad} puestos` : ''}</dd></div>
+            <div><dt>Departamento</dt><dd>{aula.departamento || 'Compartida'}</dd></div>
             <div><dt>Periodo</dt><dd>{periodo || '—'}</dd></div>
             <div><dt>Ocupados</dt><dd>{ocupados} de {disponibles}</dd></div>
             <div><dt>Libres</dt><dd>{disponibles - ocupados}</dd></div>
@@ -205,6 +304,7 @@ function AulaDetalle({ aula, dias, bloques, periodo, ocupacion, onClose }) {
             <li><span className="aula-muestra ocupada" aria-hidden="true" /> Ocupado</li>
             <li><span className="aula-muestra no-disponible" aria-hidden="true" /> No disponible</li>
           </ul>
+          {aula.observaciones && <p className="asignia-aviso">{aula.observaciones}</p>}
           {aula.recursos && (
             <div className="aula-recursos">
               <h4>Recursos</h4>
@@ -232,6 +332,7 @@ export default function AulasInventario({ periodo: periodoInicial, puedeEditar }
   const [dep, setDep] = useState('')
   const [editando, setEditando] = useState(null) // aula | 'nueva'
   const [viendo, setViendo] = useState(null)
+  const [cargando, setCargando] = useState(false)
 
   const cargar = useCallback(() => listarAulas().then(setDatos).catch(e => { setDatos({ aulas: [], dias: [], bloques: [] }); alertError(e.message) }), [])
   useEffect(() => {
@@ -247,17 +348,17 @@ export default function AulasInventario({ periodo: periodoInicial, puedeEditar }
   const aulas = useMemo(() => datos?.aulas || [], [datos])
   const filtradas = useMemo(() => {
     const q = sinTildes(busqueda)
-    return aulas.filter(a => (!dep || String(a.departamento_id) === dep)
-      && (!q || [a.codigo, a.nombre, a.departamento, a.recursos].some(v => sinTildes(v).includes(q))))
+    return aulas.filter(a => (!dep || (dep === 'ninguno' ? !a.departamento_id : String(a.departamento_id) === dep))
+      && (!q || [a.codigo, a.nombre, a.sede, a.tipo, a.convenio, a.departamento, a.recursos, a.observaciones].some(v => sinTildes(v).includes(q))))
   }, [aulas, busqueda, dep])
-  const conConteo = useMemo(() => filtradas.map(a => ({ ...a, disp: cuentaBloques(a.disponibilidad), ocup: ocupadosDe(ocupacion[a.codigo]) })), [filtradas, ocupacion])
+  const conConteo = useMemo(() => filtradas.map(a => ({ ...a, disp: cuentaBloques(a.disponibilidad), ocup: ocupadosDe(ocupacion[a.id]) })), [filtradas, ocupacion])
   const { filtered: porColumna, colProps, anyFilter, clearFilters } = useColumnFilters(conConteo, COL_GETTERS_AULA)
 
   const borrar = async (a) => {
-    const ok = await confirmEliminar({ title: `¿Borrar el aula ${a.codigo}?`, text: `${a.nombre} saldrá del inventario. Si tiene clases en la programación no se podrá borrar.` })
+    const ok = await confirmEliminar({ title: `¿Borrar el aula ${a.codigo} de ${a.sede}?`, text: `${a.nombre} saldrá del inventario. Si tiene clases en la programación no se podrá borrar.` })
     if (!ok) return
     try {
-      await borrarAula(a.codigo)
+      await borrarAula(a.id)
       toastExito('Aula borrada')
       cargar()
     } catch (e) { alertError(e.message) }
@@ -270,19 +371,25 @@ export default function AulasInventario({ periodo: periodoInicial, puedeEditar }
       <div className="cat-barra">
         <div>
           <h3 className="cat-titulo">Inventario de aulas</h3>
-          <p className="asignia-ayuda">Aulas por departamento con sus bloques disponibles. Al programar un curso solo aparecen las aulas de su departamento y los bloques libres.</p>
+          <p className="asignia-ayuda">Aulas por sede y departamento con sus bloques disponibles. Al programar un curso aparecen las aulas de su departamento y las compartidas, con los bloques libres.</p>
         </div>
-        {puedeEditar && <div className="cat-acciones"><button className="btn-primary" onClick={() => setEditando('nueva')}><Plus size={15} /> Nueva aula</button></div>}
+        {puedeEditar && (
+          <div className="cat-acciones">
+            <button className="btn-secondary" onClick={() => setCargando(true)}><Upload size={15} /> Cargar aulas</button>
+            <button className="btn-primary" onClick={() => setEditando('nueva')}><Plus size={15} /> Nueva aula</button>
+          </div>
+        )}
       </div>
 
       <div className="filters-bar cat-filtros">
         <div className="filter-input-wrapper cat-buscar">
           <Search size={15} className="filter-icon" />
-          <input className="filter-input" placeholder="Buscar código, nombre o recurso..." value={busqueda}
+          <input className="filter-input" placeholder="Buscar código, sede, tipo, recurso u observación..." value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)} aria-label="Buscar aulas" />
         </div>
         <SelectBuscable className="filter-select" value={dep} onChange={(e) => setDep(e.target.value)} aria-label="Departamento">
           <option value="">Todos los departamentos</option>
+          <option value="ninguno">Compartidas (sin departamento)</option>
           {departamentos.map(d => <option key={d.id} value={d.id}>{d.nombre}</option>)}
         </SelectBuscable>
         <SelectBuscable className="filter-select" value={periodo} onChange={(e) => setPeriodo(e.target.value)} aria-label="Periodo de la ocupación">
@@ -298,35 +405,39 @@ export default function AulasInventario({ periodo: periodoInicial, puedeEditar }
       {!aulas.length ? (
         <div className="asignia-vacio aula-vacio">
           <DoorOpen size={28} aria-hidden="true" />
-          <p>Aún no hay aulas en el inventario.{puedeEditar ? ' Crea la primera con "Nueva aula": código, departamento y los bloques en que se puede programar.' : ''}</p>
+          <p>Aún no hay aulas en el inventario.{puedeEditar ? ' Súbelas con "Cargar aulas" (Excel de distribución de aulas) o crea una con "Nueva aula".' : ''}</p>
         </div>
       ) : (
         <div className="table-wrapper">
           <table className="data-table asignia-tabla">
             <thead>
               <tr>
-                <th><ColumnFilter label="Aula" {...colProps('aula')} /></th>
+                <th><span className="pc-th-filtros"><ColumnFilter label="Aula" {...colProps('aula')} /><ColumnFilter label="Tipo" {...colProps('tipo')} /></span></th>
+                <th><ColumnFilter label="Sede" {...colProps('sede')} /></th>
                 <th><ColumnFilter label="Departamento" {...colProps('departamento')} /></th>
+                <th className="cat-col-num"><ColumnFilter label="Capacidad" {...colProps('capacidad')} /></th>
                 <th className="cat-col-num"><ColumnFilter label="Bloques disponibles" {...colProps('disponibles')} /></th>
                 <th className="cat-col-num"><ColumnFilter label={periodo ? `Ocupados ${periodo}` : 'Ocupados'} {...colProps('ocupados')} /></th>
-                <th><ColumnFilter label="Recursos" {...colProps('recursos')} /></th>
+                <th><ColumnFilter label="Notas" {...colProps('recursos')} /></th>
                 <th className="asignia-col-acciones">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {porColumna.length === 0 ? (
-                <tr><td colSpan={6} className="asignia-sin-filas">No hay aulas con estos filtros.</td></tr>
+                <tr><td colSpan={8} className="asignia-sin-filas">No hay aulas con estos filtros.</td></tr>
               ) : porColumna.map(a => {
                 const { disp, ocup } = a
                 return (
-                  <tr key={a.codigo}>
-                    <td data-label="Aula"><div className="asignia-celda"><strong>{a.codigo}</strong><span className="asignia-dato">{a.nombre}</span></div></td>
-                    <td data-label="Departamento">{a.departamento}</td>
+                  <tr key={a.id}>
+                    <td data-label="Aula"><div className="pc-celda"><strong className="pc-linea pc-principal">{a.codigo}</strong><span className="pc-linea pc-sec" title={a.nombre}>{a.tipo || a.nombre}</span></div></td>
+                    <td data-label="Sede"><div className="pc-celda"><span className="pc-linea" title={a.sede}>{a.sede}</span>{a.convenio && <span className="pc-linea pc-sec" title={a.convenio}>{a.convenio}</span>}</div></td>
+                    <td data-label="Departamento">{a.departamento || <span className="pc-sec">Compartida</span>}</td>
+                    <td data-label="Capacidad" className="cat-col-num">{a.capacidad ?? '—'}</td>
                     <td data-label="Bloques disponibles" className="cat-col-num">{disp}</td>
                     <td data-label="Ocupados" className="cat-col-num">
                       {periodo ? <span className={`aula-uso${ocup >= disp ? ' lleno' : ''}`}>{ocup} / {disp}</span> : '—'}
                     </td>
-                    <td data-label="Recursos"><span className="aula-recursos-corto" title={a.recursos || ''}>{a.recursos || '—'}</span></td>
+                    <td data-label="Notas"><span className="aula-recursos-corto" title={[a.observaciones, a.recursos].filter(Boolean).join('\n')}>{a.observaciones || a.recursos || '—'}</span></td>
                     <td data-label="Acciones" className="asignia-col-acciones">
                       <div className="asignia-acciones">
                         <button className="btn-icon asignia-accion asignia-tip" onClick={() => setViendo(a)} data-tip="Ver horarios" aria-label={`Ver horarios del aula ${a.codigo}`}><Eye size={15} /></button>
@@ -346,6 +457,7 @@ export default function AulasInventario({ periodo: periodoInicial, puedeEditar }
 
       {editando && <AulaModal aula={editando === 'nueva' ? null : editando} dias={datos.dias} bloques={datos.bloques}
         departamentos={departamentos} onClose={() => setEditando(null)} onGuardado={cargar} />}
+      {cargando && <CargaAulasModal onClose={() => setCargando(false)} onCargado={cargar} />}
       {viendo && <AulaDetalle aula={viendo} dias={datos.dias} bloques={datos.bloques} periodo={periodo} ocupacion={ocupacion} onClose={() => setViendo(null)} />}
     </div>
   )
