@@ -14,7 +14,6 @@ import useColumnFilters from '../../../components/useColumnFilters'
 const ESTADO = {
   pendiente: { label: 'Pendiente', tono: 'responder' },
   matriculado: { label: 'Matriculado', tono: 'revision' },
-  certificado: { label: 'Ya certificado', tono: 'aceptado' },
 }
 
 // Texto de la celda para el filtro por columna (mismo texto que muestra el badge).
@@ -68,7 +67,7 @@ export default function SolicitudesTutor({ puedeDecidir }) {
   return (
     <>
       <p className="asignia-ayuda asignia-barra">
-        Profesores sin el certificado Tutor Virtual que pidieron matrícula al curso desde su pantalla. {pendientes} pendiente{pendientes !== 1 ? 's' : ''}.
+        Profesores sin el certificado Tutor Virtual que pidieron matrícula al curso desde su pantalla; al certificarse dejan de aparecer. {pendientes} pendiente{pendientes !== 1 ? 's' : ''}.
       </p>
       <div className="filters-bar asignia-filtros-prog">
         <div className="filter-input-wrapper">
