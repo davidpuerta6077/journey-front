@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { UserRound, FileText, X, Plus, Search, Copy, CircleHelp, Save, CheckCircle2 } from 'lucide-react'
+import { UserRound, FileText, X, Plus, Search, Copy, CircleHelp, Save, CheckCircle2, Clock, Eye, CircleDashed, XCircle, Target, TriangleAlert } from 'lucide-react'
 import Paginacion from '../../../components/Paginacion'
 import { guardarHabilidades } from '../../../services/asignia/guardarHabilidades'
 import { descargarSolicitudHoras } from '../../../services/asignia/solicitudHorasPdf'
@@ -21,17 +21,38 @@ const MATCH = [
 ]
 
 // m = { coincidencias, nivel, total?, anios_ok?, anios?, req_anios? } o null (curso sin requerimientos).
+// Estado como marca: ícono propio en el tono del estado y el texto en tinta, sin caja de color.
+const ICONO_TONO = { aceptado: CheckCircle2, responder: Clock, revision: Eye, disponible: CircleDashed, rechazado: XCircle }
+export function MarcaEstado({ t, label }) {
+  const Icono = ICONO_TONO[t?.tono] || CircleDashed
+  return (
+    <span className={`marca-estado marca-${t?.tono || 'disponible'}`}>
+      <Icono size={15} aria-hidden="true" /><span>{label || t?.label}</span>
+    </span>
+  )
+}
+
+// Alerta de carga u otra advertencia corta en una celda: ícono y texto, sin caja.
+export function MarcaAlerta({ texto, title, grave }) {
+  return (
+    <span className={`marca-estado ${grave ? 'marca-rechazado' : 'marca-responder'}`} title={title}>
+      <TriangleAlert size={14} aria-hidden="true" /><span>{texto}</span>
+    </span>
+  )
+}
+
 export function Coincidencia({ m, compacto }) {
   if (!m) return compacto ? null : <span className="asignia-dato" title="El curso no tiene requerimientos configurados">Sin perfil</span>
   const c = MATCH[m.nivel] || MATCH[0]
   const detalle = [
     `${m.coincidencias}${m.total ? ` de ${m.total}` : ''} requerimiento(s) en común`,
     m.anios_ok === false ? `años de experiencia insuficientes (${m.anios} de ${m.req_anios})` : null,
-  ].filter(Boolean).join(' · ')
+  ].filter(Boolean).join('; ')
   return (
-    <span className={`badge asignia-badge asignia-match ${c.clase}`} title={detalle} aria-label={`Coincidencias: ${detalle}`}>
-      {m.coincidencias} {m.coincidencias === 1 ? 'coincidencia' : 'coincidencias'}
-      {m.anios_ok === false && ' · años'}
+    <span className={`marca-coincidencia ${c.clase}`} title={detalle} aria-label={`Coincidencias: ${detalle}`}>
+      <Target size={14} aria-hidden="true" />
+      <span><strong>{m.coincidencias}</strong>{m.total ? ` de ${m.total}` : ''} {(m.total || m.coincidencias) === 1 ? 'habilidad' : 'habilidades'}</span>
+      {m.anios_ok === false && <span className="marca-coincidencia-extra">faltan años</span>}
     </span>
   )
 }

@@ -121,13 +121,13 @@
 @media (min-width: 769px) {
   .asignia-page table.asignia-tabla-prog { table-layout: fixed; width: 100%; }
   .asignia-tabla-prog col.pc-check { width: 40px; }
-  .asignia-tabla-prog col.pc-curso { width: 24%; }
+  .asignia-tabla-prog col.pc-curso { width: 23%; }
   .asignia-tabla-prog col.pc-sede { width: 9%; }
   .asignia-tabla-prog col.pc-horario { width: 17%; }
   .asignia-tabla-prog col.pc-profesor { width: 21%; }
   .asignia-tabla-prog col.pc-horas { width: 64px; }
-  .asignia-tabla-prog col.pc-estado { width: 120px; }
-  .asignia-tabla-prog col.pc-acciones { width: 148px; }
+  .asignia-tabla-prog col.pc-estado { width: 136px; }
+  .asignia-tabla-prog col.pc-acciones { width: 140px; }
   .asignia-page table.asignia-tabla-prog td { padding: 12px; vertical-align: top; max-width: none; min-width: 0; white-space: normal; }
   .asignia-page table.asignia-tabla-prog th { padding: 10px 12px; }
   .asignia-tabla-prog .pc-num { text-align: right; }
@@ -147,3 +147,32 @@
 .pc-linea-libre summary::-webkit-details-marker { display: none; }
 .pc-linea-libre summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .asignia-tabla-prog .badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Marcas de estado (columnas Estado, Coincidencias, Horas) ──
+   Sin caja de color: un ícono propio por estado en su tono y el texto en tinta.
+   El tono es la señal secundaria; el ícono y la palabra bastan sin color. */
+:root {
+  --mc-ok: #15803d; --mc-warn: #b45309; --mc-info: #1d4ed8; --mc-neutral: #64748b; --mc-bad: #b91c1c;
+}
+:root[data-theme="dark"] { --mc-ok: #4ade80; --mc-warn: #fbbf24; --mc-info: #93b4ff; --mc-neutral: #94a3b8; --mc-bad: #f87171; }
+.marca-estado {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  font-size: 0.82rem; font-weight: 500; color: var(--color-ink, var(--text-primary)); white-space: nowrap;
+}
+.marca-estado > span { overflow: hidden; text-overflow: ellipsis; }
+.marca-estado svg.lucide { flex: none; stroke: var(--marca-tono); }
+.marca-aceptado   { --marca-tono: var(--mc-ok); }
+.marca-responder  { --marca-tono: var(--mc-warn); }
+.marca-revision   { --marca-tono: var(--mc-info); }
+.marca-disponible { --marca-tono: var(--mc-neutral); color: var(--color-ink-2, var(--text-secondary)); }
+.marca-rechazado  { --marca-tono: var(--mc-bad); }
+
+.marca-coincidencia {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  font-size: 0.8rem; color: var(--color-ink-2, var(--text-secondary)); font-variant-numeric: tabular-nums;
+}
+.marca-coincidencia strong { color: var(--color-ink, var(--text-primary)); font-weight: 600; }
+.marca-coincidencia svg.lucide { flex: none; stroke: var(--match-texto, var(--mc-neutral)); }
+.marca-coincidencia-extra { color: var(--mc-bad); font-size: 0.75rem; }
+summary .marca-coincidencia { text-decoration: underline dotted var(--color-rule, var(--border-soft)); text-underline-offset: 3px; }
+summary:hover .marca-coincidencia { text-decoration-color: currentColor; }

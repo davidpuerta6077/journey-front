@@ -12,7 +12,7 @@ import useSeleccionLote from '../../../components/useSeleccionLote'
 import RechazoPostulacion from './RechazoPostulacion'
 import { ESTADO_POST, horarioTexto } from './asigniaUtil'
 import { VerCalificacion } from './CalificacionSidem'
-import { CoincidenciaDetalle, BarraCarga } from './PerfilProfesor'
+import { MarcaEstado, CoincidenciaDetalle, BarraCarga } from './PerfilProfesor'
 import SelectBuscable from '../../../components/SelectBuscable'
 
 const fmtH = (n) => (Number.isInteger(Number(n)) ? Number(n) : Number(n).toFixed(1))
@@ -256,7 +256,7 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
                     <td data-label="Fecha de postulación">{new Date(p.created_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</td>
                     <td data-label="Estado">
                       <div className="asignia-celda">
-                        <span className={`badge ${ESTADO_POST[p.estado]?.clase || ''}`}>{ESTADO_POST[p.estado]?.label || p.estado}</span>
+                        <MarcaEstado t={ESTADO_POST[p.estado]} label={ESTADO_POST[p.estado] ? undefined : p.estado} />
                         {p.causal && <span className="asignia-dato">Motivo: {p.causal}</span>}
                         {p.motivo && <span className="asignia-dato">"{p.motivo}"</span>}
                         {p.estado === 'pendiente' && !abierto && <span className="asignia-dato">El curso ya tiene profesor ({p.profesor_nombre || '—'})</span>}

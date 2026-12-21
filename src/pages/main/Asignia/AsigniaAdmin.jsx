@@ -34,7 +34,7 @@ import { liberarCurso } from '../../../services/asignia/liberarCurso'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import { usePermissions } from '../../../services/PermissionsContext'
 import { ESTADOS, ESTADO_POST, horarioTexto, DIAS_SEMANA, FRANJAS, cumpleHorario, horasDistintas, alertaHoras } from './asigniaUtil'
-import { CoincidenciaDetalle, AvatarProfesor, RequerimientosChecks, AlertaHoras, CopiarDato, BarraCarga } from './PerfilProfesor'
+import { MarcaEstado, MarcaAlerta, CoincidenciaDetalle, AvatarProfesor, RequerimientosChecks, AlertaHoras, CopiarDato, BarraCarga } from './PerfilProfesor'
 import { listarSolicitudesHoras } from '../../../services/asignia/listarSolicitudesHoras'
 import SolicitudesTutor from './SolicitudesTutor'
 import { listarRequerimientos } from '../../../services/asignia/listarRequerimientos'
@@ -155,8 +155,7 @@ function HabilidadesProfesor({ habilidades = [] }) {
 }
 
 function EstadoBadge({ estado }) {
-  const e = ESTADOS[estado] || { label: estado, clase: '' }
-  return <span className={`badge asignia-badge ${e.clase}`}>{e.label}</span>
+  return <MarcaEstado t={ESTADOS[estado]} label={ESTADOS[estado] ? undefined : estado} />
 }
 
 // Profesores registrados en la pestaña Profesores a partir de la programación.
@@ -441,7 +440,7 @@ function PostulacionesModal({ cursoId, onClose, onCambio, puedeDecidir }) {
                     <div className="asignia-post-info">
                       <div className="asignia-post-nombre">
                         <strong>{p.nombre}</strong>
-                        <span className={`badge ${ESTADO_POST[p.estado]?.clase || ''}`}>{ESTADO_POST[p.estado]?.label || p.estado}</span>
+                        <MarcaEstado t={ESTADO_POST[p.estado]} label={ESTADO_POST[p.estado] ? undefined : p.estado} />
                         <CoincidenciaDetalle m={p.coincidencia} />
                       </div>
                       <span className="asignia-post-datos">
@@ -1145,8 +1144,8 @@ export default function AsigniaAdmin() {
                       {c.horas_profesor === null ? <span className="pc-sec">—</span> : (
                         <div className="pc-celda pc-celda-num">
                           <strong className="pc-linea">{c.horas_profesor} h</strong>
-                          {c.alerta_horas === 'minimo' && <span className="pc-linea pc-alerta pc-alerta-min" title={`${c.nivel_profesor.nombre}: mínimo ${c.nivel_profesor.min_horas} h`}>Mín. {c.nivel_profesor.min_horas} h</span>}
-                          {c.alerta_horas === 'maximo' && <span className="pc-linea pc-alerta pc-alerta-max" title={`${c.nivel_profesor.nombre}: máximo ${c.nivel_profesor.max_horas} h`}>Tope {c.nivel_profesor.max_horas} h</span>}
+                          {c.alerta_horas === 'minimo' && <span className="pc-linea"><MarcaAlerta texto={`mín. ${c.nivel_profesor.min_horas}`} title={`${c.nivel_profesor.nombre}: mínimo ${c.nivel_profesor.min_horas} h`} /></span>}
+                          {c.alerta_horas === 'maximo' && <span className="pc-linea"><MarcaAlerta grave texto={`tope ${c.nivel_profesor.max_horas}`} title={`${c.nivel_profesor.nombre}: máximo ${c.nivel_profesor.max_horas} h`} /></span>}
                         </div>
                       )}
                     </td>
