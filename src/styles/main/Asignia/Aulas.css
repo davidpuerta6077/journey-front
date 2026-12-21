@@ -92,3 +92,19 @@ button.aula-grid-cabeza:focus-visible, button.aula-grid-dia:focus-visible { outl
 
 .aula-reglas { margin: 0 0 12px; padding-left: 18px; }
 .aula-reglas li { margin: 2px 0; }
+
+/* Inventario: anchos fijos para que las 8 columnas quepan; el texto largo se recorta (title con el completo). */
+.asignia-tabla-aulas { table-layout: fixed; width: 100%; }
+.asignia-tabla-aulas .au-aula { width: 15%; }
+.asignia-tabla-aulas .au-sede { width: 19%; }
+.asignia-tabla-aulas .au-dep { width: 15%; }
+.asignia-tabla-aulas .au-num { width: 96px; }
+.asignia-tabla-aulas .au-ocup { width: 110px; }
+.asignia-tabla-aulas .au-acciones { width: 136px; }
+.asignia-tabla-aulas td { overflow: hidden; }
+.asignia-tabla-aulas .pc-linea,
+.asignia-tabla-aulas .aula-recursos-corto { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 768px) {
+  .asignia-tabla-aulas { table-layout: auto; }
+  .asignia-tabla-aulas td { overflow: visible; }
+}

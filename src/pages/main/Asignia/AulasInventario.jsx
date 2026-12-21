@@ -409,7 +409,11 @@ export default function AulasInventario({ periodo: periodoInicial, puedeEditar }
         </div>
       ) : (
         <div className="table-wrapper">
-          <table className="data-table asignia-tabla">
+          <table className="data-table asignia-tabla asignia-tabla-aulas">
+            <colgroup>
+              <col className="au-aula" /><col className="au-sede" /><col className="au-dep" /><col className="au-num" />
+              <col className="au-num" /><col className="au-ocup" /><col /><col className="au-acciones" />
+            </colgroup>
             <thead>
               <tr>
                 <th><span className="pc-th-filtros"><ColumnFilter label="Aula" {...colProps('aula')} /><ColumnFilter label="Tipo" {...colProps('tipo')} /></span></th>
