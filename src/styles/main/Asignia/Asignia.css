@@ -40,15 +40,15 @@
 /* Color leve solo en los estados que comunican algo: aceptado (bien), rechazado
    (problema), por responder (espera respuesta). En revisión y disponible se definen abajo. */
 .asignia-estado-aceptado  { --est-bg: #f0fdf4; --est-borde: #bbf7d0; --est-texto: #15803d; }
-.asignia-estado-rechazado { --est-bg: #fef2f2; --est-borde: #fecaca; --est-texto: #b91c1c; }
-.asignia-estado-responder { --est-bg: #fffbeb; --est-borde: #fde68a; --est-texto: #b45309; }
+.asignia-estado-rechazado { --est-bg: #fdeeef; --est-borde: #f2b6bb; --est-texto: #c0343e; }
+.asignia-estado-responder { --est-bg: #fff7dd; --est-borde: #f0d27a; --est-texto: #9a6b00; }
 :root[data-theme="dark"] .asignia-estado-aceptado  { --est-bg: rgba(34, 197, 94, 0.12);  --est-borde: rgba(34, 197, 94, 0.35);  --est-texto: #4ade80; }
 :root[data-theme="dark"] .asignia-estado-rechazado { --est-bg: rgba(239, 68, 68, 0.12);  --est-borde: rgba(239, 68, 68, 0.35);  --est-texto: #f87171; }
 :root[data-theme="dark"] .asignia-estado-responder { --est-bg: rgba(245, 158, 11, 0.12); --est-borde: rgba(245, 158, 11, 0.35); --est-texto: #fbbf24; }
 /* Pantalla del profesor: en revisión (azul) y disponible (gris). */
-.asignia-estado-revision   { --est-bg: #eff6ff; --est-borde: #bfdbfe; --est-texto: #1d4ed8; }
+.asignia-estado-revision   { --est-bg: #f4f1fd; --est-borde: #d4c9f5; --est-texto: #6a4fc4; }
 .asignia-estado-disponible { --est-bg: #f8fafc; --est-borde: #cbd5e1; --est-texto: #475569; }
-:root[data-theme="dark"] .asignia-estado-revision   { --est-bg: rgba(59, 130, 246, 0.12);  --est-borde: rgba(59, 130, 246, 0.35);  --est-texto: #60a5fa; }
+:root[data-theme="dark"] .asignia-estado-revision   { --est-bg: rgba(185, 166, 245, 0.12); --est-borde: rgba(185, 166, 245, 0.35); --est-texto: #b9a6f5; }
 :root[data-theme="dark"] .asignia-estado-disponible { --est-bg: rgba(148, 163, 184, 0.10); --est-borde: rgba(148, 163, 184, 0.35); --est-texto: #cbd5e1; }
 .asignia-estado-aceptado, .asignia-estado-rechazado, .asignia-estado-responder,
 .asignia-estado-revision, .asignia-estado-disponible {
@@ -100,7 +100,7 @@
   .asignia-correo { white-space: normal; overflow-wrap: anywhere; max-width: none; }
   .asignia-acciones { justify-content: flex-end; }
   .asignia-header-acciones { width: 100%; }
-  .asignia-header-acciones > * { flex: 1 1 auto; justify-content: center; }
+  .asignia-header-acciones > * { flex: 1 1 auto; justify-content: flex-start; }
 }
 .asignia-acciones { display: flex; align-items: center; gap: 6px; }
 .asignia-accion { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; }
@@ -314,9 +314,9 @@ button.asignia-btn-peligro { color: #b91c1c; }
 /* ── Mi cátedra: coincidencias, avatar, requerimientos ── */
 /* Coincidencias curso-profesor: 0 rojo · 1 naranja · 2 amarillo · ≥3 verde (siempre con el número). */
 .asignia-match { border: 1px solid var(--match-borde); background: var(--match-bg); color: var(--match-texto); }
-.asignia-match-0 { --match-bg: #fef2f2; --match-borde: #fecaca; --match-texto: #b91c1c; }
-.asignia-match-1 { --match-bg: #fff7ed; --match-borde: #fed7aa; --match-texto: #c2410c; }
-.asignia-match-2 { --match-bg: #fefce8; --match-borde: #fde68a; --match-texto: #a16207; }
+.asignia-match-0 { --match-bg: #fdeeef; --match-borde: #f2b6bb; --match-texto: #d64550; }
+.asignia-match-1 { --match-bg: #fff7dd; --match-borde: #f0d27a; --match-texto: #d99a00; }
+.asignia-match-2 { --match-bg: #fff7dd; --match-borde: #f0d27a; --match-texto: #b88000; }
 .asignia-match-3 { --match-bg: #f0fdf4; --match-borde: #bbf7d0; --match-texto: #15803d; }
 :root[data-theme="dark"] .asignia-match-0 { --match-bg: rgba(239, 68, 68, 0.12); --match-borde: rgba(239, 68, 68, 0.35); --match-texto: #f87171; }
 :root[data-theme="dark"] .asignia-match-1 { --match-bg: rgba(249, 115, 22, 0.12); --match-borde: rgba(249, 115, 22, 0.35); --match-texto: #fb923c; }
@@ -570,3 +570,33 @@ button.asignia-avatar-btn:focus-visible { outline: 2px solid #5b7cfa; outline-of
 
 .asignia-intro { margin: 0 0 12px; }
 .asignia-tabla-cursos td[data-label="Curso"] { min-width: 260px; }
+
+/* Acciones de la pestaña: siempre en el mismo lugar, bajo las pestañas
+   (la cabecera solo lleva la acción global "Copiar enlace"). */
+.asignia-barra-acciones { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin: -4px 0 16px; }
+.asignia-barra-acciones a.btn-secondary { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+
+/* Documento y correo del profesor, plegados para que la fila no crezca. */
+.asignia-contacto summary { cursor: pointer; font-size: 0.75rem; color: var(--text-secondary); width: fit-content; }
+.asignia-contacto summary:hover { color: var(--text-primary); }
+.asignia-contacto[open] { display: flex; flex-direction: column; gap: 2px; }
+
+/* Escritorio: la columna Acciones queda fija a la derecha cuando la tabla no cabe. */
+@media (min-width: 769px) {
+  .asignia-tabla th:last-child, .asignia-tabla td:last-child {
+    position: sticky; right: 0; z-index: 1; background: var(--bg-surface);
+  }
+  .asignia-tabla thead th:last-child { z-index: 2; background: var(--bg-surface-alt); }
+  .asignia-tabla tr:hover td:last-child { background: var(--bg-surface-alt); }
+  .asignia-tabla .row-selected td:last-child { background: #eff6ff; }
+}
+@media (max-width: 768px) {
+  .asignia-barra-acciones { justify-content: stretch; }
+  .asignia-barra-acciones > * { flex: 1 1 auto; justify-content: flex-start; }
+  .asignia-contacto { align-self: flex-end; text-align: right; }
+}
+
+/* Las 8 pestañas caben en una línea desde 1280px (antes "Configuración" caía sola abajo). */
+@media (min-width: 769px) and (max-width: 1500px) {
+  .asignia-page .section-nav-tab { padding: 9px 8px; font-size: 0.86rem; }
+}

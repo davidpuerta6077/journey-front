@@ -3,11 +3,11 @@
 //   aceptado verde · en revisión azul · disponible gris · rechazado rojo · por responder amarillo
 // clase = badge (etiqueta); tarjeta = contador/filtro (.asignia-estado-*); cal = bloque del calendario.
 export const TONOS = {
-  responder: { label: 'Por responder', clase: 'badge-novedad', tarjeta: 'asignia-estado-responder', cal: 'cal-e-responder' },
-  aceptado: { label: 'Aceptado', clase: 'badge-synced', tarjeta: 'asignia-estado-aceptado', cal: 'cal-e-aceptado' },
-  revision: { label: 'En revisión', clase: 'badge-syncing', tarjeta: 'asignia-estado-revision', cal: 'cal-e-revision' },
-  disponible: { label: 'Disponible', clase: 'badge-pending', tarjeta: 'asignia-estado-disponible', cal: 'cal-e-disponible' },
-  rechazado: { label: 'Rechazado', clase: 'badge-error', tarjeta: 'asignia-estado-rechazado', cal: 'cal-e-rechazado' },
+  responder: { tono: 'responder', label: 'Por responder', clase: 'badge-novedad', tarjeta: 'asignia-estado-responder', cal: 'cal-e-responder' },
+  aceptado: { tono: 'aceptado', label: 'Aceptado', clase: 'badge-synced', tarjeta: 'asignia-estado-aceptado', cal: 'cal-e-aceptado' },
+  revision: { tono: 'revision', label: 'En revisión', clase: 'badge-syncing', tarjeta: 'asignia-estado-revision', cal: 'cal-e-revision' },
+  disponible: { tono: 'disponible', label: 'Disponible', clase: 'badge-pending', tarjeta: 'asignia-estado-disponible', cal: 'cal-e-disponible' },
+  rechazado: { tono: 'rechazado', label: 'Rechazado', clase: 'badge-error', tarjeta: 'asignia-estado-rechazado', cal: 'cal-e-rechazado' },
 }
 
 // Estados de verificación de un curso (mismo orden que el flujo).

@@ -45,12 +45,15 @@ export default function CalendarioSemanal({
   const y = (min) => ((min - ini) / 30) * ALTO_30
 
   const leyenda = colorPor === 'estado' ? [...new Set(sesiones.map(s => tonoDe(s)))] : []
+  const gravedades = new Set(cruces.map(c => c.gravedad))
 
   return (
     <>
-    {leyenda.length > 0 && (
-      <ul className="cal-leyenda" aria-label="Colores por estado">
+    {(leyenda.length > 0 || gravedades.size > 0) && (
+      <ul className="cal-leyenda" aria-label="Leyenda del horario">
         {leyenda.map(t => <li key={t.label}><span className={`cal-leyenda-muestra ${t.cal}`} aria-hidden="true" />{t.label}</li>)}
+        {gravedades.has('imposible') && <li><span className="cal-leyenda-muestra cal-leyenda-imposible" aria-hidden="true" />Cruce imposible</li>}
+        {gravedades.has('alumnos') && <li><span className="cal-leyenda-muestra cal-leyenda-alumnos" aria-hidden="true" />Posible cruce de grupo</li>}
       </ul>
     )}
     <div className={`cal cal-${modo}`} style={{ '--cal-cols': dias.length }}>

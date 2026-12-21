@@ -31,6 +31,8 @@ const CAMPOS_CURSO = [
   ['sede', 'Sede'], ['plan', 'Plan'], ['nivel', 'Nivel'], ['agrupamiento', 'Agrupamiento'],
   ['jornada', 'Jornada'], ['creditos', 'Créditos'], ['horas_semana', 'H. semana'], ['espacio', 'Espacio'],
 ]
+// Campos con sugerencias de lo ya usado en el periodo, para no crear variantes ("Nocturna" / "nocturna").
+const CON_SUGERENCIAS = ['sede', 'plan', 'nivel', 'jornada']
 const clave = (s) => String(s || '').replace(/^\s*\d+\s*-?\s*/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
 const OTRA = '__otra'
 const franjaVacia = () => ({ dia: '', aula: '', aulaTexto: '', bloque: '', ini: '', fin: '', hora: '' })
@@ -88,6 +90,8 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
     return () => clearTimeout(t)
   }, [periodo])
 
+  const sugerencias = useMemo(() => Object.fromEntries(CON_SUGERENCIAS.map(k => [k,
+    [...new Set(cursosPeriodo.map(c => String(c[k] || '').trim()).filter(Boolean))].sort()])), [cursosPeriodo])
   const programasDep = useMemo(() => (cat?.programas || []).filter(p => !depId || String(p.departamento_id) === depId), [cat, depId])
   const asignaturasProg = useMemo(() => (cat?.asignaturas || []).filter(a => a.programas.some(p => String(p.id) === progId)), [cat, progId])
   const asignatura = (cat?.asignaturas || []).find(a => String(a.id) === asigId)
@@ -239,21 +243,21 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
             </div>
             <div className="modal-field">
               <label htmlFor="cur-dep">Departamento</label>
-              <SelectBuscable id="cur-dep" value={depId} onChange={elegirDep} disabled={!cat}>
+              <SelectBuscable id="cur-dep" aria-label="Departamento" value={depId} onChange={elegirDep} disabled={!cat}>
                 <option value="">{cat ? 'Todos los departamentos' : 'Cargando...'}</option>
                 {(cat?.departamentos || []).map(d => <option key={d.id} value={d.id}>{d.nombre}</option>)}
               </SelectBuscable>
             </div>
             <div className="modal-field asignia-form-ancho">
               <label htmlFor="cur-prog">Programa *</label>
-              <SelectBuscable id="cur-prog" required value={progId} onChange={elegirProg} disabled={!cat}>
+              <SelectBuscable id="cur-prog" aria-label="Programa" required value={progId} onChange={elegirProg} disabled={!cat}>
                 <option value="">{curso && !progId && form.programa ? `${form.programa} (no está en el catálogo)` : 'Elige el programa'}</option>
                 {programasDep.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
               </SelectBuscable>
             </div>
             <div className="modal-field asignia-form-ancho">
               <label htmlFor="cur-curso">Asignatura *</label>
-              <SelectBuscable id="cur-curso" required value={asigId} onChange={elegirAsig} disabled={!progId && asigId !== 'actual'}>
+              <SelectBuscable id="cur-curso" aria-label="Asignatura" required value={asigId} onChange={elegirAsig} disabled={!progId && asigId !== 'actual'}>
                 <option value="">{progId ? (asignaturasProg.length ? 'Elige la asignatura' : 'Este programa no tiene asignaturas en el catálogo') : 'Primero elige el programa'}</option>
                 {asigId === 'actual' && <option value="actual">{form.curso} (no está en el catálogo)</option>}
                 {asignaturasProg.map(a => <option key={a.id} value={a.id}>{a.nombre} · {a.codigos.join(' / ')}</option>)}
@@ -261,7 +265,7 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
             </div>
             <div className="modal-field">
               <label htmlFor="cur-codigo">Código *</label>
-              <SelectBuscable id="cur-codigo" required value={form.codigo} onChange={elegirCodigo} disabled={!asigId}>
+              <SelectBuscable id="cur-codigo" aria-label="Código" required value={form.codigo} onChange={elegirCodigo} disabled={!asigId}>
                 <option value="">{asigId ? 'Elige el código' : 'Primero la asignatura'}</option>
                 {asigId === 'actual' && <option value={form.codigo}>{form.codigo}</option>}
                 {(asignatura?.codigos || []).map(cod => <option key={cod} value={cod}>{cod}</option>)}
@@ -270,11 +274,13 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
             {CAMPOS_CURSO.map(([k, label]) => (
               <div key={k} className={`modal-field${k === 'espacio' ? ' asignia-form-ancho' : ''}`}>
                 <label htmlFor={`cur-${k}`}>{label}</label>
-                <input id={`cur-${k}`} type="text" maxLength={200} value={form[k]} onChange={set(k)} />
+                <input id={`cur-${k}`} type="text" maxLength={200} value={form[k]} onChange={set(k)}
+                  list={sugerencias[k]?.length ? `cur-${k}-lista` : undefined} autoComplete="off" />
+                {sugerencias[k]?.length > 0 && <datalist id={`cur-${k}-lista`}>{sugerencias[k].map(v => <option key={v} value={v} />)}</datalist>}
               </div>
             ))}
           </div>
-          <p className="asignia-ayuda">Departamentos, programas y asignaturas son los del catálogo global (Configuración &gt; Asignaturas y programas). Las habilidades y los años mínimos se toman de la pestaña Cursos.</p>
+          <p className="asignia-ayuda">Departamentos, programas y asignaturas son los del catálogo global, que se edita en <a href="/admin/configuracion?seccion=catalogo" target="_blank" rel="noreferrer">Configuración de Bravo Hub &gt; Asignaturas y programas</a>. Las habilidades y los años mínimos se toman de la pestaña Cursos.</p>
 
           <div className="prog-grupos-cabeza">
             <h4 className="modal-section-title">{curso ? 'Grupo, días y horario' : 'Grupos, días y horario'}</h4>
@@ -325,7 +331,7 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
                             {opcionesHora(f.ini).map(t => <option key={t} value={t}>{t}</option>)}
                           </select>
                           <select aria-label={`Hora de fin ${n}`} value={f.fin} onChange={setF(gi, i, 'fin')} disabled={!f.ini}>
-                            <option value="">{f.ini ? 'Fin' : 'Inicio'}</option>
+                            <option value="">Fin</option>
                             {opcionesHora(f.fin).filter(t => t > f.ini).map(t => <option key={t} value={t}>{t}</option>)}
                           </select>
                         </div>

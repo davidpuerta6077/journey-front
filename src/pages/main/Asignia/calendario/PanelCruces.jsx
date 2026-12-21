@@ -1,76 +1,80 @@
-import { AlertTriangle, CheckCircle2, CalendarSearch } from 'lucide-react'
-import { GRAVEDAD, NOMBRE_CRITERIO } from './calendarioUtil'
+import { useState } from 'react'
+import { CheckCircle2 } from 'lucide-react'
+import { GRAVEDAD, NOMBRE_CRITERIO, razonDe } from './calendarioUtil'
+import DetalleCruce from './DetalleCruce'
 
-const describir = (s) => (s ? `${s.codigo} ${s.curso} (G${s.grupo || '—'})` : 'otro curso')
-// Dónde queda cada clase, para que se vea de una vez qué aula y qué profesor chocan.
-const donde = (s) => (s ? [s.aula ? `aula ${s.aula}` : s.modalidad, s.profesor_nombre].filter(Boolean).join(' · ') : '')
+const POR_PAGINA = 12
+const DIA_CORTO = { Lunes: 'Lun', Martes: 'Mar', 'Miércoles': 'Mié', Jueves: 'Jue', Viernes: 'Vie', 'Sábado': 'Sáb', Domingo: 'Dom' }
 
-// Tabla de cruces: una fila por par de clases que se solapan, con la explicación
-// concreta de dónde está el choque y en qué criterios coinciden.
-export default function PanelCruces({ cruces, sesionesPorId, onIr, criterios = [] }) {
-  if (!cruces.length) {
+// Revisión de cruces: a la izquierda la lista (por gravedad), a la derecha el cruce
+// elegido dibujado sobre la regla de horas. `grupos` viene de agruparCruces.
+export default function PanelCruces({ grupos, sesionesPorId, criterios = [], gravedad, onGravedad, seleccion, onSeleccion, onFiltrar, onEditar, todas, jornada }) {
+  const [limite, setLimite] = useState(POR_PAGINA)
+
+  if (!grupos.length) {
     return (
       <p className="cal-cruces-ok">
         <CheckCircle2 size={15} aria-hidden="true" />
         {criterios.length
           ? `Sin cruces que coincidan a la vez en ${criterios.map(c => NOMBRE_CRITERIO[c]).join(' + ')}.`
-          : 'Sin cruces de horario.'}
+          : 'Sin cruces de horario con estos filtros.'}
       </p>
     )
   }
-  const porGravedad = Object.keys(GRAVEDAD)
-    .map(g => [g, cruces.filter(c => c.gravedad === g).length])
-    .filter(([, n]) => n)
+  const n = (g) => grupos.filter(c => c.gravedad === g).length
+  const disponibles = Object.keys(GRAVEDAD).filter(g => n(g))
+  const gActual = disponibles.includes(gravedad) ? gravedad : disponibles[0]
+  const lista = grupos.filter(c => c.gravedad === gActual)
+  const elegido = lista.find(c => c.id === seleccion) || lista[0]
 
   return (
-    <section className="cal-cruces" aria-label="Cruces de horario">
-      <h3 className="cal-cruces-titulo">
-        <AlertTriangle size={16} aria-hidden="true" /> {cruces.length} cruce{cruces.length > 1 ? 's' : ''}
-        <span className="cal-cruces-conteo">
-          {porGravedad.map(([g, n]) => `${n} ${GRAVEDAD[g].etiqueta.toLowerCase()}`).join(' · ')}
-        </span>
-      </h3>
-      <div className="cal-cruces-tabla-scroll">
-        <table className="data-table cal-cruces-tabla">
-          <thead>
-            <tr>
-              <th scope="col">Cuándo</th>
-              <th scope="col">Gravedad</th>
-              <th scope="col">Qué está pasando</th>
-              <th scope="col">Las dos clases</th>
-              <th scope="col"><span className="sr-only">Acción</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {cruces.map(c => {
-              const [a, b] = c.sesiones.map(id => sesionesPorId.get(id))
-              const g = GRAVEDAD[c.gravedad] || GRAVEDAD.imposible
+    <section className="cruces" aria-labelledby="cruces-titulo">
+      <header className="cruces-cabeza">
+        <h3 className="cruces-titulo" id="cruces-titulo">Cruces de horario</h3>
+        <div className="cruces-pestanas" role="tablist" aria-label="Gravedad del cruce">
+          {disponibles.map(g => (
+            <button key={g} type="button" role="tab" aria-selected={g === gActual}
+              className={`cruces-pestana cruces-g-${g}${g === gActual ? ' activa' : ''}`}
+              onClick={() => { onGravedad(g); setLimite(POR_PAGINA) }}>
+              <span className="cruces-pestana-n">{n(g)}</span>{GRAVEDAD[g].etiqueta}
+            </button>
+          ))}
+        </div>
+      </header>
+      <p className="cruces-ayuda">
+        {gActual === 'imposible'
+          ? 'Un profesor o un salón no pueden estar en dos clases a la vez. Hay que mover una.'
+          : 'El mismo grupo (programa, nivel y jornada) tiene dos clases a la misma hora. Si una es electiva, está bien.'}
+      </p>
+
+      <div className="cruces-revision">
+        <div className="cruces-indice">
+          <ol className="cruces-lista" role="tabpanel" aria-label={GRAVEDAD[gActual].etiqueta}>
+            {lista.slice(0, limite).map(c => {
+              const clases = c.sesiones.map(id => sesionesPorId.get(id)).filter(Boolean)
+              const r = razonDe(c, clases[0])
+              const activo = c.id === elegido.id
               return (
-                <tr key={c.id}>
-                  <td data-label="Cuándo">
-                    <strong>{c.dia}</strong><br />{c.inicio}–{c.fin}
-                  </td>
-                  <td data-label="Gravedad"><span className={`badge ${g.badge}`}>{g.etiqueta}</span></td>
-                  <td data-label="Qué está pasando">
-                    <span className="cal-cruce-motivo">{c.motivo}</span>
-                    <span className="cal-cruce-coincide">
-                      Coincide en: {c.coincidencias.map(x => NOMBRE_CRITERIO[x] || x).join(', ')}
+                <li key={c.id}>
+                  <button type="button" className={`cruce-item cruces-g-${c.gravedad}${activo ? ' activo' : ''}`}
+                    aria-current={activo ? 'true' : undefined} onClick={() => onSeleccion(c.id)}>
+                    <span className="cruce-item-cuando"><strong>{DIA_CORTO[c.dia] || c.dia}</strong>{c.inicio}–{c.fin}</span>
+                    <span className="cruce-item-cuerpo">
+                      <span className="cruce-item-razon"><r.Icono size={14} aria-hidden="true" />{r.titulo}: <strong>{r.valor}</strong></span>
+                      <span className="cruce-item-clases">{clases.map(s => s.curso).join(clases.length > 2 ? ', ' : ' y ')}</span>
                     </span>
-                  </td>
-                  <td data-label="Las dos clases">
-                    <span className="cal-cruce-clase">{describir(a)}<em>{donde(a)}</em></span>
-                    <span className="cal-cruce-clase">{describir(b)}<em>{donde(b)}</em></span>
-                  </td>
-                  <td data-label="Acción">
-                    <button type="button" className="btn-secondary asignia-btn-fila" onClick={() => onIr(c)}>
-                      <CalendarSearch size={14} /> Ver en el horario
-                    </button>
-                  </td>
-                </tr>
+                  </button>
+                </li>
               )
             })}
-          </tbody>
-        </table>
+          </ol>
+          {lista.length > limite && (
+            <button type="button" className="btn-secondary cruces-mas" onClick={() => setLimite(x => x + POR_PAGINA)}>
+              Ver {Math.min(POR_PAGINA, lista.length - limite)} más ({lista.length - limite} sin mostrar)
+            </button>
+          )}
+        </div>
+        <DetalleCruce key={elegido.id} c={elegido} sesionesPorId={sesionesPorId} onFiltrar={onFiltrar} onEditar={onEditar} todas={todas} jornada={jornada} />
       </div>
     </section>
   )
