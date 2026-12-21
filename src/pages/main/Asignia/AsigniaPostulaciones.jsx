@@ -12,7 +12,8 @@ import useSeleccionLote from '../../../components/useSeleccionLote'
 import RechazoPostulacion from './RechazoPostulacion'
 import { ESTADO_POST, horarioTexto } from './asigniaUtil'
 import { VerCalificacion } from './CalificacionSidem'
-import { MarcaEstado, CoincidenciaDetalle, BarraCarga } from './PerfilProfesor'
+import { MarcaEstado, BarraCarga } from './PerfilProfesor'
+import CeldaProfesor from './CeldaProfesor'
 import SelectBuscable from '../../../components/SelectBuscable'
 
 const fmtH = (n) => (Number.isInteger(Number(n)) ? Number(n) : Number(n).toFixed(1))
@@ -68,6 +69,12 @@ const ABIERTO = ['vacio', 'postulado']
 
 // Texto de la celda para el filtro por columna (mismo texto que muestra el badge).
 const COL_GETTERS = {
+  curso: p => p.curso || '—',
+  programa: p => p.programa || '—',
+  horario: p => [...new Set((p.horario || []).map(h => h.dia))].join(', ') || '—',
+  sede: p => p.sede || '—',
+  postulante: p => p.nombre || '—',
+  carga: p => (p.carga?.estado === 'completa' ? 'Ya tiene la carga completa' : p.carga?.estado === 'excede' ? 'Pasaría el máximo' : 'Dentro del límite'),
   estado: p => ESTADO_POST[p.estado]?.label || p.estado || '—',
 }
 
@@ -165,7 +172,7 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
   }
 
   const conteo = (v) => (v ? lista.filter(p => p.estado === v).length : lista.length)
-  const columnas = puedeDecidir ? 9 : 7
+  const columnas = puedeDecidir ? 7 : 5
 
   return (
     <>
@@ -198,6 +205,11 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
 
       <div className="table-wrapper">
         <table className="data-table asignia-tabla asignia-tabla-post">
+          <colgroup>
+            {puedeDecidir && <col className="pp-check" />}
+            <col className="pp-curso" /><col className="pp-horario" /><col />
+            <col className="pp-carga" /><col className="pp-estado" />{puedeDecidir && <col className="pp-acciones" />}
+          </colgroup>
           <thead>
             <tr>
               {puedeDecidir && (
@@ -207,7 +219,10 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
                     onChange={sel.toggleTodas} />
                 </th>
               )}
-              <th>Curso</th><th>Programa</th><th>Horario</th><th>Postulante</th><th>Carga horaria</th><th>Fecha de postulación</th>
+              <th><span className="pc-th-filtros"><ColumnFilter label="Curso" {...colProps('curso')} /><ColumnFilter label="Programa" {...colProps('programa')} /></span></th>
+              <th><span className="pc-th-filtros"><ColumnFilter label="Horario" {...colProps('horario')} /><ColumnFilter label="Sede" {...colProps('sede')} /></span></th>
+              <th><ColumnFilter label="Postulante" {...colProps('postulante')} /></th>
+              <th><ColumnFilter label="Carga horaria" {...colProps('carga')} /></th>
               <th><ColumnFilter label="Estado" {...colProps('estado')} /></th>
               {puedeDecidir && <th>Acciones</th>}
             </tr>
@@ -229,34 +244,35 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
                       </td>
                     )}
                     <td data-label="Curso">
-                      <div className="asignia-celda">
-                        <span>{p.codigo} · {p.curso}</span>
-                        <span className="asignia-dato">Grupo {p.grupo || '—'} · {p.horas_semana || '—'} h/semana</span>
+                      <div className="pc-celda">
+                        <span className="pc-linea pc-codigo"><strong>{p.codigo}</strong>{p.grupo && <span>Grupo {p.grupo}</span>}{p.horas_semana && <span>{p.horas_semana} h/sem</span>}</span>
+                        <span className="pc-linea pc-principal" title={p.curso}>{p.curso}</span>
+                        <span className="pc-linea pc-sec" title={p.programa}>{p.programa || '—'}</span>
                       </div>
                     </td>
-                    <td data-label="Programa">
-                      <div className="asignia-celda">
-                        <span>{p.programa || '—'}</span>
-                        <span className="asignia-dato">{p.sede || '—'} · {p.jornada || '—'}</span>
+                    <td data-label="Horario">
+                      <div className="pc-celda">
+                        {p.horario?.length ? p.horario.slice(0, 3).map((h, i) => (
+                          <span key={i} className="pc-linea pc-sesion" title={`${h.dia} ${h.hora}${h.aula ? `, ${h.aula}` : ''}`}>
+                            <strong>{String(h.dia).slice(0, 3)}</strong><span>{String(h.hora).replace(/:00/g, '').replace(' - ', '–')}</span>{h.aula && <span className="pc-aula">{h.aula}</span>}
+                          </span>
+                        )) : <span className="pc-linea pc-sec">{horarioTexto(p.horario) || 'Sin horario'}</span>}
+                        <span className="pc-linea pc-sec">{[p.sede, p.jornada].filter(Boolean).join(', ') || '—'}</span>
                       </div>
                     </td>
-                    <td data-label="Horario"><span className="asignia-dato">{horarioTexto(p.horario) || '—'}</span></td>
                     <td data-label="Postulante">
-                      <div className="asignia-celda">
-                        <span>{p.nombre}</span>
-                        <span className="asignia-dato">CC {p.documento} · {p.correo}</span>
-                        <span className="asignia-dato">Evaluación profesoral: {p.calificacion_sicau ?? 'sin registrar'}</span>
-                        <CoincidenciaDetalle m={p.coincidencia} />
+                      <CeldaProfesor nombre={p.nombre} documento={p.documento} correo={p.correo} coincidencia={p.coincidencia}>
+                        <span className="pc-linea pc-sec">Evaluación <strong className="pc-principal">{p.calificacion_sicau ?? 'sin registrar'}</strong></span>
                         {/* Con permiso de decidir, "Ver seguimiento" va en Acciones (la celda ya trae mucho). */}
-                        {!puedeDecidir && <span><VerCalificacion profesor={p} periodo={periodo} /></span>}
-                        <CursosAsignados cursos={p.carga?.cursos} />
-                      </div>
+                        {!puedeDecidir && <span className="pc-linea-libre"><VerCalificacion profesor={p} periodo={periodo} /></span>}
+                        <span className="pc-linea-libre pc-sec"><CursosAsignados cursos={p.carga?.cursos} /></span>
+                      </CeldaProfesor>
                     </td>
                     <td data-label="Carga horaria"><CargaPostulacion c={p.carga} /></td>
-                    <td data-label="Fecha de postulación">{new Date(p.created_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</td>
                     <td data-label="Estado">
                       <div className="asignia-celda">
                         <MarcaEstado t={ESTADO_POST[p.estado]} label={ESTADO_POST[p.estado] ? undefined : p.estado} />
+                        <span className="pc-linea pc-sec" title="Fecha de postulación">{new Date(p.created_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</span>
                         {p.causal && <span className="asignia-dato">Motivo: {p.causal}</span>}
                         {p.motivo && <span className="asignia-dato">"{p.motivo}"</span>}
                         {p.estado === 'pendiente' && !abierto && <span className="asignia-dato">El curso ya tiene profesor ({p.profesor_nombre || '—'})</span>}

@@ -5,10 +5,10 @@ import awsAuth from '../AwsAuthService'
 const BASE = config.api_domain.url_base
 
 // Borrar aula (falla si tiene clases en la programación).
-export const borrarAula = async (codigo) => {
+export const borrarAula = async (id) => {
   try {
     const token = awsAuth.getToken()
-    const res = await axios.delete(`${BASE}/asignia/aulas/${encodeURIComponent(codigo)}`, { headers: { Authorization: `Bearer ${token}` } })
+    const res = await axios.delete(`${BASE}/asignia/aulas/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token}` } })
     return res.data?.body
   } catch (error) {
     console.error(error)

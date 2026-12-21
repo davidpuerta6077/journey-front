@@ -3,6 +3,17 @@ import { Search, Pencil, Trash2, Save, Plus, X, Upload, Download, Layers, Check,
 import Paginacion from '../../../components/Paginacion'
 import ExportMenu from '../../../components/ExportMenu'
 import useSeleccionLote from '../../../components/useSeleccionLote'
+import ColumnFilter from '../../../components/ColumnFilter'
+import useColumnFilters from '../../../components/useColumnFilters'
+
+const COL_GETTERS_CAT = {
+  curso: c => c.nombre,
+  codigos: c => c.codigos.join(', ') || '—',
+  programa: c => c.programa || '—',
+  area: c => c.area || '—',
+  habilidades: c => { const n = c.habilidades.length; return (n === 0 ? 'Sin habilidades' : `${n} habilidad${n > 1 ? 'es' : ''}`) },
+  anios: c => String(c.req_anios ?? '—'),
+}
 import { listarCatalogoCursos } from '../../../services/asignia/listarCatalogoCursos'
 import { crearCatalogoCurso } from '../../../services/asignia/crearCatalogoCurso'
 import { actualizarCatalogoCurso } from '../../../services/asignia/actualizarCatalogoCurso'
@@ -434,9 +445,10 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
     return (cursos || []).filter(c => (!programa || String(c.programa_id) === programa) && (!area || String(c.area_id) === area)
       && (!q || [c.nombre, c.programa, c.area, c.observacion, ...c.codigos, ...c.habilidades.map(h => h.nombre)].some(v => sinTildes(v).includes(q))))
   }, [cursos, busqueda, programa, area])
-  const totalPages = Math.max(1, Math.ceil(filtrados.length / perPage))
-  const visibles = filtrados.slice((page - 1) * perPage, page * perPage)
-  const conFiltro = busqueda || programa || area
+  const { filtered: porColumna, colProps, anyFilter, clearFilters } = useColumnFilters(filtrados, COL_GETTERS_CAT, () => setPage(1))
+  const totalPages = Math.max(1, Math.ceil(porColumna.length / perPage))
+  const visibles = porColumna.slice((page - 1) * perPage, page * perPage)
+  const conFiltro = busqueda || programa || area || anyFilter
   const sel = useSeleccionLote(visibles)
 
   // Borrado en lote: una llamada por curso (no hay endpoint masivo); se recarga una
@@ -536,10 +548,10 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
           <option value="">Todas las áreas</option>
           {areas.map(a => <option key={a.id} value={a.id}>{a.nombre}</option>)}
         </SelectBuscable>
-        {conFiltro && <button className="btn-secondary" onClick={() => { setBusqueda(''); setPrograma(''); setArea(''); setPage(1) }}><X size={14} /> Limpiar</button>}
+        {conFiltro && <button className="btn-secondary" onClick={() => { setBusqueda(''); setPrograma(''); setArea(''); clearFilters(); setPage(1) }}><X size={14} /> Limpiar</button>}
         <div className="cat-filtros-fin">
-          <ExportMenu title="Mi cátedra cursos" columns={COLUMNAS_EXPORT} rows={filtrados} allRows={cursos} />
-          <span className="results-count">{filtrados.length} curso{filtrados.length !== 1 ? 's' : ''}</span>
+          <ExportMenu title="Mi cátedra cursos" columns={COLUMNAS_EXPORT} rows={porColumna} allRows={cursos} />
+          <span className="results-count">{porColumna.length} curso{porColumna.length !== 1 ? 's' : ''}</span>
         </div>
       </div>
 
@@ -565,11 +577,11 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
                         disabled={visibles.length === 0} onChange={sel.toggleTodas} />
                     </th>
                   )}
-                  <th className="cat-col-curso">Curso</th>
-                  <th className="cat-col-codigos">Códigos</th>
-                  <th className="cat-col-programa">Programa y área</th>
-                  <th>Habilidades</th>
-                  <th className="cat-col-num">Años mín.</th>
+                  <th className="cat-col-curso"><ColumnFilter label="Curso" {...colProps('curso')} /></th>
+                  <th className="cat-col-codigos"><ColumnFilter label="Códigos" {...colProps('codigos')} /></th>
+                  <th className="cat-col-programa"><span className="pc-th-filtros"><ColumnFilter label="Programa" {...colProps('programa')} /><ColumnFilter label="Área" {...colProps('area')} /></span></th>
+                  <th><ColumnFilter label="Habilidades" {...colProps('habilidades')} /></th>
+                  <th className="cat-col-num"><ColumnFilter label="Años mín." {...colProps('anios')} /></th>
                   {puedeEditar && <th className="asignia-col-acciones">Acciones</th>}
                 </tr>
               </thead>
@@ -590,7 +602,10 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
                       </div>
                     </td>
                     <td data-label="Códigos">
-                      <ul className="cat-codigos-lista">{c.codigos.map(cod => <li key={cod} className="cat-codigo">{cod}</li>)}</ul>
+                      <ul className="cat-codigos-lista" title={c.codigos.join(', ')}>
+                        {c.codigos.slice(0, 3).map(cod => <li key={cod} className="cat-codigo">{cod}</li>)}
+                        {c.codigos.length > 3 && <li className="cat-codigo-mas">+{c.codigos.length - 3} más</li>}
+                      </ul>
                     </td>
                     <td data-label="Programa y área">
                       <div className="asignia-celda">
@@ -615,7 +630,7 @@ export default function CursosCatalogo({ puedeEditar, puedeConfig, onCambio }) {
               </tbody>
             </table>
           </div>
-          <Paginacion page={page} totalPages={totalPages} total={filtrados.length} perPage={perPage} onPage={setPage} onPerPage={n => { setPerPage(n); setPage(1) }} />
+          <Paginacion page={page} totalPages={totalPages} total={porColumna.length} perPage={perPage} onPage={setPage} onPerPage={n => { setPerPage(n); setPage(1) }} />
         </>
       )}
       {modales}

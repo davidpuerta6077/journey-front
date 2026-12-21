@@ -10,7 +10,7 @@ import { listarDepartamentos } from '../../../services/courseCatalog/listarDepar
 import { listarProgramas } from '../../../services/courseCatalog/listarProgramas'
 import { listarAsignaturas } from '../../../services/courseCatalog/listarAsignaturas'
 import { TIPO_CRUCE } from './calendario/calendarioUtil'
-import { etiquetaBloque } from './aulasUtil'
+import { etiquetaBloque, mismaSede } from './aulasUtil'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import SelectBuscable from '../../../components/SelectBuscable'
 import '../../../styles/main/Asignia/Aulas.css'
@@ -72,7 +72,7 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
     Promise.all([listarDepartamentos(), listarProgramas(), listarAsignaturas(), listarAulas()])
       .then(([departamentos, programas, asignaturas, a]) => {
         setCat({ departamentos, programas, asignaturas, aulas: a.aulas })
-        const porCodigo = new Map(a.aulas.map(x => [x.codigo, x]))
+        const porCodigo = new Map(a.aulas.filter(x => mismaSede(x.sede, curso?.sede)).map(x => [x.codigo, x]))
         const horario = curso?.horario?.length ? curso.horario.map(h => franjaDesde(h, porCodigo)) : [franjaVacia()]
         setGrupos(g => [{ ...g[0], horario }])
         if (!curso) return
@@ -95,8 +95,10 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
   const programasDep = useMemo(() => (cat?.programas || []).filter(p => !depId || String(p.departamento_id) === depId), [cat, depId])
   const asignaturasProg = useMemo(() => (cat?.asignaturas || []).filter(a => a.programas.some(p => String(p.id) === progId)), [cat, progId])
   const asignatura = (cat?.asignaturas || []).find(a => String(a.id) === asigId)
-  const aulasDep = useMemo(() => (cat?.aulas || []).filter(a => String(a.departamento_id) === depId), [cat, depId])
-  const aulaDe = (cod) => (cat?.aulas || []).find(a => a.codigo === cod)
+  // Aulas de la sede del curso: las del departamento y las compartidas (sin departamento).
+  const aulasDep = useMemo(() => (cat?.aulas || []).filter(a => mismaSede(a.sede, form.sede)
+    && (!a.departamento_id || String(a.departamento_id) === depId)), [cat, depId, form.sede])
+  const aulaDe = (cod) => aulasDep.find(a => a.codigo === cod) || (cat?.aulas || []).find(a => a.codigo === cod && mismaSede(a.sede, form.sede))
   const ocupadas = ocupacion.periodo === periodo ? ocupacion.datos : {}
 
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
@@ -152,7 +154,7 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
     const aula = aulaDe(f.aula)
     if (!aula || !f.dia) return []
     return (aula.disponibilidad?.[f.dia] || []).map(b => {
-      const otro = (ocupadas[aula.codigo]?.[f.dia]?.[b] || []).find(u => u.curso_id !== curso?.id)
+      const otro = (ocupadas[aula.id]?.[f.dia]?.[b] || []).find(u => u.curso_id !== curso?.id)
       const enForm = grupos.some((g, gj) => g.horario.some((x, j) => (gj !== gi || j !== i) && x.aula === aula.codigo && x.dia === f.dia && x.bloque === b))
       return { b, ocupado: otro ? `ocupado por ${otro.curso} G${otro.grupo || '—'}` : enForm ? 'elegido en este formulario' : '' }
     })
@@ -314,7 +316,7 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
                       </select>
                       <select aria-label={`Aula ${n}`} value={f.aula} onChange={setF(gi, i, 'aula')}>
                         <option value="">Sin aula</option>
-                        {aulasDep.map(a => <option key={a.codigo} value={a.codigo}>{a.codigo} · {a.nombre}</option>)}
+                        {aulasDep.map(a => <option key={a.id} value={a.codigo}>{a.codigo} · {a.tipo || a.nombre}{a.capacidad ? ` (${a.capacidad})` : ''}{a.departamento_id ? '' : ' · compartida'}</option>)}
                         <option value={OTRA}>Otra (escribirla)</option>
                       </select>
                       {enInventario ? (

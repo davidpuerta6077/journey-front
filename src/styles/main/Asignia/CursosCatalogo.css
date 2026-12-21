@@ -29,7 +29,7 @@
   max-width: 36ch; font-style: italic;
 }
 
-.cat-codigos-lista { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.cat-codigos-lista { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .cat-codigo {
   padding: 2px 8px; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums; color: var(--hub-titulo, #2d4375);
@@ -104,3 +104,5 @@
   .cat-habs { justify-content: flex-end; }
   .cat-obs { max-width: none; }
 }
+
+.cat-codigo-mas { font-size: 0.78rem; color: var(--text-secondary); padding: 2px 4px; }

@@ -89,3 +89,6 @@ button.aula-grid-cabeza:focus-visible, button.aula-grid-dia:focus-visible { outl
 @media (max-width: 768px) {
   .asignia-horario-fila.prog-franja { grid-template-columns: 1fr 1fr; }
 }
+
+.aula-reglas { margin: 0 0 12px; padding-left: 18px; }
+.aula-reglas li { margin: 2px 0; }

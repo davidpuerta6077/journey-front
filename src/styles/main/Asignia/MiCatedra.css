@@ -463,3 +463,23 @@ summary:hover .marca-coincidencia span:last-child, summary:focus-visible .marca-
   .mapa-clase { grid-template-columns: minmax(0, 1fr) auto; }
   .mapa-clase-acciones { grid-column: 1 / -1; }
 }
+
+/* Postulaciones: mismas celdas que Programación. */
+@media (min-width: 769px) {
+  .asignia-page table.asignia-tabla-post { table-layout: fixed; width: 100%; }
+  .asignia-tabla-post col.pp-check { width: 40px; }
+  .asignia-tabla-post col.pp-curso { width: 18%; }
+  .asignia-tabla-post col.pp-horario { width: 15%; }
+  .asignia-tabla-post col.pp-carga { width: 170px; }
+  .asignia-tabla-post col.pp-estado { width: 150px; }
+  .asignia-tabla-post col.pp-acciones { width: 184px; }
+  .asignia-page table.asignia-tabla-post td { padding: 12px; vertical-align: top; max-width: none; min-width: 0; white-space: normal; }
+  .asignia-page table.asignia-tabla-post th { padding: 10px 12px; }
+}
+.asignia-tabla-post .pc-linea-libre .asignia-asignados summary { font-size: 0.78rem; }
+
+/* Profesores: avatar del mismo tamaño que las iniciales; habilidades en una línea cada una. */
+.pc-profesor .asignia-avatar, .pc-profesor > img, .pc-profesor > button { width: 32px; height: 32px; }
+.asignia-hab-chip { max-width: 100%; }
+.asignia-hab-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.asignia-hab-chips { flex-direction: column; align-items: flex-start; }
