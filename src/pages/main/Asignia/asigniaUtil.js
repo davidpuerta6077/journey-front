@@ -1,9 +1,11 @@
 // Colores de estado de Asignia: los mismos en tarjetas, etiquetas y calendario,
 // siempre acompañados del texto (el color nunca es la única señal).
 //   aceptado verde · en revisión azul · disponible gris · rechazado rojo · por responder amarillo
+//   asignado verde azulado (no espera respuesta del profesor)
 // clase = badge (etiqueta); tarjeta = contador/filtro (.asignia-estado-*); cal = bloque del calendario.
 export const TONOS = {
   responder: { tono: 'responder', label: 'Por responder', clase: 'badge-novedad', tarjeta: 'asignia-estado-responder', cal: 'cal-e-responder' },
+  asignado: { tono: 'asignado', label: 'Asignado', clase: 'badge-asignado', tarjeta: 'asignia-estado-asignado', cal: 'cal-e-asignado' },
   aceptado: { tono: 'aceptado', label: 'Aceptado', clase: 'badge-synced', tarjeta: 'asignia-estado-aceptado', cal: 'cal-e-aceptado' },
   revision: { tono: 'revision', label: 'En revisión', clase: 'badge-syncing', tarjeta: 'asignia-estado-revision', cal: 'cal-e-revision' },
   disponible: { tono: 'disponible', label: 'Disponible', clase: 'badge-pending', tarjeta: 'asignia-estado-disponible', cal: 'cal-e-disponible' },
@@ -13,13 +15,29 @@ export const TONOS = {
 // Estados de verificación de un curso (mismo orden que el flujo).
 // vacio = sin profesor (disponible para postularse); asignado = el profesor aún no responde;
 // postulado = tiene postulaciones en revisión.
+// asignado_fijo no existe en la base: es el mismo verificacion = 'asignado', pero de un
+// profesor que no responde (ver claveEstado). Se separa para que el contador, el filtro
+// y la exportación no mezclen lo que espera respuesta con lo que ya está decidido.
 export const ESTADOS = {
   vacio: TONOS.disponible,
   asignado: TONOS.responder,
+  asignado_fijo: TONOS.asignado,
   aceptado: TONOS.aceptado,
   rechazado: TONOS.rechazado,
   postulado: TONOS.revision,
 }
+
+// Vinculaciones que no aceptan ni rechazan la asignación: el curso les queda "Asignado".
+// journey-api ya lo impide con 403 (esCatedra en api/asignia/controller.js); esto es solo
+// para no mostrarles un "Por responder" que nunca van a poder responder.
+// Sin tildes ni mayúsculas, igual que en el backend, por si el dato llegó sin acento.
+const SIN_RESPUESTA = ['ocasional', 'carrera']
+export const vincSinRespuesta = (v) => SIN_RESPUESTA.includes(
+  String(v || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
+
+// Clave de ESTADOS para un curso: 'asignado' se parte en dos según quién lo tenga.
+export const claveEstado = (c) =>
+  (c.verificacion === 'asignado' && vincSinRespuesta(c.profesor_vinculacion)) ? 'asignado_fijo' : c.verificacion
 
 // Estado de una postulación (líder y profesor).
 export const ESTADO_POST = {

@@ -34,7 +34,7 @@ import { VerInduccion } from './InduccionDocente'
 import { liberarCurso } from '../../../services/asignia/liberarCurso'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import { usePermissions } from '../../../services/PermissionsContext'
-import { ESTADOS, ESTADO_POST, TONOS, horarioTexto, DIAS_SEMANA, FRANJAS, cumpleHorario, horasDistintas, alertaHoras } from './asigniaUtil'
+import { ESTADOS, ESTADO_POST, TONOS, claveEstado, horarioTexto, DIAS_SEMANA, FRANJAS, cumpleHorario, horasDistintas, alertaHoras } from './asigniaUtil'
 import { MarcaEstado, MarcaAlerta, CoincidenciaDetalle, AvatarProfesor, RequerimientosChecks, AlertaHoras, CopiarDato, BarraCarga } from './PerfilProfesor'
 import { listarSolicitudesHoras } from '../../../services/asignia/listarSolicitudesHoras'
 import SolicitudesTutor from './SolicitudesTutor'
@@ -84,7 +84,7 @@ const COLUMNAS_EXPORT = [
   { label: 'Documento', get: c => c.profesor_documento },
   { label: 'Correo institucional', get: c => c.profesor_correo },
   { label: 'Horas acumuladas del profesor', get: c => c.horas_profesor ?? '' },
-  { label: 'Verificación', get: c => ESTADOS[c.verificacion]?.label },
+  { label: 'Verificación', get: c => ESTADOS[claveEstado(c)]?.label },
   { label: 'Motivo de rechazo', get: c => c.motivo_rechazo || '' },
 ]
 
@@ -100,7 +100,7 @@ const COL_GETTERS = {
   profesor: c => c.profesor_nombre || '—',
   contratacion: c => (c.profesor_nombre ? c.profesor_vinculacion || 'Sin dato' : 'Vacante'),
   horas: c => (c.horas_profesor === null ? '—' : `${c.horas_profesor} h`),
-  verificacion: c => ESTADOS[c.verificacion]?.label || c.verificacion,
+  verificacion: c => ESTADOS[claveEstado(c)]?.label || c.verificacion,
 }
 
 const COLUMNAS_PROF_EXPORT = [
@@ -803,7 +803,7 @@ export default function AsigniaAdmin() {
   }), [data, carga, nivelPorDoc])
   const conteo = useMemo(() => {
     const c = {}
-    cursos.forEach(x => { c[x.verificacion] = (c[x.verificacion] || 0) + 1 })
+    cursos.forEach(x => { const k = claveEstado(x); c[k] = (c[k] || 0) + 1 })
     return c
   }, [cursos])
   const sedes = useMemo(() => [...new Set(cursos.map(c => c.sede).filter(Boolean))].sort(), [cursos])
@@ -814,7 +814,7 @@ export default function AsigniaAdmin() {
   const baseFiltrada = useMemo(() => {
     const q = busqueda.trim().toLowerCase()
     return cursos.filter(c =>
-      (!estado || c.verificacion === estado) &&
+      (!estado || claveEstado(c) === estado) &&
       (!sede || c.sede === sede) &&
       (!jornada || c.jornada === jornada) &&
       cumpleHorario(c, horarioF) &&
@@ -1142,7 +1142,7 @@ export default function AsigniaAdmin() {
                     </td>
                     <td data-label="Verificación">
                       <div className="pc-celda">
-                        <span className="pc-linea"><EstadoBadge estado={c.verificacion} /></span>
+                        <span className="pc-linea"><EstadoBadge estado={claveEstado(c)} /></span>
                         {c.verificacion === 'rechazado' && c.motivo_rechazo && <span className="pc-linea pc-sec" title={c.motivo_rechazo}>{c.motivo_rechazo}</span>}
                       </div>
                     </td>

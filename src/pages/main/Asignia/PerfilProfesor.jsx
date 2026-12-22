@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { UserRound, FileText, X, Plus, Search, Copy, CircleHelp, Save, CheckCircle2, Clock, Eye, CircleDashed, XCircle, TriangleAlert } from 'lucide-react'
+import { UserRound, FileText, X, Plus, Search, Copy, CircleHelp, Save, CheckCircle2, Clock, Eye, CircleDashed, XCircle, TriangleAlert, UserCheck } from 'lucide-react'
 import Paginacion from '../../../components/Paginacion'
 import { guardarHabilidades } from '../../../services/asignia/guardarHabilidades'
 import { descargarSolicitudHoras } from '../../../services/asignia/solicitudHorasPdf'
@@ -22,7 +22,7 @@ const MATCH = [
 
 // m = { coincidencias, nivel, total?, anios_ok?, anios?, req_anios? } o null (curso sin requerimientos).
 // Estado como marca: ícono propio en el tono del estado y el texto en tinta, sin caja de color.
-const ICONO_TONO = { aceptado: CheckCircle2, responder: Clock, revision: Eye, disponible: CircleDashed, rechazado: XCircle }
+const ICONO_TONO = { aceptado: CheckCircle2, responder: Clock, revision: Eye, disponible: CircleDashed, rechazado: XCircle, asignado: UserCheck }
 export function MarcaEstado({ t, label }) {
   const Icono = ICONO_TONO[t?.tono] || CircleDashed
   return (

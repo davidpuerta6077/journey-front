@@ -214,6 +214,7 @@
 .cal-e-aceptado   { --c-bg: #ebf6ee; --c-borde: #7cbf8f; --c-texto: #1d6b38; }
 .cal-e-revision   { --c-bg: #f1effc; --c-borde: #9b8ae0; --c-texto: #4a3a8c; }
 .cal-e-responder  { --c-bg: #fbfbfd; --c-borde: #aab4cc; --c-texto: #2d4375; }
+.cal-e-asignado   { --c-bg: #eaf7f4; --c-borde: #74c2b2; --c-texto: #11635a; }
 .cal-e-disponible { --c-bg: #f6f7f9; --c-borde: #c5cad3; --c-texto: #5b6372; }
 .cal-e-rechazado  { --c-bg: #f4f1ef; --c-borde: #a39488; --c-texto: #5c4a3d; }
 .cal-bloque-estado { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; opacity: 0.85; }
