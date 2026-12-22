@@ -666,9 +666,9 @@ export default function ModulosUsuarios() {
         </SelectBuscable>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
         {/* allRows ya no es "todo el dataset" (no cabe en memoria): exporta solo la página cargada. */}
-        <ExportMenu title="Módulo Usuarios" columns={COLUMNS.map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={items} selectedRows={selectedUsers}
+        <ExportMenu title="Módulo Usuarios" columns={[...COLUMNS, { key: 'estado', label: 'Estado' }].map(c => ({ label: c.label, get: COL_GETTERS[c.key] }))} rows={filtered} allRows={items} selectedRows={selectedUsers}
           totalServidor={total}
-          fetchServidor={() => fetchTodasLasPaginas((page, perPage) => fetchUsers({ search: searchDebounced, jornada: filterJornada, page, perPage }))} />
+          fetchServidor={() => fetchTodasLasPaginas((page, perPage) => fetchUsers({ search: searchDebounced, jornada: filterJornada, page, perPage, estado: filterEstado }))} />
         <span className="results-count">{total} resultado{total !== 1 ? 's' : ''}</span>
       </div>
 

@@ -43,6 +43,7 @@ export default function CargaCursos() {
       </>}
       subir={uploadExcelCursos}
       procesar={processExcelCursos}
+      columnasError={[{ key: 'codigo_asignatura', label: 'Código' }, { key: 'nombre_asignatura', label: 'Asignatura' }]}
       resumen={(r) => [
         { label: 'Registros procesados', valor: (r.creados || 0) + (r.errorCount || 0), tono: 'marca', icono: Database },
         { label: 'Cursos creados', valor: r.creados || 0, tono: 'ok', icono: PlusCircle },

@@ -7,6 +7,7 @@ import { ChevronDown, ChevronUp, RefreshCw, Search, UserX } from 'lucide-react'
 import { fetchEnrollments } from '../../../services/matriculas/fetchEnrollments'
 import { syncEnrollments } from '../../../services/matriculas/syncEnrollments'
 import { getCached, setCached } from '../../../services/swrCache'
+import { alertError } from '../../../services/alerts'
 import "../../../styles/main/Sync/SyncMatriculas.css"
 import { useNavigate } from 'react-router-dom'
 import SelectBuscable from '../../../components/SelectBuscable'
@@ -103,6 +104,7 @@ export default function SyncMatriculas() {
       setEnrollments(data)
     } catch (err) {
       console.error('Error cargando matrículas:', err.message)
+      alertError(err.message)
     }
     setLoading(false)
   }, [])

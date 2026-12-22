@@ -257,7 +257,7 @@
 .modal-form { display: flex; flex-direction: column; gap: 14px; }
 .modal-section-title { font-size: 0.78rem; font-weight: 600; color: #5b84ff; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 8px; }
 .modal-row { display: flex; gap: 12px; }
-.modal-row .modal-field { flex: 1; }
+.modal-row .modal-field { flex: 1; min-width: 0; }
 .modal-field { display: flex; flex-direction: column; gap: 5px; }
 .modal-field label { font-size: 0.82rem; color: var(--text-muted); }
 .modal-field input {
