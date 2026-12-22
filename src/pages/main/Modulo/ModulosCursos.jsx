@@ -379,9 +379,9 @@ export default function ModulosCursos() {
   const baseFiltered = useMemo(() => {
     let data = [...courses]
     if (search) {
-      const q = search.toLowerCase()
+      const q = sinTildes(search)
       data = data.filter(c => Object.values(c).some(v =>
-        (typeof v === 'string' || typeof v === 'number') && String(v).toLowerCase().includes(q)
+        (typeof v === 'string' || typeof v === 'number') && sinTildes(v).includes(q)
       ))
     }
     if (filterPeriodo) data = data.filter(c => c.periodo === filterPeriodo)
@@ -454,7 +454,7 @@ export default function ModulosCursos() {
     <div className="sync-page">
       <div className="sync-page-header">
         <h2>Módulo Cursos</h2>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <button className="btn-secondary" onClick={loadCourses} disabled={loading}>
             <RefreshCw size={15} /> Recargar
           </button>

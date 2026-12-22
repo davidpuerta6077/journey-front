@@ -7,6 +7,7 @@ import ExportMenu from '../../../components/ExportMenu'
 import { fetchTodasLasPaginas } from '../../../services/fetchTodasLasPaginas'
 import { ChevronDown, ChevronUp, Pencil, Trash2, RefreshCw, Search, UserPlus, BookOpen } from 'lucide-react'
 import { fetchEnrollmentsList } from '../../../services/matriculas/fetchEnrollmentsList'
+import { fetchEnrollmentFiltros } from '../../../services/matriculas/fetchEnrollmentFiltros'
 import { syncEnrollments } from '../../../services/matriculas/syncEnrollments'
 import { createEnrollment } from '../../../services/matriculas/createEnrollment'
 import { updateEnrollment } from '../../../services/matriculas/updateEnrollment'
@@ -479,36 +480,23 @@ export default function ModulosMatriculas() {
 
   useEffect(() => { loadEnrollments() }, [loadEnrollments])
 
-  // search/periodo/programa/rol/página ya los resolvió el servidor (incluye
-  // excluir Desmatriculadas, que siguen existiendo para historial/Sync
-  // Novedades). estado (depende de syncResults, solo conocido en el cliente)
-  // y orden siguen en memoria, pero solo sobre la página actual.
-  const baseFiltered = useMemo(() => {
-    let data = [...items]
-    if (filterEstado === 'sincronizado')      data = data.filter(e => e.sincronizado && !syncResults[e.id])
-    else if (filterEstado === 'solo_bd')      data = data.filter(e => !e.sincronizado && !syncResults[e.id])
-    else if (filterEstado === 'pendiente')    data = data.filter(e => syncResults[e.id]?.status === 'pendiente')
-    else if (filterEstado === 'usuario_no_existe') data = data.filter(e => syncResults[e.id]?.status === 'usuario_no_existe')
-    else if (filterEstado === 'error')        data = data.filter(e => syncResults[e.id]?.status === 'error')
-    else if (filterEstado === 'traslado')     data = data.filter(e => e.estado_sync === 'traslado')
-    else if (filterEstado === 'desmatriculando') data = data.filter(e => syncResults[e.id]?.status === 'desmatriculando' || e.estado_sync === 'desmatriculando')
-    // El orden (y sincronizado/solo_bd/traslado) ya lo aplicó el servidor sobre
-    // todas las matrículas; aquí solo se refinan los estados del sync de esta sesión.
-    return data
-  }, [items, filterEstado, syncResults])
+  // Todos los filtros, el orden y la página los resuelve el servidor (incluye
+  // excluir Desmatriculadas, que siguen existiendo para historial/Sync Novedades).
+  const [opciones, setOpciones] = useState({ periodos: [], programas: [] })
+  useEffect(() => {
+    fetchEnrollmentFiltros().then(setOpciones).catch(e => console.error('Error cargando filtros:', e.message))
+  }, [])
 
   // El estado depende de syncResults (solo existe en el cliente), así que ese getter
   // se arma aquí y no en COL_GETTERS, que es constante a nivel módulo.
   const colGetters = useMemo(() => ({ ...COL_GETTERS, estado: e => estadoTexto(e, syncResults[e.id]) }), [syncResults])
 
   // Filtros por columna (estilo Excel): ahora refinan dentro de la página actual, no de todo el dataset.
-  const { filtered, colProps, anyFilter, clearFilters } = useColumnFilters(baseFiltered, colGetters, () => setPage(1))
+  const { filtered, colProps, anyFilter, clearFilters } = useColumnFilters(items, colGetters, () => setPage(1))
 
   const totalPages = Math.ceil(total / perPage)
   const paginated  = filtered
-  // Ya no se derivan de todo el dataset (no cabe en memoria): catálogo fijo conocido.
-  const periodos   = [...new Set(items.map(e => e.periodo).filter(Boolean))]
-  const programas  = [...new Set(items.map(e => e.programa).filter(Boolean))]
+  const { periodos, programas } = opciones
   const roles      = ROLE_OPTIONS.map(r => r.value)
 
   const handleSort = (key) => {
@@ -683,8 +671,6 @@ export default function ModulosMatriculas() {
           <option value="">Todos los estados</option>
           <option value="sincronizado">Sincronizado</option>
           <option value="solo_bd">Solo en BD</option>
-          <option value="pendiente">Pendiente</option>
-          <option value="usuario_no_existe">Usuario no existe en Moodle</option>
           <option value="error">Error</option>
           <option value="traslado">Duplicado (cambió de curso)</option>
           <option value="desmatriculando">Desmatriculando...</option>
@@ -694,7 +680,8 @@ export default function ModulosMatriculas() {
         <ExportMenu title="Módulo Matrículas" columns={EXPORT_COLUMNS} rows={filtered} allRows={items} selectedRows={selectedEnrollments}
           totalServidor={total}
           fetchServidor={() => fetchTodasLasPaginas((page, perPage) => fetchEnrollmentsList({
-            search: searchDebounced, periodo: filterPeriodo, programa: filterPrograma, role: filterRol, page, perPage
+            search: searchDebounced, periodo: filterPeriodo, programa: filterPrograma, role: filterRol, page, perPage,
+            sort: sortKey, dir: sortDir, estado: filterEstado,
           }))} />
         <span className="results-count">{total} resultado{total !== 1 ? 's' : ''}</span>
       </div>

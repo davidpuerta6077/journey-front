@@ -7,6 +7,7 @@ import { ChevronDown, ChevronUp, RefreshCw, Search, UserX, GraduationCap, BookOp
 import { fetchEnrollments } from '../../../services/matriculas/fetchEnrollments'
 import { syncEnrollments } from '../../../services/matriculas/syncEnrollments'
 import { getCached, setCached } from '../../../services/swrCache'
+import { alertError } from '../../../services/alerts'
 import "../../../styles/main/Sync/SyncMatriculas.css"
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import NovedadesSicau from './NovedadesSicau'
@@ -87,6 +88,8 @@ function findDuplicadosPorGrupo(all) {
     // eso no es un error de matrícula como sí lo es para un estudiante.
     if (e.role !== 'student') return
     if (!ESTADOS_ACTIVOS.includes(normEstado(e.estado))) return
+    // Sin código de asignatura no se sabe si es la misma materia.
+    if (!e.codigo_asignatura) return
     const key = `${e.userid}|${e.codigo_asignatura}|${e.periodo}`
     if (!grupos[key]) grupos[key] = []
     grupos[key].push(e)
@@ -188,6 +191,7 @@ export default function SyncNovedades() {
       setAllEnrollments(data)
     } catch (err) {
       console.error('Error cargando novedades:', err.message)
+      alertError(err.message)
     }
     setLoading(false)
   }, [])
