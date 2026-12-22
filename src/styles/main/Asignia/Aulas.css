@@ -1,0 +1,110 @@
+/* Inventario de aulas (Mi cátedra): cuadrícula día x bloque de 2 horas.
+   Estilo de marca: esquinas rectas, borde completo, degradado para lo ocupado. */
+
+.aula-modal { max-width: 860px; }
+
+.aula-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.aula-fieldset legend { padding: 0; margin-bottom: 6px; font-weight: 600; font-size: 0.86rem; color: var(--text-primary); }
+
+.aula-grid-wrap { overflow-x: auto; border: 1px solid var(--border-soft); background: var(--bg-surface); }
+.aula-grid { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 560px; }
+.aula-grid th, .aula-grid td { border: 1px solid var(--border-softer); padding: 0; text-align: center; }
+.aula-grid thead th { background: var(--bg-surface-alt); }
+.aula-grid tbody th { width: 92px; background: var(--bg-surface-alt); text-align: left; }
+.aula-grid-esquina { width: 92px; }
+
+.aula-grid-cabeza, .aula-grid-dia {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%;
+  padding: 6px 4px; border: 0; background: none; font: inherit; color: var(--text-primary);
+  font-family: var(--btn-font); font-size: 0.78rem; font-weight: 600; line-height: 1.15;
+}
+.aula-grid-cabeza span { font-weight: 400; color: var(--text-muted); font-size: 0.7rem; }
+.aula-grid-dia { align-items: flex-start; padding: 8px 10px; font-size: 0.8rem; }
+button.aula-grid-cabeza, button.aula-grid-dia { cursor: pointer; }
+button.aula-grid-cabeza:hover, button.aula-grid-dia:hover { background: var(--bg-surface-hover); }
+button.aula-grid-cabeza:focus-visible, button.aula-grid-dia:focus-visible { outline: 2px solid #5b7cfa; outline-offset: -2px; }
+
+/* Celdas */
+.aula-celda { position: relative; height: 44px; vertical-align: middle; }
+.aula-celda input[type="checkbox"] { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.aula-celda label { display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; cursor: pointer; }
+.aula-celda input:focus-visible + label { outline: 2px solid #5b7cfa; outline-offset: -3px; }
+.aula-celda.disponible { background: linear-gradient(to right top, rgba(91, 124, 250, 0.16), rgba(155, 108, 255, 0.16)); }
+.aula-celda.disponible label::after {
+  content: ''; display: block; width: 14px; height: 14px;
+  background: linear-gradient(to right top, #5b7cfa, #9b6cff);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.aula-celda:not(.disponible):not(.ocupada):not(.libre):not(.no-disponible) label:hover { background: var(--bg-surface-hover); }
+
+.aula-celda.libre { background: var(--bg-surface); }
+.aula-celda.ocupada { background: linear-gradient(to right top, #5b7cfa, #9b6cff); color: #fff; padding: 4px; }
+.aula-celda.no-disponible {
+  background: repeating-linear-gradient(135deg, var(--bg-surface-alt) 0 6px, var(--border-softer) 6px 7px);
+}
+.aula-celda-txt { display: block; font-size: 0.72rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aula-celda.libre .aula-celda-txt { color: var(--text-muted); }
+.aula-celda.ocupada .aula-celda-txt b { font-weight: 600; }
+
+/* Detalle */
+.aula-resumen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 0 0 12px; border: 1px solid var(--border-soft); }
+.aula-resumen > div { padding: 8px 12px; }
+.aula-resumen > div + div { border-left: 1px solid var(--border-softer); }
+.aula-resumen dt { font-size: 0.72rem; color: var(--text-muted); }
+.aula-resumen dd { margin: 2px 0 0; font-weight: 600; color: var(--text-primary); }
+
+.aula-leyenda { display: flex; gap: 16px; list-style: none; padding: 0; margin: 10px 0 0; font-size: 0.78rem; color: var(--text-secondary); }
+.aula-leyenda li { display: flex; align-items: center; gap: 6px; }
+.aula-muestra { width: 14px; height: 14px; border: 1px solid var(--border-soft); display: inline-block; }
+.aula-muestra.libre { background: var(--bg-surface); }
+.aula-muestra.ocupada { background: linear-gradient(to right top, #5b7cfa, #9b6cff); border-color: transparent; }
+.aula-muestra.no-disponible { background: repeating-linear-gradient(135deg, var(--bg-surface-alt) 0 3px, var(--border-soft) 3px 4px); }
+
+.aula-recursos { margin-top: 14px; border: 1px solid var(--border-soft); padding: 10px 12px; }
+.aula-recursos h4 { margin: 0 0 4px; font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+.aula-recursos p { margin: 0; white-space: pre-wrap; color: var(--text-primary); font-size: 0.86rem; }
+
+/* Tabla */
+.aula-recursos-corto { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 320px; color: var(--text-secondary); font-size: 0.82rem; }
+.aula-uso { font-variant-numeric: tabular-nums; }
+.aula-uso.lleno { font-weight: 600; color: #b45309; }
+.aula-vacio { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+
+@media (max-width: 768px) {
+  .aula-resumen { grid-template-columns: 1fr 1fr; }
+  .aula-resumen > div + div { border-left: 0; }
+}
+
+/* Nueva programación: varios grupos, aula del inventario y bloque */
+.prog-grupos-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.prog-cantidad { display: flex; align-items: center; gap: 6px; font-size: 0.84rem; color: var(--text-secondary); }
+.prog-cantidad output { min-width: 28px; text-align: center; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.prog-grupo { border: 1px solid var(--border-soft); padding: 10px 12px 12px; margin: 0 0 10px; min-width: 0; }
+.prog-grupo legend { display: flex; align-items: center; gap: 6px; padding: 0 6px; font-size: 0.84rem; font-weight: 600; color: var(--text-primary); }
+.prog-grupo legend input { width: 70px; padding: 4px 6px; }
+.asignia-horario-fila.prog-franja { grid-template-columns: 130px minmax(150px, 1fr) minmax(200px, 1.2fr) minmax(0, 1fr) auto; }
+.prog-horas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.prog-franja-nota { font-size: 0.76rem; color: #b45309; }
+@media (max-width: 768px) {
+  .asignia-horario-fila.prog-franja { grid-template-columns: 1fr 1fr; }
+}
+
+.aula-reglas { margin: 0 0 12px; padding-left: 18px; }
+.aula-reglas li { margin: 2px 0; }
+
+/* Inventario: anchos fijos para que las 8 columnas quepan; el texto largo se recorta (title con el completo). */
+.asignia-tabla-aulas { table-layout: fixed; width: 100%; }
+.asignia-tabla-aulas .au-aula { width: 15%; }
+.asignia-tabla-aulas .au-sede { width: 19%; }
+.asignia-tabla-aulas .au-dep { width: 15%; }
+.asignia-tabla-aulas .au-num { width: 96px; }
+.asignia-tabla-aulas .au-ocup { width: 110px; }
+.asignia-tabla-aulas .au-acciones { width: 136px; }
+.asignia-tabla-aulas td { overflow: hidden; }
+.asignia-tabla-aulas .pc-linea,
+.asignia-tabla-aulas .aula-recursos-corto { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 768px) {
+  .asignia-tabla-aulas { table-layout: auto; }
+  .asignia-tabla-aulas td { overflow: visible; }
+}

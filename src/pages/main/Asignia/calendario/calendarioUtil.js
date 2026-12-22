@@ -1,3 +1,4 @@
+import { UserRound, DoorOpen, Users } from 'lucide-react'
 // Utilidades del calendario de Asignia. Fechas como texto 'YYYY-MM-DD' con
 // aritmética en UTC (día calendario); "hoy" se toma en America/Bogota.
 
@@ -28,7 +29,7 @@ export const NOMBRE_CRITERIO = Object.fromEntries(CRITERIOS)
 // Qué tan grave es el choque, con la frase que explica por qué.
 export const GRAVEDAD = {
   imposible: { etiqueta: 'Imposible', badge: 'badge-error' },
-  alumnos: { etiqueta: 'Afecta a los alumnos', badge: 'badge-pending' },
+  alumnos: { etiqueta: 'Posible cruce de grupo', badge: 'badge-pending' },
 }
 
 const fecha = (iso) => new Date(`${iso}T00:00:00Z`)
@@ -137,3 +138,92 @@ export function crucesPorSesion(cruces = []) {
 
 const fmtNum = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
 export const fmtHoras = (n) => (n === null || n === undefined ? '—' : `${fmtNum(n)} h`)
+
+// Junta los cruces de alumnos que son un mismo choque: si A-B, A-C y B-C son de la
+// misma cohorte el mismo día, es UNA decisión (tres clases a la vez), no tres.
+// Los imposibles (profesor/aula) se dejan por par. Devuelve objetos con la misma forma
+// que un cruce (sesiones con todas las clases, inicio/fin = tramo que se pisa) más `pares`.
+export function agruparCruces(cruces = []) {
+  const imposibles = cruces.filter(c => c.gravedad !== 'alumnos').map(c => ({ ...c, pares: [c] }))
+  const porClave = new Map()
+  for (const c of cruces.filter(x => x.gravedad === 'alumnos')) {
+    const k = `${c.diaNum}|${c.etiqueta}`
+    if (!porClave.has(k)) porClave.set(k, [])
+    porClave.get(k).push(c)
+  }
+  const grupos = []
+  for (const lista of porClave.values()) {
+    // Componentes conexas por sesiones compartidas.
+    const padre = new Map()
+    const raiz = (x) => { while (padre.get(x) !== x) x = padre.get(x); return x }
+    for (const c of lista) for (const id of c.sesiones) if (!padre.has(id)) padre.set(id, id)
+    for (const c of lista) padre.set(raiz(c.sesiones[0]), raiz(c.sesiones[1]))
+    const comp = new Map()
+    for (const c of lista) {
+      const r = raiz(c.sesiones[0])
+      if (!comp.has(r)) comp.set(r, [])
+      comp.get(r).push(c)
+    }
+    for (const pares of comp.values()) {
+      const ids = [...new Set(pares.flatMap(p => p.sesiones))]
+      const ini = pares.map(p => p.inicio).sort()[0]
+      const fin = pares.map(p => p.fin).sort().at(-1)
+      grupos.push({ ...pares[0], id: pares.map(p => p.id).join('|'), sesiones: ids, inicio: ini, fin, pares })
+    }
+  }
+  grupos.sort((x, y) => x.diaNum - y.diaNum || x.inicio.localeCompare(y.inicio))
+  return [...imposibles, ...grupos]
+}
+
+const sinPuntos = (t) => String(t || '').replaceAll(' · ', ', ')
+
+// Qué choca: el profesor, el salón o el grupo (mismo programa, plan, nivel y jornada).
+export function razonDe(c, a) {
+  if (c.coincidencias.includes('profesor')) return { Icono: UserRound, titulo: 'Mismo profesor', valor: a?.profesor_nombre || 'Profesor', campo: 'profesor' }
+  if (c.coincidencias.includes('aula')) return { Icono: DoorOpen, titulo: 'Misma aula', valor: a?.aula || 'Aula', campo: 'aula' }
+  return { Icono: Users, titulo: 'Mismo grupo', valor: sinPuntos(c.etiqueta), campo: 'cohorte' }
+}
+
+const esPresencial = (s) => s.aula && s.modalidad !== 'Virtual' && !/virtual|remot/i.test(s.aula)
+
+// Aulas de la misma sede que nadie usa ese día entre ini y fin (minutos). Las aulas
+// salen de la programación del periodo (las que alguna clase usa).
+export function aulasLibres(todas, sede, diaNum, ini, fin) {
+  const deSede = new Set(todas.filter(s => esPresencial(s) && s.sede === sede).map(s => s.aula))
+  for (const s of todas) {
+    if (s.diaNum === diaNum && s.sede === sede && s.inicioMin < fin && s.finMin > ini) deSede.delete(s.aula)
+  }
+  return [...deSede].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }))
+}
+
+// Franjas libres del profesor cada día (lunes a sábado) dentro de la jornada, de al menos `dur` minutos.
+export function huecosProfesor(todas, documento, dur, jIni, jFin) {
+  const suyas = todas.filter(s => s.profesor_documento === documento)
+  return DIAS_CAL.map(d => {
+    const ocupado = suyas.filter(s => s.diaNum === d.num).sort((a, b) => a.inicioMin - b.inicioMin)
+    const libres = []
+    let t = jIni
+    for (const s of ocupado) {
+      if (s.inicioMin - t >= dur) libres.push([t, s.inicioMin])
+      t = Math.max(t, s.finMin)
+    }
+    if (jFin - t >= dur) libres.push([t, jFin])
+    return { ...d, libres, ocupado }
+  })
+}
+
+// Meses (YYYY-MM) que toca el semestre.
+export function mesesDelSemestre(semestre) {
+  if (!semestre?.fecha_inicio || !semestre?.fecha_fin) return []
+  const out = []
+  let [y, m] = semestre.fecha_inicio.slice(0, 7).split('-').map(Number)
+  const fin = semestre.fecha_fin.slice(0, 7)
+  for (;;) {
+    const k = `${y}-${String(m).padStart(2, '0')}`
+    out.push(k)
+    if (k >= fin) break
+    m += 1; if (m > 12) { m = 1; y += 1 }
+  }
+  return out
+}
+export const nombreMes = (k) => `${MESES[Number(k.slice(5)) - 1]} de ${k.slice(0, 4)}`
