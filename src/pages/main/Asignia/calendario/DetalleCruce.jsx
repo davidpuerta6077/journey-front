@@ -1,8 +1,8 @@
 import { UserRound, DoorOpen, CalendarDays, Pencil } from 'lucide-react'
 import { minutos, hhmm, NOMBRE_CRITERIO, razonDe, aulasLibres, huecosProfesor } from './calendarioUtil'
-import { ESTADOS, TONOS } from '../asigniaUtil'
+import { ESTADOS, TONOS, claveEstado } from '../asigniaUtil'
 
-const tonoDe = (s) => (s.tentativa ? TONOS.revision : ESTADOS[s.verificacion] || TONOS.disponible)
+const tonoDe = (s) => (s.tentativa ? TONOS.revision : ESTADOS[claveEstado(s)] || TONOS.disponible)
 
 // Detalle del cruce elegido: las clases como barras sobre una regla de horas del día,
 // con el tramo que se pisan marcado. Debajo, opciones para mover una de las clases

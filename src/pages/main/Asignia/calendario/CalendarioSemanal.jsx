@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
 import BloqueSesion from './BloqueSesion'
 import { DIAS_CAL, sumarDias, minutos, hhmm, carriles, colorDe, crucesPorSesion } from './calendarioUtil'
-import { ESTADOS, TONOS } from '../asigniaUtil'
+import { ESTADOS, TONOS, claveEstado } from '../asigniaUtil'
 
 const ALTO_30 = 22 // px por franja de 30 minutos
 
 // Estado de una sesión: la postulación pendiente del profesor va "En revisión".
-const tonoDe = (s) => (s.tentativa ? TONOS.revision : ESTADOS[s.verificacion] || TONOS.disponible)
+const tonoDe = (s) => (s.tentativa ? TONOS.revision : ESTADOS[claveEstado(s)] || TONOS.disponible)
 
 // Cuadrícula semanal (lunes a sábado) o de un solo día. Las clases se repiten
 // cada semana; con `lunes` se muestran fechas, festivos y semanas sin clase.

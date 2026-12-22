@@ -152,9 +152,9 @@
    Sin caja de color: un ícono propio por estado en su tono y el texto en tinta.
    El tono es la señal secundaria; el ícono y la palabra bastan sin color. */
 :root {
-  --mc-ok: #15803d; --mc-warn: #b88000; --mc-info: #7056c9; --mc-neutral: #64748b; --mc-bad: #d64550;
+  --mc-ok: #15803d; --mc-warn: #b88000; --mc-info: #7056c9; --mc-neutral: #64748b; --mc-bad: #d64550; --mc-fijo: #0f766e;
 }
-:root[data-theme="dark"] { --mc-ok: #4ade80; --mc-warn: #fbbf24; --mc-info: #b9a6f5; --mc-neutral: #94a3b8; --mc-bad: #f87171; }
+:root[data-theme="dark"] { --mc-ok: #4ade80; --mc-warn: #fbbf24; --mc-info: #b9a6f5; --mc-neutral: #94a3b8; --mc-bad: #f87171; --mc-fijo: #2dd4bf; }
 .marca-estado {
   display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
   font-size: 0.82rem; font-weight: 500; color: var(--color-ink, var(--text-primary)); white-space: nowrap;
@@ -166,6 +166,7 @@
 .marca-revision   { --marca-tono: var(--mc-info); }
 .marca-disponible { --marca-tono: var(--mc-neutral); color: var(--color-ink-2, var(--text-secondary)); }
 .marca-rechazado  { --marca-tono: var(--mc-bad); }
+.marca-asignado   { --marca-tono: var(--mc-fijo); }
 
 .marca-coincidencia {
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;

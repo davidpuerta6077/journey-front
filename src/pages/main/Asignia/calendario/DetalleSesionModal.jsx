@@ -1,5 +1,5 @@
 import { AlertTriangle } from 'lucide-react'
-import { ESTADOS } from '../asigniaUtil'
+import { ESTADOS, claveEstado } from '../asigniaUtil'
 import { GRAVEDAD, NOMBRE_CRITERIO } from './calendarioUtil'
 
 // Detalle completo de una sesión del calendario y sus cruces.
@@ -27,7 +27,7 @@ export default function DetalleSesionModal({ s, cruces = [], sesionesPorId, onCl
             <div className="asignia-ficha-ancho"><dt>Profesor</dt><dd>{s.profesor_nombre || '—'}</dd></div>
             <div className="asignia-ficha-ancho">
               <dt>Estado</dt>
-              <dd>{s.tentativa ? 'Postulación en revisión' : (ESTADOS[s.verificacion]?.label || s.verificacion)}</dd>
+              <dd>{s.tentativa ? 'Postulación en revisión' : (ESTADOS[claveEstado(s)]?.label || s.verificacion)}</dd>
             </div>
           </dl>
           {cruces.length > 0 && (

@@ -381,11 +381,22 @@ function Ingreso({ onIngresar }) {
 }
 
 // Cursos asignados pendientes: el profesor los acepta o rechaza.
-function PorResponder({ ident, cursos, aceptadas, onHecho, onError }) {
+// Ocasional y de carrera no responden (journey-api lo bloquea con 403): solo ven "Asignado".
+function PorResponder({ ident, cursos, aceptadas, puedeResponder, onHecho, onError }) {
   const s = useSeleccion(cursos)
   const [modal, setModal] = useState(null) // 'aceptar' | 'rechazar'
   const [motivo, setMotivo] = useState('')
   const seleccionados = cursos.filter(c => s.sel.includes(c.id))
+
+  if (!puedeResponder) {
+    return (
+      <>
+        <p className="asignia-ayuda asignia-barra">Cursos que te asignaron para este periodo. Por tu tipo de contratación no tienes que aceptarlos ni rechazarlos.</p>
+        <TablaCursos filas={cursos.map(c => ({ key: c.id, c }))} vacio="No tienes cursos asignados con estos filtros."
+          estado={() => <CeldaEstado e={B.asignado} />} />
+      </>
+    )
+  }
 
   const responder = async () => {
     try {
@@ -523,6 +534,8 @@ const AYUDA_ESTADO = {
   disponibles: 'Cursos sin profesor que aplican a tu perfil y a los que te puedes postular.',
   rechazados: 'Asignaciones que rechazaste y postulaciones que no quedaron.',
 }
+// Mismo grupo de cursos para ocasional y carrera, que no responden la asignación.
+const AYUDA_ASIGNADOS = 'Cursos que el líder te asignó para este periodo.'
 
 const AYUDA = {
   aceptados: 'Cursos que aceptaste o que te aprobaron por postulación.',
@@ -600,8 +613,10 @@ export default function AsigniaProfesor() {
     }
   }, [datos, disponibles])
 
-  // Al entrar: "Por responder" si hay pendientes, si no "Disponibles".
-  const vistaActual = vista || (listas?.responder.length ? 'responder' : 'disponibles')
+  // Solo cátedra acepta/rechaza y se postula; ocasional y carrera solo ven sus cursos asignados.
+  const esCatedra = datos?.perfil?.es_catedra !== false
+  // Al entrar: "Por responder" si hay pendientes, si no "Disponibles" (que ocasional/carrera no tiene).
+  const vistaActual = vista || (listas?.responder.length || !esCatedra ? 'responder' : 'disponibles')
   // Inicio = las pestañas por estado (listado de cursos); Mi horario y Mis postulaciones son vistas aparte.
   const esInicio = !['horario', 'postulaciones'].includes(vistaActual)
 
@@ -635,8 +650,8 @@ export default function AsigniaProfesor() {
     rechazados: [...listas.rechazadosAsig, ...listas.rechazadosPost],
   }
   const totalPosible = horasDe(listas.aceptados) + horasDe(listas.responder) + horasDe(listas.revision)
-  // Solo cátedra acepta/rechaza/se postula; ocasional (u otra vinculación) no ve la Programación.
-  const esCatedra = datos.perfil?.es_catedra !== false
+  // Ocasional y carrera no se postulan: esas dos pestañas siempre estarían vacías.
+  const vistas = esCatedra ? VISTAS : VISTAS.filter(t => !['revision', 'disponibles'].includes(t.v))
 
   // Filas de la vista actual (ya filtradas) para el contador de la barra de filtros.
   const filasVista = {
@@ -750,12 +765,13 @@ export default function AsigniaProfesor() {
           )}
         </section>
 
-        {esCatedra && (
         <section className="mc-bloque mc-programacion" aria-labelledby="mc-prog-titulo">
           <div className="mc-prog-cab">
             <div>
-              <h3 id="mc-prog-titulo" className="mc-bloque-titulo">{datos.periodo ? `Programación ${datos.periodo}` : 'Programación y postulaciones'}</h3>
-              <p className="asignia-ayuda">Acepta tus cursos asignados, consulta los disponibles y sigue tus postulaciones.</p>
+              <h3 id="mc-prog-titulo" className="mc-bloque-titulo">{datos.periodo ? `Programación ${datos.periodo}` : (esCatedra ? 'Programación y postulaciones' : 'Programación')}</h3>
+              <p className="asignia-ayuda">{esCatedra
+                ? 'Acepta tus cursos asignados, consulta los disponibles y sigue tus postulaciones.'
+                : 'Consulta los cursos que te asignaron para este periodo y tu horario.'}</p>
             </div>
             {datos.periodo && (
               <div className="mc-prog-cifra">
@@ -778,9 +794,10 @@ export default function AsigniaProfesor() {
         {datos.periodo && (
           <nav className="section-nav" aria-label="Programación del profesor">
             {[
-              { v: 'inicio', label: 'Inicio', icono: <Home size={16} />, activo: esInicio, ir: () => cambiarVista(null), ayuda: 'Tus cursos por estado: por responder, aceptados, en revisión, disponibles y rechazados.' },
+              { v: 'inicio', label: 'Inicio', icono: <Home size={16} />, activo: esInicio, ir: () => cambiarVista(null), ayuda: esCatedra ? 'Tus cursos por estado: por responder, aceptados, en revisión, disponibles y rechazados.' : 'Los cursos que te asignaron para este periodo.' },
               { v: 'horario', label: 'Mi horario', icono: <CalendarDays size={16} />, activo: vistaActual === 'horario', ir: () => cambiarVista('horario'), ayuda: 'Tu horario semanal con los cursos que tienes y las postulaciones en revisión.' },
-              { v: 'postulaciones', label: `Mis postulaciones (${datos.postulaciones.length})`, icono: <ClipboardList size={16} />, activo: vistaActual === 'postulaciones', ir: () => cambiarVista('postulaciones'), ayuda: 'Todas tus postulaciones del periodo y en qué estado van.' },
+              // Ocasional y carrera no se postulan: la vista siempre estaría vacía.
+              ...(esCatedra ? [{ v: 'postulaciones', label: `Mis postulaciones (${datos.postulaciones.length})`, icono: <ClipboardList size={16} />, activo: vistaActual === 'postulaciones', ir: () => cambiarVista('postulaciones'), ayuda: 'Todas tus postulaciones del periodo y en qué estado van.' }] : []),
             ].map(n => (
               <button key={n.v} type="button" className={`section-nav-tab${n.activo ? ' active' : ''}`} aria-current={n.activo ? 'page' : undefined} onClick={n.ir} title={n.ayuda}>
                 {n.icono} {n.label}
@@ -793,11 +810,11 @@ export default function AsigniaProfesor() {
           <>
             {esInicio && (
             <div className="asignia-tabs-estado" role="group" aria-label="Cursos por estado">
-              {VISTAS.map(t => (
+              {vistas.map(t => (
                 <button key={t.v} type="button" className={`asignia-tab-estado${vistaActual === t.v ? ' activo' : ''}`}
                   aria-pressed={vistaActual === t.v} onClick={() => cambiarVista(t.v)}
-                  title={`${AYUDA_ESTADO[t.v]} ${fmtH(horasDe(conteo[t.v]))} semanales.`}>
-                  {t.label} <strong>{t.v === 'disponibles' && disponibles === null ? '…' : conteo[t.v].length}</strong>
+                  title={`${t.v === 'responder' && !esCatedra ? AYUDA_ASIGNADOS : AYUDA_ESTADO[t.v]} ${fmtH(horasDe(conteo[t.v]))} semanales.`}>
+                  {t.v === 'responder' && !esCatedra ? 'Asignados' : t.label} <strong>{t.v === 'disponibles' && disponibles === null ? '…' : conteo[t.v].length}</strong>
                 </button>
               ))}
             </div>
@@ -813,7 +830,7 @@ export default function AsigniaProfesor() {
             )}
 
             {vistaActual === 'responder' && (
-              <PorResponder ident={ident} cursos={filasVista} aceptadas={horasDe(listas.aceptados)} onHecho={hecho} onError={fallo} />
+              <PorResponder ident={ident} cursos={filasVista} aceptadas={horasDe(listas.aceptados)} puedeResponder={esCatedra} onHecho={hecho} onError={fallo} />
             )}
             {vistaActual === 'disponibles' && (disponibles === null
               ? <div className="loading-box"><span className="loader"></span>Cargando cursos disponibles...</div>
@@ -858,7 +875,6 @@ export default function AsigniaProfesor() {
           </>
         )}
         </section>
-        )}
       </div>
     </div>
   )

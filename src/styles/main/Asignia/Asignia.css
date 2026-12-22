@@ -7,6 +7,9 @@
 .asignia-dato { color: var(--text-muted); font-size: 0.78rem; margin-top: 2px; }
 .asignia-horario { white-space: nowrap; font-size: 0.85rem; }
 .asignia-badge { white-space: nowrap; }
+/* Estado "Asignado" (ocasional y carrera, que no responden la asignación).
+   Como el resto de .badge-*, un solo color para los dos temas. */
+.badge-asignado { background: #ccfbf1; color: #0f766e; }
 .asignia-header-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
 .asignia-header-acciones a.btn-secondary { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .asignia-enlace-formato {
@@ -42,28 +45,33 @@
 .asignia-estado-aceptado  { --est-bg: #f0fdf4; --est-borde: #bbf7d0; --est-texto: #15803d; }
 .asignia-estado-rechazado { --est-bg: #fdeeef; --est-borde: #f2b6bb; --est-texto: #c0343e; }
 .asignia-estado-responder { --est-bg: #fff7dd; --est-borde: #f0d27a; --est-texto: #9a6b00; }
+/* Asignado: ocupado y decidido, no espera respuesta (ocasional y carrera). */
+.asignia-estado-asignado  { --est-bg: #eefbf7; --est-borde: #9fe0d1; --est-texto: #0f766e; }
 :root[data-theme="dark"] .asignia-estado-aceptado  { --est-bg: rgba(34, 197, 94, 0.12);  --est-borde: rgba(34, 197, 94, 0.35);  --est-texto: #4ade80; }
 :root[data-theme="dark"] .asignia-estado-rechazado { --est-bg: rgba(239, 68, 68, 0.12);  --est-borde: rgba(239, 68, 68, 0.35);  --est-texto: #f87171; }
 :root[data-theme="dark"] .asignia-estado-responder { --est-bg: rgba(245, 158, 11, 0.12); --est-borde: rgba(245, 158, 11, 0.35); --est-texto: #fbbf24; }
+:root[data-theme="dark"] .asignia-estado-asignado  { --est-bg: rgba(20, 184, 166, 0.12); --est-borde: rgba(20, 184, 166, 0.35); --est-texto: #2dd4bf; }
 /* Pantalla del profesor: en revisión (azul) y disponible (gris). */
 .asignia-estado-revision   { --est-bg: #f4f1fd; --est-borde: #d4c9f5; --est-texto: #6a4fc4; }
 .asignia-estado-disponible { --est-bg: #f8fafc; --est-borde: #cbd5e1; --est-texto: #475569; }
 :root[data-theme="dark"] .asignia-estado-revision   { --est-bg: rgba(185, 166, 245, 0.12); --est-borde: rgba(185, 166, 245, 0.35); --est-texto: #b9a6f5; }
 :root[data-theme="dark"] .asignia-estado-disponible { --est-bg: rgba(148, 163, 184, 0.10); --est-borde: rgba(148, 163, 184, 0.35); --est-texto: #cbd5e1; }
 .asignia-estado-aceptado, .asignia-estado-rechazado, .asignia-estado-responder,
-.asignia-estado-revision, .asignia-estado-disponible {
+.asignia-estado-revision, .asignia-estado-disponible, .asignia-estado-asignado {
   background: var(--est-bg); border-color: var(--est-borde);
 }
 .asignia-estado-aceptado .asignia-estado-num, .asignia-estado-rechazado .asignia-estado-num,
 .asignia-estado-responder .asignia-estado-num, .asignia-estado-aceptado > span:nth-child(2),
 .asignia-estado-rechazado > span:nth-child(2), .asignia-estado-responder > span:nth-child(2),
 .asignia-estado-revision .asignia-estado-num, .asignia-estado-revision > span:nth-child(2),
-.asignia-estado-disponible .asignia-estado-num, .asignia-estado-disponible > span:nth-child(2) { color: var(--est-texto); }
+.asignia-estado-disponible .asignia-estado-num, .asignia-estado-disponible > span:nth-child(2),
+.asignia-estado-asignado .asignia-estado-num, .asignia-estado-asignado > span:nth-child(2) { color: var(--est-texto); }
 .asignia-estado-aceptado:hover, .asignia-estado-rechazado:hover, .asignia-estado-responder:hover,
-.asignia-estado-revision:hover, .asignia-estado-disponible:hover { filter: brightness(0.97); }
+.asignia-estado-revision:hover, .asignia-estado-disponible:hover,
+.asignia-estado-asignado:hover { filter: brightness(0.97); }
 /* Seleccionado: conserva el fondo de color y lleva el borde degradado de marca. */
 .asignia-estado-aceptado.activo, .asignia-estado-rechazado.activo, .asignia-estado-responder.activo,
-.asignia-estado-revision.activo, .asignia-estado-disponible.activo {
+.asignia-estado-revision.activo, .asignia-estado-disponible.activo, .asignia-estado-asignado.activo {
   border-color: transparent;
   background: linear-gradient(var(--est-bg), var(--est-bg)) padding-box,
               linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box,
