@@ -14,7 +14,7 @@ const TAMANO_LOTE = 150
 // (en `cause`) lleva `desde` y `parcial` para mostrar lo hecho y poder continuar.
 export async function processExcelUsuariosExistentes({ filas }, onProgreso, ctl = {}) {
     let vinculados = ctl.previo?.vinculados || 0
-    let pendientes = ctl.previo?.pendientes || 0
+    let historicos = ctl.previo?.historicos || 0
     const errores = [...(ctl.previo?.errores || [])]
     let i = ctl.desde || 0
     try {
@@ -26,15 +26,15 @@ export async function processExcelUsuariosExistentes({ filas }, onProgreso, ctl 
                 { headers: { Authorization: `Bearer ${awsAuth.getToken()}` } })
             const b = res.data.body
             vinculados += b.vinculados
-            pendientes += b.pendientes
+            historicos += b.historicos
             errores.push(...b.errores)
             onProgreso?.({ procesadas: Math.min(i + TAMANO_LOTE, filas.length), total: filas.length })
         }
 
-        return { vinculados, pendientes, errores, errorCount: errores.length, errorFileUrl: errores.length ? archivoDeErrores(errores) : null }
+        return { vinculados, historicos, errores, errorCount: errores.length, errorFileUrl: errores.length ? archivoDeErrores(errores) : null }
     } catch (error) {
         console.error(error)
-        Object.assign(error, { desde: i, parcial: { vinculados, pendientes, errores, errorCount: errores.length, procesadas: i } })
+        Object.assign(error, { desde: i, parcial: { vinculados, historicos, errores, errorCount: errores.length, procesadas: i } })
         const msg = error.response?.data?.body || error.response?.data?.message
         throw new Error(typeof msg === 'string' ? msg : (error.detenido ? 'Detenido' : 'Error al procesar el archivo'), { cause: error })
     }

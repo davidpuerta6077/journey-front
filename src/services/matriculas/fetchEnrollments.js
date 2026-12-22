@@ -16,7 +16,8 @@ export const fetchEnrollments = async () => {
       nombre: `${e.firstname || ''} ${e.lastname || ''}`.trim()
     }))
   } catch (e) {
-    console.error('Error fetching enrollments:', e.message)
-    return []
+    console.error(e)
+    // Se relanza: devolver [] hacía ver "no hay matrículas" cuando la API estaba caída.
+    throw new Error(e.response?.data?.body || 'Error al obtener las matrículas por sincronizar', { cause: e })
   }
 }
