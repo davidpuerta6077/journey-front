@@ -740,6 +740,10 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
   )
 }
 
+// El profesor ve sus cursos en el enlace por documento + correo: dato que falta en el curso, o ''.
+const datoFaltante = (c) => (!c.profesor_nombre ? ''
+  : [!c.profesor_documento && 'documento', !c.profesor_correo && 'correo'].filter(Boolean).join(' y '))
+
 export default function AsigniaAdmin() {
   // Permisos por capacidad (se combinan en el rol): asignia_view ver · asignia_load cargar/editar ·
   // asignia_postulaciones decidir postulaciones y liberar · asignia_config configuración · asignia_manage todo.
@@ -762,6 +766,7 @@ export default function AsigniaAdmin() {
   const [jornada, setJornada] = useState('')
   const [horarioF, setHorarioF] = useState({ dia: '', franja: '', horas: '' }) // día, franja y horas por semana
   const [busqueda, setBusqueda] = useState('')
+  const [soloFaltantes, setSoloFaltantes] = useState(false) // cursos cuyo profesor no los ve en su enlace
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(10)
   const [cargaAbierta, setCargaAbierta] = useState(null) // 'programacion' | 'profesores'
@@ -806,6 +811,8 @@ export default function AsigniaAdmin() {
     cursos.forEach(x => { const k = claveEstado(x); c[k] = (c[k] || 0) + 1 })
     return c
   }, [cursos])
+  const faltantes = useMemo(() => cursos.filter(datoFaltante), [cursos])
+  const profesFaltantes = new Set(faltantes.map(c => c.profesor_nombre)).size
   const sedes = useMemo(() => [...new Set(cursos.map(c => c.sede).filter(Boolean))].sort(), [cursos])
   const jornadas = useMemo(() => [...new Set(cursos.map(c => c.jornada).filter(Boolean))].sort(), [cursos])
   const horasOpciones = useMemo(() => horasDistintas(cursos), [cursos])
@@ -815,12 +822,13 @@ export default function AsigniaAdmin() {
     const q = busqueda.trim().toLowerCase()
     return cursos.filter(c =>
       (!estado || claveEstado(c) === estado) &&
+      (!soloFaltantes || datoFaltante(c)) &&
       (!sede || c.sede === sede) &&
       (!jornada || c.jornada === jornada) &&
       cumpleHorario(c, horarioF) &&
       (!q || [c.codigo, c.curso, c.programa, c.grupo, c.sede, c.profesor_nombre, c.profesor_documento, c.profesor_correo]
         .some(v => (v || '').toLowerCase().includes(q))))
-  }, [cursos, estado, sede, jornada, horarioF, busqueda])
+  }, [cursos, estado, soloFaltantes, sede, jornada, horarioF, busqueda])
   const { filtered: filtrados, colProps, anyFilter, clearFilters } = useColumnFilters(baseFiltrada, COL_GETTERS, () => setPage(1))
 
   const totalPages = Math.max(1, Math.ceil(filtrados.length / perPage))
@@ -828,9 +836,9 @@ export default function AsigniaAdmin() {
   const sel = useSeleccionLote(visibles)
 
   const filtrosPlegados = [sede, jornada, horarioF.dia, horarioF.franja, horarioF.horas].filter(Boolean).length
-  const hayFiltros = anyFilter || estado || sede || jornada || busqueda || Object.values(horarioF).some(Boolean)
-  const limpiarTodo = () => { clearFilters(); setEstado(''); setSede(''); setJornada(''); setHorarioF({ dia: '', franja: '', horas: '' }); setBusqueda(''); setPage(1) }
-  const cambiarPeriodo = (p) => { setData(null); setPage(1); setSede(''); setJornada(''); setHorarioF({ dia: '', franja: '', horas: '' }); cargar(p) }
+  const hayFiltros = anyFilter || estado || soloFaltantes || sede || jornada || busqueda || Object.values(horarioF).some(Boolean)
+  const limpiarTodo = () => { clearFilters(); setEstado(''); setSoloFaltantes(false); setSede(''); setJornada(''); setHorarioF({ dia: '', franja: '', horas: '' }); setBusqueda(''); setPage(1) }
+  const cambiarPeriodo = (p) => { setData(null); setPage(1); setSoloFaltantes(false); setSede(''); setJornada(''); setHorarioF({ dia: '', franja: '', horas: '' }); cargar(p) }
 
   // Registra en la pestaña Profesores a los de la programación ya cargada del periodo.
   const traerProfesores = async () => {
@@ -1021,6 +1029,15 @@ export default function AsigniaAdmin() {
             ))}
           </div>
 
+          {faltantes.length > 0 && (
+            <div className="asignia-aviso">
+              {profesFaltantes} profesor{profesFaltantes !== 1 ? 'es' : ''} no ve{profesFaltantes !== 1 ? 'n' : ''} {faltantes.length} curso{faltantes.length !== 1 ? 's' : ''} en su enlace porque al curso le falta el documento o el correo.{' '}
+              <button type="button" className="btn-secondary" aria-pressed={soloFaltantes} onClick={() => { setSoloFaltantes(v => !v); setPage(1) }}>
+                {soloFaltantes ? 'Ver todos' : 'Ver esos cursos'}
+              </button>
+            </div>
+          )}
+
           <div className="filters-bar asignia-filtros-prog">
             <div className="filter-input-wrapper">
               <Search size={15} className="filter-icon" />
@@ -1129,7 +1146,9 @@ export default function AsigniaAdmin() {
                       ) : <span className="pc-sec">Sin horario</span>}
                     </td>
                     <td data-label="Profesor">
-                      <CeldaProfesor nombre={c.profesor_nombre} documento={c.profesor_documento} correo={c.profesor_correo} vinculacion={c.profesor_vinculacion} coincidencia={c.coincidencia} />
+                      <CeldaProfesor nombre={c.profesor_nombre} documento={c.profesor_documento} correo={c.profesor_correo} vinculacion={c.profesor_vinculacion} coincidencia={c.coincidencia}>
+                        {datoFaltante(c) && <span className="pc-linea-libre"><MarcaAlerta grave texto={`Falta ${datoFaltante(c)}: no lo ve en su enlace`} title="Edita el curso y elige al profesor en «Elegir de la base de profesores»" /></span>}
+                      </CeldaProfesor>
                     </td>
                     <td data-label="Horas profesor" className="pc-num" title="Suma de horas semanales de los cursos asignados o aceptados del profesor en el periodo">
                       {c.horas_profesor === null ? <span className="pc-sec">—</span> : (
