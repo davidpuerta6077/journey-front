@@ -121,11 +121,13 @@
 @media (min-width: 769px) {
   .asignia-page table.asignia-tabla-prog { table-layout: fixed; width: 100%; }
   .asignia-tabla-prog col.pc-check { width: 40px; }
-  .asignia-tabla-prog col.pc-curso { width: 19%; }
-  .asignia-tabla-prog col.pc-agrupamiento { width: 136px; }
-  .asignia-tabla-prog col.pc-sede { width: 8%; }
-  .asignia-tabla-prog col.pc-horario { width: 15%; }
+  .asignia-tabla-prog col.pc-curso { width: 15%; }
+  .asignia-tabla-prog col.pc-agrupamiento { width: 124px; }
+  .asignia-tabla-prog col.pc-sicau { width: 140px; }
+  .asignia-tabla-prog col.pc-sede { width: 7%; }
+  .asignia-tabla-prog col.pc-horario { width: 13%; }
   /* Profesor sin ancho: toma lo que dejan las demás (nunca queda en 0). */
+  .asignia-tabla-prog td[data-label="Profesor"] .pc-principal { white-space: normal; }
   .asignia-tabla-prog col.pc-horas { width: 64px; }
   .asignia-tabla-prog col.pc-estado { width: 144px; }
   .asignia-tabla-prog col.pc-acciones { width: 132px; }
@@ -142,6 +144,20 @@
   .pc-sesion { grid-template-columns: auto auto auto; }
   .pc-hueco { display: none; }
 }
+
+/* Sincronización con SICAU: datos que llena el gestor en la fila y modal de envío. */
+.sicau-celda { gap: 6px; }
+.sicau-celda select, .sicau-celda input {
+  width: 100%; min-width: 0; min-height: 32px; padding: 4px 8px; font: inherit; font-size: 0.8rem;
+  color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-soft); border-radius: 0;
+}
+.sicau-celda :is(select, input):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.sicau-celda :disabled { color: var(--text-muted); cursor: not-allowed; }
+.sicau-opciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.sicau-progreso, .sicau-resultado { display: flex; flex-direction: column; gap: 8px; }
+.sicau-progreso-riel { height: 8px; background: var(--bg-surface-alt); border: 1px solid var(--border-soft); overflow: hidden; }
+.sicau-progreso-riel > div { height: 100%; background: linear-gradient(to right, #5b7cfa, #9b6cff); transition: width 0.3s ease; }
+.sicau-resultado summary { cursor: pointer; font-size: 0.88rem; }
 
 /* Coincidencias: la etiqueta misma abre el detalle, sin el triángulo que la descuadraba. */
 .pc-linea-libre summary { list-style: none; cursor: pointer; width: fit-content; }

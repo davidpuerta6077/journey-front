@@ -33,6 +33,8 @@ const CAMPOS_CURSO = [
 ]
 // Campos con sugerencias de lo ya usado en el periodo, para no crear variantes ("Nocturna" / "nocturna").
 const CON_SUGERENCIAS = ['sede', 'plan', 'nivel', 'jornada']
+// Jornadas del desplegable; se suman las demás que ya tenga el periodo.
+const JORNADAS = ['Diurna', 'Nocturna', 'Virtual', 'Remoto']
 const clave = (s) => String(s || '').replace(/^\s*\d+\s*-?\s*/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
 const OTRA = '__otra'
 const franjaVacia = () => ({ dia: '', aula: '', aulaTexto: '', bloque: '', ini: '', fin: '', hora: '' })
@@ -92,6 +94,7 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
 
   const sugerencias = useMemo(() => Object.fromEntries(CON_SUGERENCIAS.map(k => [k,
     [...new Set(cursosPeriodo.map(c => String(c[k] || '').trim()).filter(Boolean))].sort()])), [cursosPeriodo])
+  const jornadas = [...new Set([...JORNADAS, ...sugerencias.jornada, form.jornada].filter(Boolean))]
   const programasDep = useMemo(() => (cat?.programas || []).filter(p => !depId || String(p.departamento_id) === depId), [cat, depId])
   const asignaturasProg = useMemo(() => (cat?.asignaturas || []).filter(a => a.programas.some(p => String(p.id) === progId)), [cat, progId])
   const asignatura = (cat?.asignaturas || []).find(a => String(a.id) === asigId)
@@ -276,9 +279,18 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
             {CAMPOS_CURSO.map(([k, label]) => (
               <div key={k} className={`modal-field${k === 'espacio' ? ' asignia-form-ancho' : ''}`}>
                 <label htmlFor={`cur-${k}`}>{label}</label>
-                <input id={`cur-${k}`} type="text" maxLength={200} value={form[k]} onChange={set(k)}
-                  list={sugerencias[k]?.length ? `cur-${k}-lista` : undefined} autoComplete="off" />
-                {sugerencias[k]?.length > 0 && <datalist id={`cur-${k}-lista`}>{sugerencias[k].map(v => <option key={v} value={v} />)}</datalist>}
+                {k === 'jornada' ? (
+                  <SelectBuscable id="cur-jornada" aria-label="Jornada" value={form.jornada} onChange={set('jornada')}>
+                    <option value="">Elige la jornada</option>
+                    {jornadas.map(j => <option key={j} value={j}>{j}</option>)}
+                  </SelectBuscable>
+                ) : (
+                  <>
+                    <input id={`cur-${k}`} type="text" maxLength={200} value={form[k]} onChange={set(k)}
+                      list={sugerencias[k]?.length ? `cur-${k}-lista` : undefined} autoComplete="off" />
+                    {sugerencias[k]?.length > 0 && <datalist id={`cur-${k}-lista`}>{sugerencias[k].map(v => <option key={v} value={v} />)}</datalist>}
+                  </>
+                )}
               </div>
             ))}
           </div>
