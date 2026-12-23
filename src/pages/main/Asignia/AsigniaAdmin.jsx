@@ -1,12 +1,14 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Upload, Link2, Search, Users, Lock, LockOpen, UserMinus, CheckCircle2, XCircle, Download, CalendarDays, GraduationCap, UserPlus, Pencil, Trash2, Save, Plus, Table2, Settings, Inbox, RefreshCw, BookOpen, DoorOpen, BadgeCheck, SlidersHorizontal, List, LayoutGrid } from 'lucide-react'
+import { Upload, Link2, Search, Users, Lock, LockOpen, UserMinus, CheckCircle2, XCircle, Download, CalendarDays, GraduationCap, UserPlus, Pencil, Trash2, Save, Plus, Table2, Settings, Inbox, RefreshCw, BookOpen, DoorOpen, BadgeCheck, SlidersHorizontal, List, LayoutGrid, CloudUpload } from 'lucide-react'
 import AsigniaCalendario from './AsigniaCalendario'
 import AsigniaConfiguracion from './AsigniaConfiguracion'
 import CursosCatalogo from './CursosCatalogo'
 import AulasInventario from './AulasInventario'
 import ProgramacionModal from './ProgramacionModal'
 import CeldaProfesor from './CeldaProfesor'
+import SicauModal from './SicauModal'
+import CeldaSicau from './CeldaSicau'
 import CatalogoProfesores from './CatalogoProfesores'
 import { TIPO_CRUCE } from './calendario/calendarioUtil'
 import Paginacion from '../../../components/Paginacion'
@@ -41,6 +43,7 @@ import { listarSolicitudesHoras } from '../../../services/asignia/listarSolicitu
 import SolicitudesTutor from './SolicitudesTutor'
 import { listarRequerimientos } from '../../../services/asignia/listarRequerimientos'
 import { listarNiveles } from '../../../services/asignia/listarNiveles'
+import { listarTiposGrupo } from '../../../services/asignia/listarTiposGrupo'
 import '../../../styles/main/Sync/SyncMatriculas.css'
 import '../../../styles/main/Sync/SyncUsuariosP.css'
 import '../../../styles/main/Asignia/Asignia.css'
@@ -88,7 +91,21 @@ const COLUMNAS_EXPORT = [
   { label: 'Horas acumuladas del profesor', get: c => c.horas_profesor ?? '' },
   { label: 'Verificación', get: c => ESTADOS[claveEstado(c)]?.label },
   { label: 'Motivo de rechazo', get: c => c.motivo_rechazo || '' },
+  { label: 'Tipo de grupo', get: c => c.tipo_grupo || '' },
+  { label: 'Tipo de estudio', get: c => c.tipo_estudio },
+  { label: 'SICAU', get: c => c.sicau },
 ]
+
+// Sincronizado = SICAU recibió el curso (y su profesor, si tiene) y nada cambió después.
+const TIPOS_ESTUDIO = ['TECNOLOGICO', 'PROFESIONAL']
+const alDia = (fecha, c) => Boolean(fecha) && fecha >= c.updated_at
+function estadoSicau(c) {
+  const curso = alDia(c.sicau_curso_at, c)
+  const conProfesor = CUENTA_HORAS.includes(c.verificacion)
+  if (curso && (!conProfesor || alDia(c.sicau_profesor_at, c))) return 'Sincronizado'
+  if (curso) return 'Falta profesor'
+  return c.sicau_curso_at ? 'Con cambios' : 'Sin sincronizar'
+}
 
 // Filtros por columna (estilo Excel), mismo texto que se ve en la celda.
 const COL_GETTERS = {
@@ -104,6 +121,9 @@ const COL_GETTERS = {
   contratacion: c => (c.profesor_nombre ? c.profesor_vinculacion || 'Sin dato' : 'Vacante'),
   horas: c => (c.horas_profesor === null ? '—' : `${c.horas_profesor} h`),
   verificacion: c => ESTADOS[claveEstado(c)]?.label || c.verificacion,
+  tipoGrupo: c => c.tipo_grupo || 'Sin dato',
+  tipoEstudio: c => c.tipo_estudio || 'Sin dato',
+  sicau: c => c.sicau,
 }
 
 const COLUMNAS_PROF_EXPORT = [
@@ -819,6 +839,9 @@ export default function AsigniaAdmin() {
   const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'programacion'
   const setTab = (t) => setParams(t === 'programacion' ? {} : { tab: t }, { replace: true })
   const [data, setData] = useState(null) // null = cargando
+  const [tiposGrupo, setTiposGrupo] = useState([]) // de SICAU; vacío mientras no haya endpoint
+  const [sicauAbierto, setSicauAbierto] = useState(false)
+  useEffect(() => { listarTiposGrupo().then(r => setTiposGrupo(r.tipos)).catch((e) => alertError(e.message)) }, [])
   const [profesores, setProfesores] = useState([])
   const [periodo, setPeriodo] = useState('')
   const [estado, setEstado] = useState('')
@@ -864,8 +887,12 @@ export default function AsigniaAdmin() {
     const k = claveProfesor(c.profesor_documento, c.profesor_nombre)
     const horas = carga[k]?.horas || 0
     const nivel = nivelPorDoc[c.profesor_documento] || null
-    return { ...c, horas_profesor: k ? fmtHoras(horas) : null, nivel_profesor: nivel, alerta_horas: k ? alertaHoras(horas, nivel) : null }
-  }), [data, carga, nivelPorDoc])
+    return { ...c, horas_profesor: k ? fmtHoras(horas) : null, nivel_profesor: nivel, alerta_horas: k ? alertaHoras(horas, nivel) : null,
+      sicau: estadoSicau(c), tipo_grupo: tiposGrupo.find(t => t.id === c.tipo_grupo_id)?.nombre || (c.tipo_grupo_id && `ID ${c.tipo_grupo_id}`) }
+  }), [data, carga, nivelPorDoc, tiposGrupo])
+  const tiposEstudio = useMemo(() => [...new Set([...TIPOS_ESTUDIO, ...cursos.map(c => c.tipo_estudio).filter(Boolean)])].sort(), [cursos])
+  const datosSicauGuardados = (c) => setData(d => ({ ...d, cursos: d.cursos.map(x => (x.id === c.id
+    ? { ...x, tipo_estudio: c.tipo_estudio, tipo_grupo_id: c.tipo_grupo_id, updated_at: c.updated_at } : x)) }))
   const conteo = useMemo(() => {
     const c = {}
     cursos.forEach(x => { const k = claveEstado(x); c[k] = (c[k] || 0) + 1 })
@@ -1046,7 +1073,10 @@ export default function AsigniaAdmin() {
               <button className="btn-secondary" onClick={() => setProfNuevo(true)}><UserPlus size={15} /> Nuevo profesor</button>
             </>
           ) : (
-            <button className="btn-secondary" onClick={() => setCursoEdit('nuevo')}><Plus size={15} /> Nueva programación</button>
+            <>
+              {data?.periodo && <button className="btn-secondary" onClick={() => setSicauAbierto(true)}><CloudUpload size={15} /> Sincronizar con SICAU</button>}
+              <button className="btn-secondary" onClick={() => setCursoEdit('nuevo')}><Plus size={15} /> Nueva programación</button>
+            </>
           )}
           <button className="btn-primary" onClick={() => setCargaAbierta(tab)}>
             <Upload size={15} /> {esProf ? 'Cargar profesores' : 'Cargar programación'}
@@ -1149,7 +1179,7 @@ export default function AsigniaAdmin() {
             <table className="data-table asignia-tabla asignia-tabla-prog">
               <colgroup>
                 {puedeCargar && <col className="pc-check" />}
-                <col className="pc-curso" /><col className="pc-agrupamiento" /><col className="pc-sede" /><col className="pc-horario" />
+                <col className="pc-curso" /><col className="pc-agrupamiento" /><col className="pc-sicau" /><col className="pc-sede" /><col className="pc-horario" />
                 <col className="pc-col-profesor" /><col className="pc-horas" /><col className="pc-estado" /><col className="pc-acciones" />
               </colgroup>
               <thead>
@@ -1162,17 +1192,18 @@ export default function AsigniaAdmin() {
                   )}
                   <th><span className="pc-th-filtros"><ColumnFilter label="Curso" {...colProps('curso')} /><ColumnFilter label="Programa" {...colProps('programa')} /></span></th>
                   <th><ColumnFilter label="Agrupamiento" {...colProps('agrupamiento')} /></th>
+                  <th><span className="pc-th-filtros"><ColumnFilter label="Tipo de grupo" {...colProps('tipoGrupo')} /><ColumnFilter label="Tipo de estudio" {...colProps('tipoEstudio')} /></span></th>
                   <th><ColumnFilter label="Sede" {...colProps('sede')} /></th>
                   <th><ColumnFilter label="Horario" {...colProps('horario')} /></th>
                   <th><span className="pc-th-filtros"><ColumnFilter label="Profesor" {...colProps('profesor')} /><ColumnFilter label="Contratación" {...colProps('contratacion')} /></span></th>
                   <th className="pc-num"><ColumnFilter label="Horas" {...colProps('horas')} /></th>
-                  <th><ColumnFilter label="Estado" {...colProps('verificacion')} /></th>
+                  <th><span className="pc-th-filtros"><ColumnFilter label="Estado" {...colProps('verificacion')} /><ColumnFilter label="SICAU" {...colProps('sicau')} /></span></th>
                   <th className="pc-acciones-th">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {visibles.length === 0 ? (
-                  <tr><td colSpan={puedeCargar ? 9 : 8} className="asignia-sin-filas">No hay cursos con estos filtros.</td></tr>
+                  <tr><td colSpan={puedeCargar ? 10 : 9} className="asignia-sin-filas">No hay cursos con estos filtros.</td></tr>
                 ) : visibles.map(c => (
                   <tr key={c.id}>
                     {puedeCargar && (
@@ -1189,6 +1220,9 @@ export default function AsigniaAdmin() {
                       </div>
                     </td>
                     <td data-label="Agrupamiento">{c.agrupamiento || <span className="pc-sec">—</span>}</td>
+                    <td data-label="Tipo de grupo y de estudio">
+                      <CeldaSicau curso={c} tiposGrupo={tiposGrupo} puedeEditar={puedeCargar} onGuardado={datosSicauGuardados} />
+                    </td>
                     <td data-label="Sede">
                       <div className="pc-celda">
                         <span className="pc-linea pc-principal">{c.sede || '—'}</span>
@@ -1225,6 +1259,7 @@ export default function AsigniaAdmin() {
                       <div className="pc-celda">
                         <span className="pc-linea"><EstadoBadge estado={claveEstado(c)} /></span>
                         {c.verificacion === 'rechazado' && c.motivo_rechazo && <span className="pc-linea pc-sec" title={c.motivo_rechazo}>{c.motivo_rechazo}</span>}
+                        <span className="pc-linea pc-sec" title={`SICAU: ${c.sicau}`}>SICAU: {c.sicau.toLowerCase()}</span>
                       </div>
                     </td>
                     <td data-label="Acciones">
@@ -1291,6 +1326,8 @@ export default function AsigniaAdmin() {
         <ProgramacionModal curso={cursoEdit === 'nuevo' ? null : cursoEdit} periodoPorDefecto={periodo} profesores={profesores} cursosPeriodo={data?.cursos || []}
           onClose={() => setCursoEdit(null)} onGuardado={(p) => { cargar(p || periodo); cargarCatalogos(); setCalRecarga(n => n + 1) }} />
       )}
+      {sicauAbierto && <SicauModal periodo={data.periodo} cursos={data.cursos} onClose={() => setSicauAbierto(false)} onFin={() => cargar(data.periodo)} />}
+      <datalist id="sicau-tipos-estudio">{tiposEstudio.map(t => <option key={t} value={t} />)}</datalist>
       {postCurso && (
         <PostulacionesModal cursoId={postCurso} puedeDecidir={puedeDecidir} onClose={() => setPostCurso(null)} onCambio={() => cargar(periodo)} />
       )}
