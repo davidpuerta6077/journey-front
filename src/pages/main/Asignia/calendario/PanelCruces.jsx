@@ -44,7 +44,7 @@ export default function PanelCruces({ grupos, sesionesPorId, criterios = [], gra
       <p className="cruces-ayuda">
         {gActual === 'imposible'
           ? 'Un profesor o un salón no pueden estar en dos clases a la vez. Hay que mover una.'
-          : 'El mismo grupo (programa, nivel y jornada) tiene dos clases a la misma hora. Si una es electiva, está bien.'}
+          : 'El mismo grupo (programa, nivel, jornada y agrupamiento) tiene dos clases a la misma hora. Si una es electiva, está bien.'}
       </p>
 
       <div className="cruces-revision">

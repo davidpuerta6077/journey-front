@@ -8,6 +8,7 @@ import { registrarSolicitudHoras } from '../../../services/asignia/registrarSoli
 import { marcarSolicitudHoras } from '../../../services/asignia/marcarSolicitudHoras'
 import { alertError, toastExito } from '../../../services/alerts'
 import SelectBuscable from '../../../components/SelectBuscable'
+import { maxHoras } from './asigniaUtil'
 
 // Piezas de Mi cátedra compartidas entre la vista del líder y la del profesor:
 // indicador de coincidencias, avatar, requerimientos y alerta de horas por nivel.
@@ -356,7 +357,8 @@ const fecha = (v) => new Date(v).toLocaleDateString('es-CO', { day: 'numeric', m
 export function BarraCarga({ horas, cursos, nivel, alerta }) {
   const max = Number(nivel?.max_horas) || 0
   const pct = max ? Math.min(100, Math.round((horas / max) * 100)) : 0
-  const estado = alerta === 'minimo' ? 'Bajo el mínimo' : alerta === 'maximo' ? 'Cupo alcanzado' : null
+  const tope = maxHoras(nivel)
+  const estado = horas > tope ? `Pasa el máximo por ${fmt(horas - tope)} h` : alerta === 'minimo' ? 'Bajo el mínimo' : alerta === 'maximo' ? 'Cupo alcanzado' : null
   return (
     <div className="asignia-carga">
       <span>
@@ -369,7 +371,7 @@ export function BarraCarga({ horas, cursos, nivel, alerta }) {
           <span style={{ width: `${pct}%` }} />
         </span>
       )}
-      {estado && <span className={`asignia-carga-texto asignia-carga-${alerta}`}>{estado}</span>}
+      {estado && <span className={`asignia-carga-texto asignia-carga-${horas > tope ? 'maximo' : alerta}`}>{estado}</span>}
     </div>
   )
 }
