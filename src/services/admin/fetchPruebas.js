@@ -4,10 +4,12 @@ import awsAuth from '../AwsAuthService'
 
 const BASE = config.api_domain.url_base
 
-export const fetchPruebas = async () => {
+// Con `desde` (consultado_en de la respuesta anterior), los módulos sin cambios llegan sin sus pruebas.
+export const fetchPruebas = async (desde) => {
   try {
     const token = awsAuth.getToken()
     const res = await axios.get(`${BASE}/admin/pruebas`, {
+      params: { desde },
       headers: { Authorization: `Bearer ${token}` }
     })
     return res.data.body

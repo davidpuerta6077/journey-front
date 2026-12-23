@@ -4,10 +4,11 @@ import awsAuth from '../AwsAuthService'
 
 const BASE = config.api_domain.url_base
 
-export const ejecutarPruebas = async () => {
+// Sin módulo se ejecutan todas.
+export const ejecutarPruebas = async (modulo) => {
   try {
     const token = awsAuth.getToken()
-    const res = await axios.post(`${BASE}/admin/pruebas`, {}, {
+    const res = await axios.post(`${BASE}/admin/pruebas`, { modulo }, {
       headers: { Authorization: `Bearer ${token}` }
     })
     return res.data.body
