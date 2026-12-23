@@ -1,9 +1,8 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { Printer, Info } from 'lucide-react'
+import { Printer, Info, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { calendarioProfesor } from '../../../../services/asignia/calendarioProfesor'
 import CalendarioSemanal from './CalendarioSemanal'
 import BarraSemana from './BarraSemana'
-import PanelCruces from './PanelCruces'
 import ResumenCarga from './ResumenCarga'
 import DetalleSesionModal from './DetalleSesionModal'
 import {
@@ -76,7 +75,23 @@ export default function MiHorario({ ident, nombre }) {
         <button type="button" className="btn-secondary" onClick={() => window.print()}><Printer size={15} /> Imprimir horario</button>
       </div>
       <ResumenCarga carga={data.carga} semestre={data.semestre} />
-      <PanelCruces cruces={data.cruces} sesionesPorId={sesionesPorId} onIr={irACruce} />
+      {data.cruces.length === 0 ? (
+        <p className="cal-cruces-ok"><CheckCircle2 size={15} aria-hidden="true" />Sin cruces en tu horario.</p>
+      ) : (
+        <section className="cal-avisos cal-no-imprimir" aria-label="Cruces en tu horario">
+          <h3 className="cal-avisos-titulo"><AlertTriangle size={16} aria-hidden="true" /> {data.cruces.length === 1 ? 'Tienes un cruce' : `Tienes ${data.cruces.length} cruces`} en tu horario</h3>
+          <p className="asignia-ayuda">Son dos clases a la misma hora. Avísale al líder para que mueva una.</p>
+          <ul>
+            {data.cruces.map(c => (
+              <li key={c.id}>
+                <button type="button" className="cal-aviso-ir" onClick={() => irACruce(c)}>
+                  <strong>{c.dia} {c.inicio}–{c.fin}</strong>: {c.sesiones.map(id => describir(sesionesPorId.get(id))).join(' con ')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {avisos.length > 0 && (
         <section className="cal-avisos cal-no-imprimir" aria-label="Postulaciones que chocan con tu horario">
           <h3 className="cal-avisos-titulo"><Info size={16} aria-hidden="true" /> {avisos.length === 1 ? 'Una postulación choca' : `${avisos.length} postulaciones chocan`} con un curso que ya tienes asignado</h3>
