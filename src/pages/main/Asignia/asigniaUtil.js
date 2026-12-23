@@ -81,6 +81,10 @@ export function cumpleHorario(c, { dia, franja, horas }) {
     && (!dia || horario.some(h => h.dia === dia))
     && (!franja || horario.some(h => (!dia || h.dia === dia) && franjaDe(h.hora) === franja))
 }
+// Máximo de horas semanales: 19 para todos; el nivel académico puede bajarlo, no subirlo.
+// Misma regla que el servidor (journey-api, api/asignia/perfil.js maxHoras).
+export const maxHoras = (nivel) => Math.min(Number(nivel?.max_horas ?? 19), 19)
+
 // Alerta de horas por nivel académico: 'minimo' | 'maximo' | null.
 // Misma regla que el servidor (journey-api, api/asignia/perfil.js alertaHoras).
 export function alertaHoras(horas, nivel) {

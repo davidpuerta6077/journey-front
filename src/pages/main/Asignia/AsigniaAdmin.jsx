@@ -34,7 +34,7 @@ import { VerInduccion } from './InduccionDocente'
 import { liberarCurso } from '../../../services/asignia/liberarCurso'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import { usePermissions } from '../../../services/PermissionsContext'
-import { ESTADOS, ESTADO_POST, TONOS, claveEstado, horarioTexto, DIAS_SEMANA, FRANJAS, cumpleHorario, horasDistintas, alertaHoras } from './asigniaUtil'
+import { ESTADOS, ESTADO_POST, TONOS, claveEstado, horarioTexto, DIAS_SEMANA, FRANJAS, cumpleHorario, horasDistintas, alertaHoras, maxHoras } from './asigniaUtil'
 import { MarcaEstado, MarcaAlerta, CoincidenciaDetalle, AvatarProfesor, RequerimientosChecks, AlertaHoras, CopiarDato, BarraCarga } from './PerfilProfesor'
 import { listarSolicitudesHoras } from '../../../services/asignia/listarSolicitudesHoras'
 import SolicitudesTutor from './SolicitudesTutor'
@@ -76,6 +76,7 @@ const COLUMNAS_EXPORT = [
   { label: 'Código', get: c => c.codigo },
   { label: 'Curso', get: c => c.curso },
   { label: 'Grupo', get: c => c.grupo },
+  { label: 'Agrupamiento', get: c => c.agrupamiento || '' },
   { label: 'Jornada', get: c => c.jornada },
   { label: 'H. semana', get: c => c.horas_semana },
   { label: 'Días y horario', get: c => horarioTexto(c.horario) },
@@ -95,6 +96,7 @@ const COL_GETTERS = {
   codigo: c => c.codigo,
   curso: c => c.curso,
   grupo: c => c.grupo || '—',
+  agrupamiento: c => c.agrupamiento || '—',
   jornada: c => c.jornada || '—',
   horario: c => [...new Set((c.horario || []).map(h => h.dia))].join(', ') || '—',
   profesor: c => c.profesor_nombre || '—',
@@ -135,6 +137,7 @@ const COL_GETTERS_PROF = {
 
 // Filtros rápidos de la pestaña Profesores (lo que el líder revisa a diario).
 const RAPIDOS = [
+  { v: 'excede', label: 'Pasan el máximo de horas', cumple: p => p.horasNum > maxHoras(p.nivel) },
   { v: 'minimo', label: 'Bajo el mínimo de horas', cumple: p => p.alerta === 'minimo' },
   { v: 'induccion', label: 'Sin certificado Tutor Virtual', cumple: p => !p.induccion_realizada },
   { v: 'habilidades', label: 'Sin habilidades', cumple: p => !(p.habilidades || []).length },
@@ -629,8 +632,12 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
       .filter(p => !cumple || cumple(p))
   }, [filas, busqueda, rapido])
   const { filtered, colProps, anyFilter, clearFilters } = useColumnFilters(base, COL_GETTERS_PROF, () => setPage(1))
+  const [orden, setOrden] = useState('') // '' = por nombre · 'menos' · 'mas' (horas del periodo)
+  const ordenados = useMemo(() => (orden
+    ? [...filtered].sort((a, b) => (orden === 'menos' ? a.horasNum - b.horasNum : b.horasNum - a.horasNum))
+    : filtered), [filtered, orden])
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage))
-  const visibles = filtered.slice((page - 1) * perPage, page * perPage)
+  const visibles = ordenados.slice((page - 1) * perPage, page * perPage)
 
   const quitar = async (p) => {
     const ok = await confirmAccion({
@@ -669,7 +676,7 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
             value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPage(1) }} aria-label="Buscar profesor" />
         </div>
         {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
-        <ExportMenu title="Mi cátedra profesores" columns={COLUMNAS_PROF_EXPORT} rows={filtered} allRows={filas} />
+        <ExportMenu title="Mi cátedra profesores" columns={COLUMNAS_PROF_EXPORT} rows={ordenados} allRows={filas} />
         <span className="results-count">{filtered.length} profesor{filtered.length !== 1 ? 'es' : ''}</span>
       </div>
       <div className="asignia-rapidos" role="group" aria-label="Ver solo">
@@ -678,6 +685,13 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
           <button key={r.v} type="button" className={`asignia-rapido${rapido === r.v ? ' activo' : ''}`} aria-pressed={rapido === r.v}
             onClick={() => { setRapido(x => (x === r.v ? null : r.v)); setPage(1) }}>
             {r.label} · {filas.filter(r.cumple).length}
+          </button>
+        ))}
+        <span className="asignia-dato">Ordenar:</span>
+        {[['menos', 'Menos horas primero'], ['mas', 'Más horas primero']].map(([v, label]) => (
+          <button key={v} type="button" className={`asignia-rapido${orden === v ? ' activo' : ''}`} aria-pressed={orden === v}
+            onClick={() => { setOrden(x => (x === v ? '' : v)); setPage(1) }}>
+            {label}
           </button>
         ))}
       </div>
@@ -1089,7 +1103,7 @@ export default function AsigniaAdmin() {
             <table className="data-table asignia-tabla asignia-tabla-prog">
               <colgroup>
                 {puedeCargar && <col className="pc-check" />}
-                <col className="pc-curso" /><col className="pc-sede" /><col className="pc-horario" />
+                <col className="pc-curso" /><col className="pc-agrupamiento" /><col className="pc-sede" /><col className="pc-horario" />
                 <col className="pc-col-profesor" /><col className="pc-horas" /><col className="pc-estado" /><col className="pc-acciones" />
               </colgroup>
               <thead>
@@ -1101,6 +1115,7 @@ export default function AsigniaAdmin() {
                     </th>
                   )}
                   <th><span className="pc-th-filtros"><ColumnFilter label="Curso" {...colProps('curso')} /><ColumnFilter label="Programa" {...colProps('programa')} /></span></th>
+                  <th><ColumnFilter label="Agrupamiento" {...colProps('agrupamiento')} /></th>
                   <th><ColumnFilter label="Sede" {...colProps('sede')} /></th>
                   <th><ColumnFilter label="Horario" {...colProps('horario')} /></th>
                   <th><span className="pc-th-filtros"><ColumnFilter label="Profesor" {...colProps('profesor')} /><ColumnFilter label="Contratación" {...colProps('contratacion')} /></span></th>
@@ -1111,7 +1126,7 @@ export default function AsigniaAdmin() {
               </thead>
               <tbody>
                 {visibles.length === 0 ? (
-                  <tr><td colSpan={puedeCargar ? 8 : 7} className="asignia-sin-filas">No hay cursos con estos filtros.</td></tr>
+                  <tr><td colSpan={puedeCargar ? 9 : 8} className="asignia-sin-filas">No hay cursos con estos filtros.</td></tr>
                 ) : visibles.map(c => (
                   <tr key={c.id}>
                     {puedeCargar && (
@@ -1127,6 +1142,7 @@ export default function AsigniaAdmin() {
                         <span className="pc-linea pc-sec" title={[c.programa, c.plan && `Plan ${c.plan}`, c.horas_semana && `${c.horas_semana} h/sem`, c.agrupamiento && `agrupamiento ${c.agrupamiento}`].filter(Boolean).join(', ')}>{c.programa || '—'}</span>
                       </div>
                     </td>
+                    <td data-label="Agrupamiento">{c.agrupamiento || <span className="pc-sec">—</span>}</td>
                     <td data-label="Sede">
                       <div className="pc-celda">
                         <span className="pc-linea pc-principal">{c.sede || '—'}</span>
