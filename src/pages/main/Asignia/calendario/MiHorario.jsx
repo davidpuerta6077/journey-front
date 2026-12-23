@@ -20,7 +20,7 @@ export default function MiHorario({ ident, nombre }) {
   const clave = `${ident.documento}|${ident.correo}`
   const [lunes, setLunes] = useState(null)
   const [modo, setModo] = useState(() => (window.matchMedia('(max-width: 768px)').matches ? 'dia' : 'semana'))
-  const [diaNum, setDiaNum] = useState(() => Math.min(diaSemana(hoy), 6))
+  const [diaNum, setDiaNum] = useState(() => diaSemana(hoy))
   const [enfocado, setEnfocado] = useState(null)
   const [detalle, setDetalle] = useState(null)
   const refs = useRef(new Map())

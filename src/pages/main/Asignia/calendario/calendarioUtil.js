@@ -9,6 +9,7 @@ export const DIAS_CAL = [
   { num: 4, nombre: 'Jueves', corto: 'Jue' },
   { num: 5, nombre: 'Viernes', corto: 'Vie' },
   { num: 6, nombre: 'Sábado', corto: 'Sáb' },
+  { num: 7, nombre: 'Domingo', corto: 'Dom' },
 ]
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
@@ -53,10 +54,10 @@ export function semanasDelSemestre(semestre) {
   return out
 }
 
-// "9 – 14 de marzo de 2026", "30 de marzo – 4 de abril de 2026", "28 dic 2026 – 2 ene 2027"
+// "9 – 15 de marzo de 2026", "30 de marzo – 5 de abril de 2026", "28 dic 2026 – 3 ene 2027"
 export function rangoSemana(lunes) {
   const a = fecha(lunes)
-  const b = fecha(sumarDias(lunes, 5))
+  const b = fecha(sumarDias(lunes, 6))
   const [da, ma, ya] = [a.getUTCDate(), a.getUTCMonth(), a.getUTCFullYear()]
   const [db, mb, yb] = [b.getUTCDate(), b.getUTCMonth(), b.getUTCFullYear()]
   if (ya !== yb) return `${da} ${MESES_CORTOS[ma]} ${ya} – ${db} ${MESES_CORTOS[mb]} ${yb}`
@@ -196,7 +197,7 @@ export function aulasLibres(todas, sede, diaNum, ini, fin) {
   return [...deSede].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }))
 }
 
-// Franjas libres del profesor cada día (lunes a sábado) dentro de la jornada, de al menos `dur` minutos.
+// Franjas libres del profesor cada día (lunes a domingo) dentro de la jornada, de al menos `dur` minutos.
 export function huecosProfesor(todas, documento, dur, jIni, jFin) {
   const suyas = todas.filter(s => s.profesor_documento === documento)
   return DIAS_CAL.map(d => {
