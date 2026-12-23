@@ -40,6 +40,7 @@ import AdminRoles from './pages/main/Admin/AdminRoles'
 import AdminModulos from './pages/main/Admin/AdminModulos'
 import AdminPermisos from './pages/main/Admin/AdminPermisos'
 import AdminLogs from './pages/main/Admin/AdminLogs'
+import AdminPruebas from './pages/main/Admin/AdminPruebas'
 import IntegracionApis from './pages/main/Integracion/IntegracionApis'
 import Reportes from './pages/main/Reportes/Reportes'
 import FormulariosList from './pages/main/Formularios/FormulariosList'
@@ -262,6 +263,11 @@ function App() {
           <Route path="admin/logs" element={
             <PrivateRoute submoduleCode="admin_logs">
               <AdminLogs />
+            </PrivateRoute>
+          } />
+          <Route path="admin/pruebas" element={
+            <PrivateRoute submoduleCode="admin_tests">
+              <AdminPruebas />
             </PrivateRoute>
           } />
           <Route path="admin/integracion/apis" element={
