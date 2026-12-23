@@ -7,18 +7,57 @@ import '../../../styles/main/Admin/AdminPruebas.css'
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
 
 // La conclusión que se lee primero: qué pasó y qué significa.
-function conclusion(datos, modulosConFalla) {
+function conclusion(datos) {
   if (!datos.disponible) return { tono: 'neutro', titulo: 'Desactivadas en producción', texto: 'Las pruebas se ejecutan en local y en el ambiente de pruebas, antes de publicar.' }
-  if (datos.estado === 'ejecutando') return { tono: 'espera', titulo: 'Revisando las reglas…', texto: `${datos.avance ? `Va en el ${datos.avance} %. ` : ''}En el servidor puede tardar varios minutos. Puedes salir de esta página y volver luego a ver el resultado.` }
-  if (datos.estado === 'error') return { tono: 'falla', titulo: 'No se pudo hacer la revisión', texto: datos.error }
-  if (datos.estado !== 'terminado') return { tono: 'neutro', titulo: 'Aún no hay resultados', texto: 'Ejecuta las pruebas para saber si las reglas del sistema siguen funcionando.' }
-  const { fallidas, pendientes = 0 } = datos.totales
-  const porCorregir = pendientes ? ` Hay ${plural(pendientes, 'punto', 'puntos')} por corregir que ya se conocían.` : ''
-  if (!fallidas) return { tono: 'bien', titulo: 'Ninguna regla se rompió', texto: `Las reglas revisadas dieron el resultado esperado.${porCorregir}` }
+  const { modulos } = datos
+  if (datos.estado === 'ejecutando') {
+    const actual = modulos.find((m) => m.situacion === 'revisando')
+    const listos = modulos.filter((m) => ['terminado', 'error'].includes(m.situacion)).length
+    return {
+      tono: 'espera',
+      titulo: actual ? `Revisando ${actual.modulo}…` : 'Revisando las reglas…',
+      texto: datos.alcance
+        ? 'Los demás módulos conservan su último resultado.'
+        : `Van ${listos} de ${modulos.length} módulos. Cada resultado aparece abajo apenas termina. Puedes salir de esta página y volver luego.`,
+    }
+  }
+  if (datos.estado !== 'terminado') return { tono: 'neutro', titulo: 'Aún no hay resultados', texto: 'Ejecuta todas las pruebas, o solo las del módulo que cambiaste, para saber si las reglas del sistema siguen funcionando.' }
+  const { fallidas, pendientes } = datos.totales
+  const conFalla = modulos.filter((m) => cuantas(m.pruebas, 'fallida'))
+  const sinTerminar = modulos.filter((m) => m.situacion === 'error').length
+  const sinRevisar = modulos.filter((m) => m.situacion === 'sin_ejecutar').length
+  const notas = [
+    sinTerminar && fallidas > 0 && `La revisión de ${plural(sinTerminar, 'módulo', 'módulos')} no terminó.`,
+    sinRevisar > 0 && `Falta revisar ${plural(sinRevisar, 'módulo', 'módulos')}.`,
+    pendientes > 0 && `Hay ${plural(pendientes, 'punto', 'puntos')} por corregir que ya se conocían.`,
+  ].filter(Boolean).map((t) => ` ${t}`).join('')
+  if (fallidas) {
+    return {
+      tono: 'falla',
+      titulo: `${plural(fallidas, 'prueba falló', 'pruebas fallaron')} en ${conFalla.length === 1 ? conFalla[0].modulo : `${conFalla.length} módulos`}`,
+      texto: `Revísalo antes de publicar.${notas}`,
+    }
+  }
+  if (sinTerminar) return { tono: 'falla', titulo: `No se pudo revisar ${plural(sinTerminar, 'módulo', 'módulos')}`, texto: `No significa que una regla esté dañada: la revisión no alcanzó a terminar. Abre el módulo para ver el motivo o ejecútalo de nuevo.${notas}` }
+  if (sinRevisar) return { tono: 'neutro', titulo: 'Lo revisado está en orden', texto: `Ninguna regla se rompió en lo que se ejecutó.${notas}` }
+  return { tono: 'bien', titulo: 'Ninguna regla se rompió', texto: `Las reglas revisadas dieron el resultado esperado.${notas}` }
+}
+
+// Grupo de la lista en el que va cada módulo según su último resultado.
+const GRUPOS = ['Con fallas', 'No terminaron', 'Por corregir', 'Todo en orden', 'Sin revisar']
+function grupoDe({ situacion, pruebas }) {
+  if (situacion === 'error') return 'No terminaron'
+  if (cuantas(pruebas, 'fallida')) return 'Con fallas'
+  if (cuantas(pruebas, 'pendiente')) return 'Por corregir'
+  return pruebas.length ? 'Todo en orden' : 'Sin revisar'
+}
+
+// Los módulos que no han cambiado llegan sin sus pruebas: se conservan las que ya estaban en pantalla.
+function unir(previo, nuevo) {
+  const antes = new Map((previo?.modulos || []).map((m) => [m.modulo, m]))
   return {
-    tono: 'falla',
-    titulo: `${plural(fallidas, 'prueba falló', 'pruebas fallaron')} en ${modulosConFalla.length === 1 ? modulosConFalla[0].modulo : `${modulosConFalla.length} módulos`}`,
-    texto: `Revísalo antes de publicar.${porCorregir}`,
+    ...nuevo,
+    modulos: (nuevo.modulos || []).map((m) => (m.sin_cambios ? { ...m, pruebas: antes.get(m.modulo)?.pruebas || [], revisa: antes.get(m.modulo)?.revisa || {} } : m)),
   }
 }
 
@@ -167,28 +206,47 @@ function Tema({ tema, pruebas, revisa, abiertoAlInicio }) {
 const cuantas = (pruebas, estado) => pruebas.filter((p) => p.estado === estado).length
 
 // Dentro del módulo van primero los problemas; lo que está bien queda agrupado por tema.
-function Modulo({ modulo, descripcion, revisa, pruebas, visibles, filtrando, parcial }) {
-  const [abierto, setAbierto] = useState(false)
-  const mostrar = abierto || filtrando
+function EstadoModulo({ situacion, avance, pruebas, visibles, parcial }) {
   const fallidas = cuantas(pruebas, 'fallida')
   const pendientes = cuantas(pruebas, 'pendiente')
+  if (situacion === 'revisando') return <span className="es-revisando"><Loader2 size={15} className="pruebas-girar" aria-hidden="true" /> Revisando{avance ? ` ${avance} %` : '…'}</span>
+  if (situacion === 'en_espera') return <span className="pruebas-dato"><Clock size={14} aria-hidden="true" /> En espera</span>
+  if (situacion === 'error') return <span className="es-fallida">No terminó</span>
+  if (!pruebas.length) return <span className="pruebas-dato">Sin revisar</span>
+  if (parcial || (!fallidas && !pendientes)) return <span className="es-aprobada"><Check size={15} aria-hidden="true" /> {plural(visibles.length, 'prueba', 'pruebas')}</span>
+  return (
+    <>
+      {fallidas > 0 && <span className="es-fallida">{plural(fallidas, 'falló', 'fallaron')}</span>}
+      {pendientes > 0 && <span className="es-pendiente">{pendientes} por corregir</span>}
+    </>
+  )
+}
+
+function Modulo({ modulo, descripcion, situacion, avance, error, revisa, pruebas, visibles, filtrando, parcial, ocupado, onEjecutar }) {
+  const [abierto, setAbierto] = useState(false)
+  const vacio = !visibles.length && !error
+  const mostrar = (abierto || filtrando) && !vacio
   const problemas = ['fallida', 'pendiente'].flatMap((e) => visibles.filter((p) => p.estado === e))
   const resto = visibles.filter((p) => !problemas.includes(p))
   const temas = [...new Set(resto.map((p) => p.tema || p.archivo))]
   return (
     <div className={`pruebas-modulo${mostrar ? ' abierto' : ''}`}>
-      <h4><button type="button" className="pruebas-modulo-boton" aria-expanded={mostrar} disabled={filtrando} onClick={() => setAbierto(!abierto)}>
-        <span className="pruebas-modulo-nombre">{modulo}</span>
-        <span className="pruebas-modulo-descripcion">{descripcion}</span>
-        <span className="pruebas-modulo-estado">
-          {!parcial && fallidas > 0 && <span className="es-fallida">{plural(fallidas, 'falló', 'fallaron')}</span>}
-          {!parcial && pendientes > 0 && <span className="es-pendiente">{pendientes} por corregir</span>}
-          {(parcial || (!fallidas && !pendientes)) && <span className="pruebas-dato">{plural(visibles.length, 'prueba', 'pruebas')}</span>}
-        </span>
-        <ChevronDown size={18} className="pruebas-flecha" aria-hidden="true" />
-      </button></h4>
+      <div className="pruebas-modulo-fila">
+        <h4><button type="button" className="pruebas-modulo-boton" aria-expanded={mostrar} disabled={filtrando || vacio} onClick={() => setAbierto(!abierto)}>
+          <span className="pruebas-modulo-nombre">{modulo}</span>
+          <span className="pruebas-modulo-descripcion">{descripcion}</span>
+          <span className="pruebas-modulo-estado">
+            <EstadoModulo situacion={situacion} avance={avance} pruebas={pruebas} visibles={visibles} parcial={parcial} />
+          </span>
+          <ChevronDown size={18} className="pruebas-flecha" aria-hidden="true" />
+        </button></h4>
+        <button type="button" className="pruebas-ejecutar" disabled={ocupado} aria-label={`Ejecutar solo ${modulo}`} title={`Ejecutar solo ${modulo}`} onClick={() => onEjecutar(modulo)}>
+          <Play size={14} aria-hidden="true" /> Ejecutar
+        </button>
+      </div>
       {mostrar && (
         <div className="pruebas-modulo-detalle">
+          {error && <pre className="pruebas-error">{error}</pre>}
           {problemas.length > 0 && <Lista pruebas={problemas} revisa={revisa} />}
           {temas.map((t) => (
             <Tema
@@ -217,11 +275,13 @@ export default function AdminPruebas() {
   useEffect(() => {
     let activo = true
     let timer
+    let desde
     const consultar = async () => {
       try {
-        const r = await fetchPruebas()
+        const r = await fetchPruebas(desde)
         if (!activo) return
-        setDatos(r)
+        desde = r.consultado_en
+        setDatos((previo) => unir(previo, r))
         setError('')
         if (r.estado === 'ejecutando') timer = setTimeout(consultar, 2000)
       } catch (err) {
@@ -232,11 +292,11 @@ export default function AdminPruebas() {
     return () => { activo = false; clearTimeout(timer) }
   }, [intento])
 
-  const ejecutar = async () => {
+  const ejecutar = async (modulo) => {
     setIniciando(true)
     setError('')
     try {
-      setDatos(await ejecutarPruebas())
+      setDatos(unir(null, await ejecutarPruebas(modulo)))
       setIntento((n) => n + 1)
     } catch (err) {
       setError(err.message)
@@ -245,26 +305,24 @@ export default function AdminPruebas() {
     }
   }
 
-  const terminado = datos?.estado === 'terminado'
   const ejecutando = datos?.estado === 'ejecutando'
-  const conFalla = terminado ? datos.modulos.filter((m) => m.pruebas.some((p) => p.estado === 'fallida')) : []
+  const modulos = datos?.disponible ? datos.modulos : []
+  const totales = datos?.totales
   const texto = buscado.trim().toLowerCase()
   // Si tras otra ejecución ya no hay pruebas del estado elegido, se muestran todas.
-  const activo = terminado && datos.modulos.some((m) => cuantas(m.pruebas, filtro)) ? filtro : ''
-  const encontrados = (terminado ? datos.modulos : [])
+  const activo = modulos.some((m) => cuantas(m.pruebas, filtro)) ? filtro : ''
+  const encontrados = modulos
     .map((m) => ({
       ...m,
       visibles: m.pruebas.filter((p) => (!activo || p.estado === activo)
         && (!texto || [m.modulo, p.tema || '', p.nombre, p.archivo, ...(m.revisa[p.archivo] || [])].some((t) => t.toLowerCase().includes(texto)))),
     }))
-    .filter((m) => m.visibles.length > 0)
-  const conPendiente = encontrados.filter((m) => !conFalla.some((f) => f.modulo === m.modulo) && cuantas(m.pruebas, 'pendiente'))
-  const grupos = activo ? [['', encontrados]] : [
-    ['Con fallas', encontrados.filter((m) => conFalla.some((f) => f.modulo === m.modulo))],
-    ['Por corregir', conPendiente],
-    ['Todo en orden', encontrados.filter((m) => !cuantas(m.pruebas, 'fallida') && !cuantas(m.pruebas, 'pendiente'))],
-  ].filter(([, lista]) => lista.length > 0)
-  const resumen = datos && conclusion(datos, conFalla)
+    .filter((m) => m.visibles.length > 0 || (!activo && !m.pruebas.length && m.modulo.toLowerCase().includes(texto)))
+  // Mientras se ejecutan todos no se agrupan, para que las filas no salten de lugar.
+  const grupos = activo || (ejecutando && !datos.alcance) || datos?.estado === 'sin_ejecutar'
+    ? [['', encontrados]]
+    : GRUPOS.map((g) => [g, encontrados.filter((m) => grupoDe(m) === g)]).filter(([, lista]) => lista.length > 0)
+  const resumen = datos && conclusion(datos)
 
   return (
     <div className="sync-page pruebas-page">
@@ -293,31 +351,32 @@ export default function AdminPruebas() {
               {resumen.titulo}
             </h3>
             <p>{resumen.texto}</p>
+            {ejecutando && <progress className="pruebas-avance" max="100" value={datos.avance} aria-label="Avance de la revisión" />}
             {datos.iniciado_en && !ejecutando && (
               <p className="pruebas-fecha">
                 Última revisión: {new Date(datos.iniciado_en).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' })}
-                {datos.iniciado_por ? `, por ${datos.iniciado_por}` : ''}
+                {datos.alcance ? `, solo ${datos.alcance}` : ''}{datos.iniciado_por ? `, por ${datos.iniciado_por}` : ''}
               </p>
             )}
           </div>
           {datos.disponible && (
-            <button type="button" className="btn-primary" onClick={ejecutar} disabled={ejecutando || iniciando}>
-              <Play size={16} /> {ejecutando ? 'Ejecutando…' : 'Ejecutar pruebas'}
+            <button type="button" className="btn-primary" onClick={() => ejecutar()} disabled={ejecutando || iniciando}>
+              <Play size={16} /> {ejecutando ? 'Ejecutando…' : 'Ejecutar todas'}
             </button>
           )}
         </section>
       )}
 
-      {terminado && (
+      {modulos.length > 0 && (
         <section className="pruebas-seccion">
           <div className="pruebas-filtros">
-            <div className="pruebas-estados" role="group" aria-label="Mostrar pruebas">
-              {FILTROS.filter(([valor, , total]) => !valor || datos.totales[total] > 0).map(([valor, nombre, total]) => (
+            {totales?.total > 0 && <div className="pruebas-estados" role="group" aria-label="Mostrar pruebas">
+              {FILTROS.filter(([valor, , total]) => !valor || totales[total] > 0).map(([valor, nombre, total]) => (
                 <button key={nombre} type="button" className={valor ? `es-${valor}` : ''} aria-pressed={activo === valor} onClick={() => setFiltro(valor)}>
-                  {nombre} <b>{datos.totales[total]}</b>
+                  {nombre} <b>{totales[total]}</b>
                 </button>
               ))}
-            </div>
+            </div>}
             <input
               type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Buscar una app, regla o ruta" aria-label="Buscar una app, regla o ruta"
@@ -327,11 +386,11 @@ export default function AdminPruebas() {
             <div key={titulo} className="pruebas-grupo">
               {titulo && <h3>{titulo}</h3>}
               <div className="pruebas-modulos">
-                {lista.map((m) => <Modulo key={`${datos.iniciado_en}-${m.modulo}`} {...m} parcial={Boolean(texto || activo)} filtrando={Boolean(texto) || ['fallida', 'pendiente'].includes(activo)} />)}
+                {lista.map((m) => <Modulo key={m.modulo} {...m} ocupado={ejecutando || iniciando} onEjecutar={ejecutar} parcial={Boolean(texto || activo)} filtrando={Boolean(texto) || ['fallida', 'pendiente'].includes(activo)} />)}
               </div>
             </div>
           ))}
-          {encontrados.length === 0 && <p className="pruebas-vacio">Ninguna prueba coincide con «{busqueda}».</p>}
+          {encontrados.length === 0 && <p className="pruebas-vacio">Nada coincide con «{busqueda}».</p>}
           <p className="pruebas-nota">
             Las pruebas usan datos simulados: revisan las reglas del código, no la conexión real con la base de datos ni con Moodle.
           </p>
