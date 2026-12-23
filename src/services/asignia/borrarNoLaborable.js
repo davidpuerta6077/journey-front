@@ -11,7 +11,7 @@ export const borrarNoLaborable = async (fecha) => {
     return res.data?.body
   } catch (error) {
     console.error(error)
-    const e = new Error(error.response?.data?.body || error.response?.data?.message || 'No se pudo borrar el día no laborable', { cause: error })
+    const e = new Error(error.response?.data?.body || error.response?.data?.message || 'No se pudo borrar el festivo o día institucional', { cause: error })
     e.status = error.response?.status
     throw e
   }

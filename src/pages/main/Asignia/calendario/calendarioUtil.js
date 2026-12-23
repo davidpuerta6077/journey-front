@@ -67,23 +67,28 @@ export function rangoSemana(lunes) {
 export const fechaCorta = (s) => { const d = fecha(s); return `${d.getUTCDate()} ${MESES_CORTOS[d.getUTCMonth()]}` }
 export const fechaLarga = (s) => { const d = fecha(s); return `${DIAS_CAL[(d.getUTCDay() || 7) - 1]?.nombre || 'Domingo'} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]} de ${d.getUTCFullYear()}` }
 
-// { 'YYYY-MM-DD': { nombre, tipo: 'festivo'|'institucional'|'semana' } } de los días sin clase.
+// { 'YYYY-MM-DD': { nombre, tipo: 'festivo'|'semana' } } de los días sin clase.
 export function diasSinClase(noLaborables = [], semanas = []) {
   const m = {}
   for (const s of semanas) {
     if (s.sin_clase === false) continue
     for (let d = s.fecha_inicio; d <= s.fecha_fin; d = sumarDias(d, 1)) m[d] = { nombre: s.nombre, tipo: 'semana' }
   }
-  for (const n of noLaborables) if (n.activo !== false) m[n.fecha] = { nombre: n.nombre, tipo: n.tipo }
+  for (const n of noLaborables) if (n.activo !== false && n.tipo !== 'institucional') m[n.fecha] = { nombre: n.nombre, tipo: n.tipo }
   return m
 }
 
-// Semanas marcadas pero con clase (p. ej. parciales): { 'YYYY-MM-DD': nombre }.
-export function diasMarcados(semanas = []) {
+// Días marcados pero con clase: semanas especiales (p. ej. parciales) y días
+// institucionales (avisos, p. ej. una entrega): { 'YYYY-MM-DD': texto }.
+export function diasMarcados(semanas = [], noLaborables = []) {
   const m = {}
   for (const s of semanas) {
     if (s.sin_clase !== false) continue
     for (let d = s.fecha_inicio; d <= s.fecha_fin; d = sumarDias(d, 1)) m[d] = s.nombre
+  }
+  for (const n of noLaborables) {
+    if (n.activo === false || n.tipo !== 'institucional') continue
+    m[n.fecha] = [`Institucional: ${n.nombre}`, m[n.fecha]].filter(Boolean).join(' · ')
   }
   return m
 }

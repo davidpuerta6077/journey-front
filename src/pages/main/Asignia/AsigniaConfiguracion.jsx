@@ -275,8 +275,8 @@ function NoLaborables({ anioInicial, anios: aniosDisponibles, puedeEditar }) {
 
   return (
     <section className="cal-config-bloque">
-      <h3>Festivos y días no laborables</h3>
-      <p className="asignia-ayuda">Esos días se sombrean en el calendario, no se dibujan clases y se descuentan de las horas del semestre. Un festivo editado o desactivado a mano ya no se recalcula.</p>
+      <h3>Festivos y días institucionales</h3>
+      <p className="asignia-ayuda">Un festivo se sombrea en el calendario, no tiene clases y se descuenta de las horas del semestre. Un día institucional es un aviso para los profesores (por ejemplo, una entrega): sale en el calendario con su nombre y las clases siguen. Un festivo editado o desactivado a mano ya no se recalcula.</p>
       <div className="cal-config-fila">
         <div className="modal-field"><label htmlFor="nl-anio">Año</label>
           <select id="nl-anio" value={anio} onChange={(e) => setAnio(Number(e.target.value))}>{anios.map(a => <option key={a} value={a}>{a}</option>)}</select>
@@ -286,7 +286,7 @@ function NoLaborables({ anioInicial, anios: aniosDisponibles, puedeEditar }) {
       {puedeEditar && (
         <form className="cal-config-fila" onSubmit={guardar}>
           <div className="modal-field"><label htmlFor="nl-fecha">Fecha</label><input id="nl-fecha" type="date" required value={form.fecha} onChange={set('fecha')} disabled={form.editando} /></div>
-          <div className="modal-field cal-config-ancho"><label htmlFor="nl-nombre">Nombre</label><input id="nl-nombre" required maxLength={120} value={form.nombre} onChange={set('nombre')} placeholder="Ej. Día de la institución" /></div>
+          <div className="modal-field cal-config-ancho"><label htmlFor="nl-nombre">Nombre</label><input id="nl-nombre" required maxLength={120} value={form.nombre} onChange={set('nombre')} placeholder="Ej. Entrega de notas" /></div>
           <div className="modal-field"><label htmlFor="nl-tipo">Tipo</label>
             <select id="nl-tipo" value={form.tipo} onChange={set('tipo')}><option value="institucional">Institucional</option><option value="festivo">Festivo</option></select>
           </div>
@@ -297,7 +297,7 @@ function NoLaborables({ anioInicial, anios: aniosDisponibles, puedeEditar }) {
         </form>
       )}
       {dias === null ? <div className="loading-box"><span className="loader"></span>Cargando...</div> : !dias?.length ? (
-        <p className="asignia-ayuda">No hay días no laborables en {anio}.{puedeEditar ? ` Usa "Generar festivos de ${anio}".` : ''}</p>
+        <p className="asignia-ayuda">No hay festivos ni días institucionales en {anio}.{puedeEditar ? ` Usa "Generar festivos de ${anio}".` : ''}</p>
       ) : (
         <div className="table-wrapper">
           <table className="data-table">
@@ -331,7 +331,7 @@ function NoLaborables({ anioInicial, anios: aniosDisponibles, puedeEditar }) {
   )
 }
 
-// Pestaña "Configuración": semestre, semanas especiales y días no laborables.
+// Pestaña "Configuración": semestre, semanas especiales, festivos y días institucionales.
 export default function AsigniaConfiguracion({ periodo: periodoInicial, puedeEditar, onCatalogos }) {
   const [ver, setVer] = useState(0)
   const info = useConsulta(`periodos#${ver}`, () => obtenerPeriodos())

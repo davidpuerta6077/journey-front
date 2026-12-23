@@ -11,7 +11,7 @@ export const actualizarNoLaborable = async (fecha, datos) => {
     return res.data?.body
   } catch (error) {
     console.error(error)
-    const e = new Error(error.response?.data?.body || error.response?.data?.message || 'No se pudo actualizar el día no laborable', { cause: error })
+    const e = new Error(error.response?.data?.body || error.response?.data?.message || 'No se pudo actualizar el festivo o día institucional', { cause: error })
     e.status = error.response?.status
     throw e
   }

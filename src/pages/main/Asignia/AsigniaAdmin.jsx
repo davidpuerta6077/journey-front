@@ -1,12 +1,13 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Upload, Link2, Search, Users, Lock, LockOpen, UserMinus, CheckCircle2, XCircle, Download, CalendarDays, GraduationCap, UserPlus, Pencil, Trash2, Save, Plus, Table2, Settings, Inbox, RefreshCw, BookOpen, DoorOpen, BadgeCheck, SlidersHorizontal } from 'lucide-react'
+import { Upload, Link2, Search, Users, Lock, LockOpen, UserMinus, CheckCircle2, XCircle, Download, CalendarDays, GraduationCap, UserPlus, Pencil, Trash2, Save, Plus, Table2, Settings, Inbox, RefreshCw, BookOpen, DoorOpen, BadgeCheck, SlidersHorizontal, List, LayoutGrid } from 'lucide-react'
 import AsigniaCalendario from './AsigniaCalendario'
 import AsigniaConfiguracion from './AsigniaConfiguracion'
 import CursosCatalogo from './CursosCatalogo'
 import AulasInventario from './AulasInventario'
 import ProgramacionModal from './ProgramacionModal'
 import CeldaProfesor from './CeldaProfesor'
+import CatalogoProfesores from './CatalogoProfesores'
 import { TIPO_CRUCE } from './calendario/calendarioUtil'
 import Paginacion from '../../../components/Paginacion'
 import ExportMenu from '../../../components/ExportMenu'
@@ -115,6 +116,8 @@ const COLUMNAS_PROF_EXPORT = [
   { label: 'Cursos en el periodo', get: p => p.cursos },
   { label: 'Horas acumuladas', get: p => p.horas },
   { label: 'Nivel académico', get: p => p.nivel?.nombre || '' },
+  { label: 'Imparte en', get: p => p.imparte_en || '' },
+  { label: 'Tipo de estudio', get: p => p.tipo_estudio || '' },
   { label: 'Alerta de horas', get: p => ({ minimo: 'Bajo el mínimo', maximo: 'Cupo alcanzado' })[p.alerta] || '' },
   { label: 'Años de experiencia', get: p => p.anios_experiencia ?? 0 },
   { label: 'Tutor virtual', get: p => (p.induccion_realizada ? 'Certificado' : 'Sin certificado') },
@@ -130,6 +133,9 @@ const COL_GETTERS_PROF = {
   cursos: p => String(p.cursos),
   horas: p => `${p.horas} h`,
   nivel: p => (p.nivel ? `${p.nivel.nombre}${p.alerta === 'minimo' ? ' · bajo el mínimo' : p.alerta === 'maximo' ? ' · cupo alcanzado' : ''}` : 'Sin nivel'),
+  academico: p => p.nivel?.nombre || 'Sin nivel',
+  imparte: p => p.imparte_en || 'Sin definir',
+  estudio: p => p.tipo_estudio || 'Sin registrar',
   induccion: p => (p.induccion_realizada ? 'Certificado' : 'Sin certificado'),
   sicau: p => (p.calificacion_sicau ?? 'Sin registrar').toString(),
   habilidades: p => { const n = p.habilidades?.length || 0; return (n === 0 ? 'Sin habilidades' : `${n} habilidad${n > 1 ? 'es' : ''}`) },
@@ -487,6 +493,7 @@ function ProfesorModal({ profesor, catalogos, onClose, onGuardado }) {
     documento: profesor?.documento || '', nombre: profesor?.nombre || '',
     correo: profesor?.correo || '', vinculacion: profesor?.vinculacion || '',
     url_imagen_perfil: profesor?.url_imagen_perfil || '', anios_experiencia: profesor?.anios_experiencia ?? 0,
+    tipo_estudio: profesor?.tipo_estudio || '',
     nivel_academico_id: profesor?.nivel_academico_id ? String(profesor.nivel_academico_id) : '',
     requerimientos: profesor?.requerimientos || [],
     induccion_realizada: Boolean(profesor?.induccion_realizada),
@@ -564,6 +571,10 @@ function ProfesorModal({ profesor, catalogos, onClose, onGuardado }) {
               </SelectBuscable>
             </div>
           </div>
+          <div className="modal-field">
+            <label htmlFor="prof-estudio">Tipo de estudio (opcional)</label>
+            <input id="prof-estudio" type="text" maxLength={200} value={form.tipo_estudio} onChange={set('tipo_estudio')} placeholder="Ej. Ingeniero de software - Especialista en ciberseguridad" />
+          </div>
           <div className="modal-row">
             <div className="modal-field">
               <label htmlFor="prof-celular">Número celular (opcional)</label>
@@ -606,6 +617,11 @@ function ProfesorModal({ profesor, catalogos, onClose, onGuardado }) {
 
 function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuevo, onNuevoCerrado, catalogos, redacto }) {
   const [editando, setEditando] = useState(null) // null | 'nuevo' | profesor
+  // Lista o catálogo, en la URL (?vista=catalogo) para que F5 conserve la vista.
+  const [params, setParams] = useSearchParams()
+  const catalogo = params.get('vista') === 'catalogo'
+  const verVista = (v) => setParams(v === 'catalogo' ? { tab: 'profesores', vista: v } : { tab: 'profesores' }, { replace: true })
+  const [habilidad, setHabilidad] = useState('') // id de la habilidad que debe tener
   const [busqueda, setBusqueda] = useState('')
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(10)
@@ -628,9 +644,10 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
     const q = busqueda.trim().toLowerCase()
     const cumple = RAPIDOS.find(r => r.v === rapido)?.cumple
     return filas
-      .filter(p => !q || [p.documento, p.nombre, p.correo, p.vinculacion, p.celular].some(v => (v || '').toLowerCase().includes(q)))
+      .filter(p => !q || [p.documento, p.nombre, p.correo, p.vinculacion, p.celular, p.tipo_estudio].some(v => (v || '').toLowerCase().includes(q)))
       .filter(p => !cumple || cumple(p))
-  }, [filas, busqueda, rapido])
+      .filter(p => !habilidad || (p.habilidades || []).some(h => String(h.id) === habilidad))
+  }, [filas, busqueda, rapido, habilidad])
   const { filtered, colProps, anyFilter, clearFilters } = useColumnFilters(base, COL_GETTERS_PROF, () => setPage(1))
   const [orden, setOrden] = useState('') // '' = por nombre · 'menos' · 'mas' (horas del periodo)
   const ordenados = useMemo(() => (orden
@@ -638,6 +655,10 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
     : filtered), [filtered, orden])
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage))
   const visibles = ordenados.slice((page - 1) * perPage, page * perPage)
+
+  // Habilidades que tiene al menos un profesor, por nombre.
+  const habilidadesUsadas = useMemo(() => [...new Map(filas.flatMap(p => (p.habilidades || []).map(h => [h.id, h.nombre])))]
+    .sort((a, b) => a[1].localeCompare(b[1], 'es')), [filas])
 
   const quitar = async (p) => {
     const ok = await confirmAccion({
@@ -672,10 +693,24 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
       <div className="filters-bar">
         <div className="filter-input-wrapper">
           <Search size={15} className="filter-icon" />
-          <input className="filter-input" placeholder="Buscar documento, nombre, correo, celular o vinculación..."
+          <input className="filter-input" placeholder="Buscar documento, nombre, correo, celular, vinculación o estudio..."
             value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPage(1) }} aria-label="Buscar profesor" />
         </div>
-        {anyFilter && <button className="btn-secondary" onClick={clearFilters}>Limpiar filtros</button>}
+        <SelectBuscable className="filter-select" value={habilidad} onChange={(e) => { setHabilidad(e.target.value); setPage(1) }} aria-label="Filtrar por habilidad">
+          <option value="">Todas las habilidades</option>
+          {habilidadesUsadas.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+        </SelectBuscable>
+        {(anyFilter || habilidad) && <button className="btn-secondary" onClick={() => { clearFilters(); setHabilidad('') }}>Limpiar filtros</button>}
+        <div className="prof-vistas" role="group" aria-label="Forma de ver los profesores">
+          {[['lista', 'Lista', List], ['catalogo', 'Catálogo', LayoutGrid]].map(([v, label, Icono]) => {
+            const activa = catalogo === (v === 'catalogo')
+            return (
+              <button key={v} type="button" className={`asignia-rapido${activa ? ' activo' : ''}`} aria-pressed={activa} onClick={() => verVista(v)}>
+                <Icono size={15} aria-hidden="true" /> {label}
+              </button>
+            )
+          })}
+        </div>
         <ExportMenu title="Mi cátedra profesores" columns={COLUMNAS_PROF_EXPORT} rows={ordenados} allRows={filas} />
         <span className="results-count">{filtered.length} profesor{filtered.length !== 1 ? 'es' : ''}</span>
       </div>
@@ -695,12 +730,16 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
           </button>
         ))}
       </div>
+      {catalogo ? (
+        <CatalogoProfesores profesores={visibles} colProps={colProps} periodo={periodo} puedeEditar={puedeEditar} onEditar={setEditando} />
+      ) : (
       <div className="table-wrapper">
         <table className="data-table asignia-tabla asignia-tabla-prof">
           <thead>
             <tr>
               <th><span className="pc-th-filtros"><ColumnFilter label="Profesor" {...colProps('nombre')} /><ColumnFilter label="Contratación" {...colProps('vinculacion')} /></span></th>
-              <th><ColumnFilter label={`Carga ${periodo || ''}`} {...colProps('nivel')} /></th>
+              <th><span className="pc-th-filtros"><ColumnFilter label={`Carga ${periodo || ''}`} {...colProps('nivel')} /><ColumnFilter label="Nivel" {...colProps('academico')} /></span></th>
+              <th><span className="pc-th-filtros"><ColumnFilter label="Tipo de estudio" {...colProps('estudio')} /><ColumnFilter label="Imparte en" {...colProps('imparte')} /></span></th>
               <th><ColumnFilter label="Tutor virtual" {...colProps('induccion')} /></th>
               <th><ColumnFilter label="Evaluación profesoral" {...colProps('sicau')} /></th>
               <th><ColumnFilter label="Habilidades" {...colProps('habilidades')} /></th>
@@ -709,7 +748,7 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
           </thead>
           <tbody>
             {visibles.length === 0 ? (
-              <tr><td colSpan={6} className="asignia-sin-filas">No hay profesores con estos filtros.</td></tr>
+              <tr><td colSpan={7} className="asignia-sin-filas">No hay profesores con estos filtros.</td></tr>
             ) : visibles.map(p => (
               <tr key={p.id}>
                 <td data-label="Profesor">
@@ -723,6 +762,12 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
                   <BarraCarga horas={p.horasNum} cursos={p.cursos} nivel={p.nivel} alerta={p.alerta} />
                   <AlertaHoras soloCarta nivel={p.nivel} horas={p.horasNum} alerta={p.alerta} profesor={p}
                     solicitud={periodo ? { periodo, redacto, carta: cartas[p.documento], onCarta: (c) => setCartas(m => ({ ...m, [c.documento]: c })) } : null} />
+                </td>
+                <td data-label="Tipo de estudio">
+                  <div className="asignia-celda">
+                    <span className={p.tipo_estudio ? undefined : 'pc-sec'}>{p.tipo_estudio || 'Sin registrar'}</span>
+                    {p.imparte_en && <span className="asignia-dato">Imparte en {p.imparte_en}</span>}
+                  </div>
                 </td>
                 <td data-label="Tutor virtual">
                   <MarcaEstado t={p.induccion_realizada ? TONOS.aceptado : TONOS.responder} label={p.induccion_realizada ? 'Certificado' : 'Sin certificado'} />
@@ -748,6 +793,7 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
           </tbody>
         </table>
       </div>
+      )}
       <Paginacion page={page} totalPages={totalPages} total={filtered.length} perPage={perPage} onPage={setPage} onPerPage={n => { setPerPage(n); setPage(1) }} />
       {modal}
     </>

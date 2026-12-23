@@ -11,7 +11,7 @@ export const crearNoLaborable = async (datos) => {
     return res.data?.body
   } catch (error) {
     console.error(error)
-    const e = new Error(error.response?.data?.body || error.response?.data?.message || 'No se pudo crear el día no laborable', { cause: error })
+    const e = new Error(error.response?.data?.body || error.response?.data?.message || 'No se pudo crear el festivo o día institucional', { cause: error })
     e.status = error.response?.status
     throw e
   }
