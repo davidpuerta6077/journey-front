@@ -177,7 +177,7 @@ export function agruparCruces(cruces = []) {
 
 const sinPuntos = (t) => String(t || '').replaceAll(' · ', ', ')
 
-// Qué choca: el profesor, el salón o el grupo (mismo programa, plan, nivel y jornada).
+// Qué choca: el profesor, el salón o el grupo (mismo programa, plan, nivel, jornada y agrupamiento).
 export function razonDe(c, a) {
   if (c.coincidencias.includes('profesor')) return { Icono: UserRound, titulo: 'Mismo profesor', valor: a?.profesor_nombre || 'Profesor', campo: 'profesor' }
   if (c.coincidencias.includes('aula')) return { Icono: DoorOpen, titulo: 'Misma aula', valor: a?.aula || 'Aula', campo: 'aula' }
