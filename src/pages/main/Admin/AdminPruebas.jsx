@@ -9,7 +9,7 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
 // La conclusión que se lee primero: qué pasó y qué significa.
 function conclusion(datos, modulosConFalla) {
   if (!datos.disponible) return { tono: 'neutro', titulo: 'Desactivadas en producción', texto: 'Las pruebas se ejecutan en local y en el ambiente de pruebas, antes de publicar.' }
-  if (datos.estado === 'ejecutando') return { tono: 'espera', titulo: 'Revisando las reglas…', texto: 'Suele tardar menos de un minuto. Puedes salir de esta página y volver luego a ver el resultado.' }
+  if (datos.estado === 'ejecutando') return { tono: 'espera', titulo: 'Revisando las reglas…', texto: `${datos.avance ? `Va en el ${datos.avance} %. ` : ''}En el servidor puede tardar varios minutos. Puedes salir de esta página y volver luego a ver el resultado.` }
   if (datos.estado === 'error') return { tono: 'falla', titulo: 'No se pudo hacer la revisión', texto: datos.error }
   if (datos.estado !== 'terminado') return { tono: 'neutro', titulo: 'Aún no hay resultados', texto: 'Ejecuta las pruebas para saber si las reglas del sistema siguen funcionando.' }
   const { fallidas, pendientes = 0 } = datos.totales
