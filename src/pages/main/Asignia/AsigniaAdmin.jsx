@@ -1260,7 +1260,7 @@ export default function AsigniaAdmin() {
                     <td data-label="Verificación">
                       <div className="pc-celda">
                         <span className="pc-linea"><EstadoBadge estado={claveEstado(c)} /></span>
-                        {c.verificacion === 'rechazado' && c.motivo_rechazo && <MotivoRechazo motivo={c.motivo_rechazo} profesor={c.profesor_nombre} />}
+                        {c.verificacion === 'rechazado' && <MotivoRechazo motivo={c.motivo_rechazo} profesor={c.profesor_nombre} />}
                         <EstadoSicau estado={c.sicau} />
                       </div>
                     </td>

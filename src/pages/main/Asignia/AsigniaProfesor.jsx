@@ -475,12 +475,12 @@ function PorResponder({ ident, cursos, aceptadas, puedeResponder, onHecho, onErr
           onConfirmar={responder} onClose={() => setModal(null)} />
       )}
       {modal === 'rechazar' && (
-        <ConfirmarModal titulo="Rechazar asignación" confirmar="Sí, rechazo" peligro cursos={seleccionados}
-          texto={`Vas a rechazar ${seleccionados.length} curso(s). El líder del programa verá tu respuesta.`}
+        <ConfirmarModal titulo="Rechazar asignación" confirmar="Sí, rechazo" peligro cursos={seleccionados} puedeConfirmar={Boolean(motivo.trim())}
+          texto={`Vas a rechazar ${seleccionados.length} curso(s). El líder del programa verá tu respuesta y el motivo.`}
           onConfirmar={responder} onClose={() => setModal(null)}>
           <div className="modal-field">
-            <label htmlFor="asignia-motivo">Motivo (opcional)</label>
-            <textarea id="asignia-motivo" rows={3} maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej. cruce de horario" />
+            <label htmlFor="asignia-motivo">Motivo (obligatorio)</label>
+            <textarea id="asignia-motivo" rows={3} required maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej. cruce de horario" />
           </div>
         </ConfirmarModal>
       )}

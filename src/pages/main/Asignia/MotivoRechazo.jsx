@@ -43,7 +43,7 @@ export default function MotivoRechazo({ motivo, profesor }) {
         onBeforeToggle={ubicar} onToggle={(e) => setAbierto(e.newState === 'open')}>
         <strong>Motivo del rechazo</strong>
         {profesor && <span className="pc-sec">{profesor}</span>}
-        <p>{motivo}</p>
+        <p className={motivo ? undefined : 'pc-sec'}>{motivo || 'El profesor no escribió un motivo.'}</p>
       </div>
     </>
   )

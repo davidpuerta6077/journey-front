@@ -118,6 +118,7 @@
 }
 .asignia-page .pc-motivo-boton:hover { border-color: currentColor; }
 .asignia-page .pc-motivo-boton:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.asignia-modal .modal-actions button:disabled { opacity: 0.45; cursor: not-allowed; }
 .pc-motivo-boton[aria-expanded="true"] .pc-motivo-flecha { transform: rotate(180deg); }
 .pc-motivo {
   position: fixed; inset: auto; width: min(340px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; margin: 0; padding: 14px 16px;
