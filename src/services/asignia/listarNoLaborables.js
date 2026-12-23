@@ -11,7 +11,7 @@ export const listarNoLaborables = async ({ desde, hasta } = {}) => {
     return res.data?.body
   } catch (error) {
     console.error(error)
-    const e = new Error(error.response?.data?.body || error.response?.data?.message || 'No se pudieron cargar los días no laborables', { cause: error })
+    const e = new Error(error.response?.data?.body || error.response?.data?.message || 'No se pudieron cargar los festivos y días institucionales', { cause: error })
     e.status = error.response?.status
     throw e
   }

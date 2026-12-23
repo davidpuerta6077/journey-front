@@ -113,7 +113,7 @@ export default function AsigniaCalendario({ periodo, onEditar, recarga = 0 }) {
 
   const semanas = useMemo(() => semanasDelSemestre(data?.semestre), [data])
   const sinClase = useMemo(() => diasSinClase(data?.noLaborables, data?.semanas), [data])
-  const marcados = useMemo(() => diasMarcados(data?.semanas), [data])
+  const marcados = useMemo(() => diasMarcados(data?.semanas, data?.noLaborables), [data])
   const lunesActual = lunes && semanas.includes(lunes) ? lunes : (semanas.includes(lunesDe(hoy)) ? lunesDe(hoy) : semanas[0] || null)
 
   // "Para resolverlo, revisa…": filtra el horario y lo lleva a la vista.

@@ -3,6 +3,7 @@ import { Search, CheckCircle2, XCircle, Send, LogOut, ClipboardList, X, Calendar
 import { AvatarProfesor, PerfilAplica, MisHabilidades, Ayuda, BarraCarga } from './PerfilProfesor'
 import { tutorVirtualProfesor } from '../../../services/asignia/tutorVirtualProfesor'
 import { guardarExperiencia } from '../../../services/asignia/guardarExperiencia'
+import { guardarTipoEstudio } from '../../../services/asignia/guardarTipoEstudio'
 import { solicitarTutor } from '../../../services/asignia/solicitarTutor'
 import Paginacion from '../../../components/Paginacion'
 import usePaginacion from '../../../components/usePaginacion'
@@ -121,6 +122,49 @@ function ExperienciaEditable({ ident, anios, onGuardado }) {
       </form>
       <span id="mc-exp-ayuda" className={error || (valor !== '' && !valido) ? 'public-form-error' : 'asignia-dato'} role={error ? 'alert' : undefined}>
         {error || (valor !== '' && !valido ? 'Máximo 80 años.' : 'Solo números, años como profesor.')}
+      </span>
+    </li>
+  )
+}
+
+// Tipo de estudio: texto informativo que el profesor edita en línea (vacío lo borra).
+function TipoEstudioEditable({ ident, tipo, onGuardado }) {
+  const [editando, setEditando] = useState(false)
+  const [valor, setValor] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState('')
+  const abrir = () => { setValor(tipo || ''); setError(''); setEditando(true) }
+  const guardar = async (e) => {
+    e.preventDefault()
+    setGuardando(true)
+    setError('')
+    try {
+      await guardarTipoEstudio(ident, valor)
+      setEditando(false)
+      onGuardado()
+    } catch (err) { setError(err.message) }
+    setGuardando(false)
+  }
+  if (!editando) {
+    return (
+      <li className="mc-exp">
+        {tipo || 'Tipo de estudio sin registrar'}
+        <button type="button" className="mc-exp-editar" onClick={abrir} aria-label="Editar tipo de estudio" title="Editar tipo de estudio"><Pencil size={13} /></button>
+      </li>
+    )
+  }
+  return (
+    <li className="mc-exp mc-exp-form mc-estudio-form">
+      <form onSubmit={guardar}>
+        <label htmlFor="mc-estudio-input">Tipo de estudio</label>
+        <input id="mc-estudio-input" type="text" maxLength={200} autoFocus value={valor}
+          onChange={(e) => setValor(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setEditando(false)}
+          aria-describedby="mc-estudio-ayuda" />
+        <button type="submit" className="mc-exp-editar" disabled={guardando} aria-label="Guardar tipo de estudio" title="Guardar"><Check size={14} /></button>
+        <button type="button" className="mc-exp-editar" onClick={() => setEditando(false)} aria-label="Cancelar" title="Cancelar"><X size={14} /></button>
+      </form>
+      <span id="mc-estudio-ayuda" className={error ? 'public-form-error' : 'asignia-dato'} role={error ? 'alert' : undefined}>
+        {error || 'Ej. Ingeniero de software - Especialista en ciberseguridad'}
       </span>
     </li>
   )
@@ -691,6 +735,7 @@ export default function AsigniaProfesor() {
                   {datos.perfil?.en_base
                     ? <ExperienciaEditable ident={ident} anios={datos.perfil?.anios_experiencia} onGuardado={recargar} />
                     : <li>{datos.perfil?.anios_experiencia != null ? `${datos.perfil.anios_experiencia} año${datos.perfil.anios_experiencia === 1 ? '' : 's'} de experiencia` : 'Experiencia sin registrar'}</li>}
+                  {datos.perfil?.en_base && <TipoEstudioEditable ident={ident} tipo={datos.perfil?.tipo_estudio} onGuardado={recargar} />}
                 </ul>
               </div>
             </div>

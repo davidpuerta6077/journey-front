@@ -79,7 +79,7 @@ export default function CalendarioSemanal({
             return (
               <div key={d.num} className="cal-col cal-col-sin-clase" style={{ height: alto }}>
                 <div className="cal-sin-clase-texto">
-                  <strong>{d.sinClase.tipo === 'festivo' ? 'Festivo' : d.sinClase.tipo === 'semana' ? 'Sin clase' : 'No laborable'}</strong>
+                  <strong>{d.sinClase.tipo === 'festivo' ? 'Festivo' : 'Sin clase'}</strong>
                   <span>{d.sinClase.nombre}</span>
                   {lista.length > 0 && <span className="cal-sin-clase-n">{lista.length} clase{lista.length > 1 ? 's' : ''} no se dicta{lista.length > 1 ? 'n' : ''}</span>}
                 </div>
