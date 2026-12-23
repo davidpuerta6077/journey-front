@@ -9,7 +9,8 @@ import Paginacion from '../../../components/Paginacion'
 import usePaginacion from '../../../components/usePaginacion'
 import useSeleccionLote from '../../../components/useSeleccionLote'
 
-const NIVEL_VACIO = { id: null, nombre: '', min_horas: '', max_horas: '' }
+const NIVEL_VACIO = { id: null, nombre: '', min_horas: '', max_horas: '', max_horas_semestre: '', imparte_en: '', valor_hora: '' }
+const pesos = (v) => (v == null ? '—' : Number(v).toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }))
 
 // Niveles académicos con rango de horas (RF-05). Cada profesor tiene uno; las alertas
 // comparan sus horas acumuladas con el mínimo y el máximo.
@@ -30,7 +31,7 @@ export function NivelesAcademicos({ puedeEditar, onCambio }) {
     e.preventDefault()
     setGuardando(true)
     try {
-      const datos = { nombre: form.nombre, min_horas: form.min_horas, max_horas: form.max_horas }
+      const datos = { nombre: form.nombre, min_horas: form.min_horas, max_horas: form.max_horas, max_horas_semestre: form.max_horas_semestre, imparte_en: form.imparte_en, valor_hora: form.valor_hora }
       if (form.id) await actualizarNivel(form.id, datos)
       else await crearNivel(datos)
       toastExito(form.id ? 'Nivel actualizado' : 'Nivel creado')
@@ -87,6 +88,11 @@ export function NivelesAcademicos({ puedeEditar, onCambio }) {
           <div className="modal-field cal-config-ancho"><label htmlFor="niv-nombre">Nombre</label><input id="niv-nombre" required maxLength={120} value={form.nombre} onChange={set('nombre')} placeholder="Ej. Magíster" /></div>
           <div className="modal-field"><label htmlFor="niv-min">Horas mínimas</label><input id="niv-min" type="number" required min={0} step="0.5" value={form.min_horas} onChange={set('min_horas')} /></div>
           <div className="modal-field"><label htmlFor="niv-max">Horas máximas</label><input id="niv-max" type="number" required min={0} step="0.5" value={form.max_horas} onChange={set('max_horas')} aria-invalid={rangoMal} /></div>
+          <div className="modal-field"><label htmlFor="niv-sem">Máximo por semestre</label><input id="niv-sem" type="number" min={0} max={9999} step="0.5" value={form.max_horas_semestre} onChange={set('max_horas_semestre')} placeholder="Ej. 304" /></div>
+          <div className="modal-field"><label htmlFor="niv-imparte">Imparte en</label>
+            <select id="niv-imparte" value={form.imparte_en} onChange={set('imparte_en')}><option value="">Sin definir</option><option value="Pregrado">Pregrado</option><option value="Postgrado">Postgrado</option></select>
+          </div>
+          <div className="modal-field"><label htmlFor="niv-valor">Valor de la hora</label><input id="niv-valor" type="number" min={0} max={99999999} step="1" value={form.valor_hora} onChange={set('valor_hora')} placeholder="Ej. 85000" /></div>
           <div className="cal-config-acciones">
             {form.id && <button type="button" className="btn-secondary" onClick={() => setForm(NIVEL_VACIO)}><X size={15} /> Cancelar</button>}
             <button className="btn-primary" type="submit" disabled={guardando || rangoMal}>{form.id ? <><Save size={15} /> Guardar cambios</> : <><Plus size={15} /> Agregar</>}</button>
@@ -112,7 +118,7 @@ export function NivelesAcademicos({ puedeEditar, onCambio }) {
                       disabled={pag.visibles.length === 0} onChange={sel.toggleTodas} />
                   </th>
                 )}
-                <th>Nivel</th><th>Mínimo</th><th>Máximo</th><th>Profesores</th>{puedeEditar && <th>Acciones</th>}
+                <th>Nivel</th><th>Mínimo</th><th>Máximo</th><th>Máximo por semestre</th><th>Imparte en</th><th>Valor de la hora</th><th>Profesores</th>{puedeEditar && <th>Acciones</th>}
               </tr></thead>
               <tbody>
                 {pag.visibles.map(n => (
@@ -125,11 +131,14 @@ export function NivelesAcademicos({ puedeEditar, onCambio }) {
                     <td data-label="Nivel">{n.nombre}</td>
                     <td data-label="Mínimo">{n.min_horas} h</td>
                     <td data-label="Máximo">{n.max_horas} h</td>
+                    <td data-label="Máximo por semestre">{n.max_horas_semestre != null ? `${n.max_horas_semestre} h` : '—'}</td>
+                    <td data-label="Imparte en">{n.imparte_en || '—'}</td>
+                    <td data-label="Valor de la hora">{pesos(n.valor_hora)}</td>
                     <td data-label="Profesores">{n.profesores}</td>
                     {puedeEditar && (
                       <td data-label="Acciones">
                         <div className="cal-config-acciones-fila">
-                          <button type="button" className="btn-icon" onClick={() => setForm({ id: n.id, nombre: n.nombre, min_horas: String(n.min_horas), max_horas: String(n.max_horas) })} aria-label={`Editar ${n.nombre}`}><Pencil size={15} /></button>
+                          <button type="button" className="btn-icon" onClick={() => setForm({ id: n.id, nombre: n.nombre, min_horas: String(n.min_horas), max_horas: String(n.max_horas), max_horas_semestre: n.max_horas_semestre ?? '', imparte_en: n.imparte_en || '', valor_hora: n.valor_hora ?? '' })} aria-label={`Editar ${n.nombre}`}><Pencil size={15} /></button>
                           <button type="button" className="btn-icon" onClick={() => borrar(n)} aria-label={`Borrar ${n.nombre}`}><Trash2 size={15} /></button>
                         </div>
                       </td>

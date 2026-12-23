@@ -136,3 +136,7 @@ button.btn-primary.mc-accion-activa:hover:not(:disabled) { background: linear-gr
 @media (prefers-reduced-motion: reduce) {
   .mc-tarjeta { transition: none; }
 }
+
+/* Tipo de estudio editable: mismo formulario de la experiencia con el campo ancho. */
+.mc-exp-form.mc-estudio-form form { flex-wrap: wrap; }
+.mc-exp-form.mc-estudio-form input { width: min(340px, 60vw); text-align: left; }
