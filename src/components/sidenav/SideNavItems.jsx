@@ -4,7 +4,7 @@ import {
   ClipboardList, FlaskConical, History,
   Users, GraduationCap, UserX, Bell, LayoutGrid, ListChecks, LayoutTemplate, Database, Server, Mountain,
   ShieldCheck, KeyRound, CalendarCheck, UserCheck, BookCheck, ClipboardCheck, Workflow, Mail,
-  ArrowLeftRight
+  ArrowLeftRight, TestTube
 } from 'lucide-react'
 import BeaverIcon from './BeaverIcon'
 
@@ -119,6 +119,7 @@ export const menuItems = [
       { label: 'Módulos',       icon: iconModulos,  navIcon: LayoutGrid,  path: '/admin/modulos',       submoduleCode: 'admin_modules' },
       { label: 'Permisos',      icon: iconPermisos, navIcon: KeyRound,    path: '/admin/permisos',      submoduleCode: 'admin_permissions' },
       { label: 'Ver Logs',      icon: History, path: '/admin/logs',         submoduleCode: 'admin_logs' },
+      { label: 'Pruebas unitarias', icon: TestTube, path: '/admin/pruebas', submoduleCode: 'admin_tests' },
       { label: 'Integración',   icon: Globe, children: [
           { label: 'Estado de APIs', icon: Server, path: '/admin/integracion/apis', submoduleCode: 'integration_apis' },
       ]},
