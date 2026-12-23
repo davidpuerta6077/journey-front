@@ -9,6 +9,8 @@ import ProgramacionModal from './ProgramacionModal'
 import CeldaProfesor from './CeldaProfesor'
 import SicauModal from './SicauModal'
 import CeldaSicau from './CeldaSicau'
+import MotivoRechazo from './MotivoRechazo'
+import EstadoSicau from './EstadoSicau'
 import CatalogoProfesores from './CatalogoProfesores'
 import { TIPO_CRUCE } from './calendario/calendarioUtil'
 import Paginacion from '../../../components/Paginacion'
@@ -1258,8 +1260,8 @@ export default function AsigniaAdmin() {
                     <td data-label="Verificación">
                       <div className="pc-celda">
                         <span className="pc-linea"><EstadoBadge estado={claveEstado(c)} /></span>
-                        {c.verificacion === 'rechazado' && c.motivo_rechazo && <span className="pc-linea pc-sec" title={c.motivo_rechazo}>{c.motivo_rechazo}</span>}
-                        <span className="pc-linea pc-sec" title={`SICAU: ${c.sicau}`}>SICAU: {c.sicau.toLowerCase()}</span>
+                        {c.verificacion === 'rechazado' && c.motivo_rechazo && <MotivoRechazo motivo={c.motivo_rechazo} profesor={c.profesor_nombre} />}
+                        <EstadoSicau estado={c.sicau} />
                       </div>
                     </td>
                     <td data-label="Acciones">

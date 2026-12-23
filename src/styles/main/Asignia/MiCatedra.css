@@ -112,6 +112,23 @@
 .pc-codigo strong { color: var(--color-title); font-weight: 600; }
 .pc-sesion { display: grid; grid-template-columns: 32px auto minmax(0, 1fr); gap: 6px; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
 .pc-sesion .pc-aula { color: var(--color-muted); overflow: hidden; text-overflow: ellipsis; }
+.asignia-page .pc-motivo-boton {
+  display: inline-flex; align-items: center; gap: 6px; width: fit-content; min-height: 28px; margin-top: 4px; padding: 2px 8px;
+  font: inherit; font-size: 0.78rem; color: var(--color-ink); background: transparent; border: 1px solid var(--border-soft); cursor: pointer;
+}
+.asignia-page .pc-motivo-boton:hover { border-color: currentColor; }
+.asignia-page .pc-motivo-boton:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.pc-motivo-boton[aria-expanded="true"] .pc-motivo-flecha { transform: rotate(180deg); }
+.pc-motivo {
+  position: fixed; inset: auto; width: min(340px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; margin: 0; padding: 14px 16px;
+  text-align: left; color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-soft); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+}
+.pc-motivo strong, .pc-motivo span { display: block; font-size: 0.86rem; }
+.pc-motivo p { margin: 8px 0 0; font-size: 0.92rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.pc-sicau-estado { display: flex; align-items: flex-start; gap: 7px; margin-top: 10px; font-size: 0.8rem; line-height: 1.3; color: var(--color-ink); }
+.pc-sicau-estado small { display: block; font-size: 0.72rem; color: var(--color-muted); }
+.pc-sicau-estado svg { flex: none; margin-top: 2px; }
+.pc-sicau-estado:not(.marca-neutro) svg.lucide { stroke: var(--marca-tono); }
 .pc-alerta { font-size: 0.72rem; font-weight: 600; }
 .pc-alerta-min { color: var(--mc-alerta-min); }
 .pc-alerta-max { color: var(--mc-alerta-max); }
@@ -119,23 +136,31 @@
 .pc-th-filtros { display: inline-flex; gap: 12px; flex-wrap: wrap; }
 
 @media (min-width: 769px) {
-  .asignia-page table.asignia-tabla-prog { table-layout: fixed; width: 100%; }
-  .asignia-tabla-prog col.pc-check { width: 40px; }
-  .asignia-tabla-prog col.pc-curso { width: 15%; }
-  .asignia-tabla-prog col.pc-agrupamiento { width: 124px; }
-  .asignia-tabla-prog col.pc-sicau { width: 140px; }
-  .asignia-tabla-prog col.pc-sede { width: 7%; }
-  .asignia-tabla-prog col.pc-horario { width: 13%; }
-  /* Profesor sin ancho: toma lo que dejan las demás (nunca queda en 0). */
+  .asignia-page table.asignia-tabla-prog { table-layout: fixed; width: 100%; min-width: 1100px; }
+  .asignia-tabla-prog col.pc-check { width: 36px; }
+  .asignia-tabla-prog col.pc-curso { width: 13.5%; }
+  .asignia-tabla-prog col.pc-agrupamiento { width: 112px; }
+  .asignia-tabla-prog col.pc-sicau { width: 122px; }
+  .asignia-tabla-prog col.pc-sede { width: 6.5%; }
+  .asignia-tabla-prog col.pc-horario { width: 12%; }
+  /* Profesor sin ancho: toma lo que dejan las demás. Con el min-width de la tabla nunca baja de
+     unos 150 px; si la ventana es más angosta, la tabla se desplaza hacia los lados. */
   .asignia-tabla-prog td[data-label="Profesor"] .pc-principal { white-space: normal; }
-  .asignia-tabla-prog col.pc-horas { width: 64px; }
-  .asignia-tabla-prog col.pc-estado { width: 144px; }
-  .asignia-tabla-prog col.pc-acciones { width: 132px; }
-  .asignia-page table.asignia-tabla-prog td { padding: 12px; vertical-align: top; max-width: none; min-width: 0; white-space: normal; }
-  .asignia-page table.asignia-tabla-prog th { padding: 10px 12px; }
+  .asignia-tabla-prog col.pc-horas { width: 68px; }
+  .asignia-tabla-prog col.pc-estado { width: 136px; }
+  .asignia-tabla-prog col.pc-acciones { width: 128px; }
+  .asignia-page table.asignia-tabla-prog td { padding: 12px 8px; vertical-align: top; max-width: none; min-width: 0; white-space: normal; }
+  .asignia-page table.asignia-tabla-prog th { padding: 10px 8px; }
   .asignia-tabla-prog .pc-num { text-align: right; }
   .asignia-tabla-prog .pc-celda-num { align-items: flex-end; }
-  .asignia-tabla-prog .pc-acciones { flex-wrap: nowrap; justify-content: flex-start; }
+  /* Tres botones por línea; con postulaciones pendientes hay un cuarto, que baja a la siguiente. */
+  .asignia-tabla-prog .pc-acciones { flex-wrap: wrap; justify-content: flex-start; }
+  .asignia-tabla-prog .pc-hueco { display: none; }
+}
+/* En pantallas medianas las iniciales le ceden el espacio al nombre. */
+@media (min-width: 769px) and (max-width: 1600px) {
+  .asignia-tabla-prog .pc-profesor { grid-template-columns: minmax(0, 1fr); }
+  .asignia-tabla-prog .pc-profesor .pc-iniciales { display: none; }
 }
 @media (max-width: 768px) {
   .pc-celda { align-items: flex-end; text-align: right; min-width: 0; max-width: 100%; }
@@ -143,6 +168,7 @@
   .asignia-tabla-prog td { min-width: 0; }
   .pc-sesion { grid-template-columns: auto auto auto; }
   .pc-hueco { display: none; }
+  .asignia-page .pc-motivo-boton { min-height: 44px; padding: 2px 14px; }
 }
 
 /* Sincronización con SICAU: datos que llena el gestor en la fila y modal de envío. */
