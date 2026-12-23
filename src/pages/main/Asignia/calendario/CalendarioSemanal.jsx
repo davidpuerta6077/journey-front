@@ -8,7 +8,7 @@ const ALTO_30 = 22 // px por franja de 30 minutos
 // Estado de una sesión: la postulación pendiente del profesor va "En revisión".
 const tonoDe = (s) => (s.tentativa ? TONOS.revision : ESTADOS[claveEstado(s)] || TONOS.disponible)
 
-// Cuadrícula semanal (lunes a sábado) o de un solo día. Las clases se repiten
+// Cuadrícula semanal (lunes a domingo) o de un solo día. Las clases se repiten
 // cada semana; con `lunes` se muestran fechas, festivos y semanas sin clase.
 export default function CalendarioSemanal({
   sesiones, cruces = [], lunes = null, hoy, sinClase = {}, marcados = {},

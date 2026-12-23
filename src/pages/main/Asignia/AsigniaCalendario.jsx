@@ -39,7 +39,7 @@ export default function AsigniaCalendario({ periodo, onEditar, recarga = 0 }) {
   const [soloCruces, setSoloCruces] = useState(false)
   const [lunes, setLunes] = useState(null)
   const [modo, setModo] = useState(() => (window.matchMedia('(max-width: 768px)').matches ? 'dia' : 'semana'))
-  const [diaNum, setDiaNum] = useState(() => Math.min(diaSemana(hoy), 6))
+  const [diaNum, setDiaNum] = useState(() => diaSemana(hoy))
   const [enfocado, setEnfocado] = useState(null)
   const [detalle, setDetalle] = useState(null)
   // Cruce elegido en la lista (se dibuja a la derecha).
@@ -130,7 +130,6 @@ export default function AsigniaCalendario({ periodo, onEditar, recarga = 0 }) {
   const mesActual = mes && meses.includes(mes) ? mes : (lunesActual && meses.find(m => m === lunesActual.slice(0, 7))) || meses[0]
   // Clic en un día del mes: abre ese día en la vista Día.
   const abrirDia = (fecha) => { setLunes(lunesDe(fecha)); setDiaNum(diaSemana(fecha)); setModo('dia') }
-  const domingo = sesionesVista.filter(s => s.diaNum === 7)
 
   if (general === null) return <div className="loading-box"><span className="loader"></span>Cargando calendario...</div>
   if (general === false) return <div className="public-form-error" role="alert">{error}</div>
@@ -174,7 +173,7 @@ export default function AsigniaCalendario({ periodo, onEditar, recarga = 0 }) {
             </SelectBuscable>
             <SelectBuscable className="filter-select" value={f.dia} onChange={set('dia')} aria-label="Día de la semana">
               <option value="">Todos los días</option>
-              {DIAS_SEMANA.slice(0, 6).map(d => <option key={d} value={d}>{d}</option>)}
+              {DIAS_SEMANA.map(d => <option key={d} value={d}>{d}</option>)}
             </SelectBuscable>
             <SelectBuscable className="filter-select" value={f.franja} onChange={set('franja')} aria-label="Horario">
               <option value="">Todo el horario</option>
@@ -226,7 +225,6 @@ export default function AsigniaCalendario({ periodo, onEditar, recarga = 0 }) {
       {data?.invalidas?.length > 0 && (
         <p className="asignia-aviso">{data.invalidas.length} franja(s) con horario ilegible no se dibujan: {data.invalidas.slice(0, 5).map(i => `${i.codigo} G${i.grupo} (${i.dia || '?'} "${i.hora || ''}")`).join(', ')}{data.invalidas.length > 5 ? '…' : ''}</p>
       )}
-      {domingo.length > 0 && <p className="asignia-aviso">{domingo.length} clase(s) programada(s) el domingo no se muestran en el calendario.</p>}
 
       <PanelCruces grupos={grupos} sesionesPorId={sesionesPorId} criterios={criterios}
         gravedad={gravedad} onGravedad={setGravedad} seleccion={seleccion} onSeleccion={setSeleccion} onFiltrar={filtrar}
