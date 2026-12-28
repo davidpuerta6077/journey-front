@@ -136,7 +136,7 @@ function CursoCatalogoModal({ curso, programas, areas, habilidades, asignaturas,
   }))
   const [guardando, setGuardando] = useState(false)
   const set = (k) => (e) => setF(x => ({ ...x, [k]: e.target.value }))
-  const listo = f.programa_id && f.area_id && f.asignatura_id && f.habilidades.length && f.req_anios !== ''
+  const listo = f.programa_id && f.area_id && f.asignatura_id && f.req_anios !== ''
   // Primero las asignaturas del programa elegido; luego el resto del catálogo.
   const opciones = useMemo(() => {
     const delPrograma = (a) => a.programas.some(p => String(p.id) === f.programa_id)
@@ -201,8 +201,9 @@ function CursoCatalogoModal({ curso, programas, areas, habilidades, asignaturas,
               <span className="asignia-ayuda">Años como profesor que pide el curso para que un profesor sea elegible.</span>
             </div>
             <div className="modal-field cat-ancho">
-              <label htmlFor="cat-habilidad">Habilidades o aptitudes <span className="cat-req" aria-hidden="true">*</span></label>
+              <label htmlFor="cat-habilidad">Habilidades o aptitudes <span className="asignia-dato">(opcional)</span></label>
               <HabilidadesSelector id="cat-habilidad" catalogo={habilidades} valor={f.habilidades} onChange={(h) => setF(x => ({ ...x, habilidades: h }))} />
+              <span className="asignia-ayuda">Sin habilidades, el curso no se ofrece a los profesores para postularse.</span>
             </div>
             <div className="modal-field cat-ancho">
               <label htmlFor="cat-obs">Observación <span className="asignia-dato">(opcional)</span></label>
@@ -387,8 +388,8 @@ function CargaCursosModal({ onClose, onCargado }) {
         ) : (
           <div className="modal-form">
             <p className="asignia-ayuda">
-              Sube el Excel (.xlsx) con las columnas Programa, Área, Curso, Habilidades o aptitudes y Código de asignatura; Años
-              mínimos y Observación son opcionales. Separa las habilidades con punto y coma (;). Va una fila por código: si un curso
+              Sube el Excel (.xlsx) con las columnas Programa, Área, Curso y Código de asignatura; Habilidades o aptitudes,
+              Años mínimos y Observación son opcionales. Separa las habilidades con punto y coma (;). Va una fila por código: si un curso
               tiene dos códigos, repite la fila con el otro y quedan como un solo curso con las mismas habilidades. Si el curso ya
               existe se actualiza; ningún curso se borra. El programa debe existir en el catálogo global y el área en "Áreas"; si un código no está en el catálogo global, la asignatura se crea allá.
             </p>
