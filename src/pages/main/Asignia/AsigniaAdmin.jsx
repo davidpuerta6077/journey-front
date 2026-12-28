@@ -922,7 +922,8 @@ export default function AsigniaAdmin() {
 
   const totalPages = Math.max(1, Math.ceil(filtrados.length / perPage))
   const visibles = filtrados.slice((page - 1) * perPage, page * perPage)
-  const sel = useSeleccionLote(visibles)
+  // Sobre todas las filas filtradas, no solo la página: la casilla del encabezado marca todas.
+  const sel = useSeleccionLote(filtrados)
 
   const filtrosPlegados = [sede, jornada, horarioF.dia, horarioF.franja, horarioF.horas].filter(Boolean).length
   const hayFiltros = anyFilter || estado || soloFaltantes || sede || jornada || busqueda || Object.values(horarioF).some(Boolean)
@@ -1150,7 +1151,7 @@ export default function AsigniaAdmin() {
               </button>
             )}
             <ExportMenu title={`Mi cátedra ${data.periodo}`} columns={COLUMNAS_EXPORT} rows={filtrados} allRows={cursos} />
-            <span className="results-count">{filtrados.length} curso{filtrados.length !== 1 ? 's' : ''}</span>
+            <span className="results-count">{filtrados.length} curso{filtrados.length !== 1 ? 's' : ''}{sel.hay ? ` · ${sel.cuantas} seleccionado${sel.cuantas !== 1 ? 's' : ''}` : ''}</span>
             {(masFiltros || filtrosPlegados > 0) && (
               <div id="asignia-filtros-extra" className="asignia-filtros-extra" role="group" aria-label="Más filtros">
                 <SelectBuscable className="filter-select" value={sede} onChange={(e) => { setSede(e.target.value); setPage(1) }} aria-label="Sede">
@@ -1188,8 +1189,8 @@ export default function AsigniaAdmin() {
                 <tr>
                   {puedeCargar && (
                     <th className="asignia-col-check">
-                      <input type="checkbox" aria-label="Seleccionar la página" checked={sel.todas}
-                        disabled={visibles.length === 0} onChange={sel.toggleTodas} />
+                      <input type="checkbox" aria-label="Seleccionar todos los cursos" title="Seleccionar todos los cursos, de todas las páginas" checked={sel.todas}
+                        disabled={filtrados.length === 0} onChange={sel.toggleTodas} />
                     </th>
                   )}
                   <th><span className="pc-th-filtros"><ColumnFilter label="Curso" {...colProps('curso')} /><ColumnFilter label="Programa" {...colProps('programa')} /></span></th>
@@ -1328,7 +1329,7 @@ export default function AsigniaAdmin() {
         <ProgramacionModal curso={cursoEdit === 'nuevo' ? null : cursoEdit} periodoPorDefecto={periodo} profesores={profesores} cursosPeriodo={data?.cursos || []}
           onClose={() => setCursoEdit(null)} onGuardado={(p) => { cargar(p || periodo); cargarCatalogos(); setCalRecarga(n => n + 1) }} />
       )}
-      {sicauAbierto && <SicauModal periodo={data.periodo} cursos={data.cursos} onClose={() => setSicauAbierto(false)} onFin={() => cargar(data.periodo)} />}
+      {sicauAbierto && <SicauModal periodo={data.periodo} cursos={sel.filas} onClose={() => setSicauAbierto(false)} onFin={() => cargar(data.periodo)} />}
       <datalist id="sicau-tipos-estudio">{tiposEstudio.map(t => <option key={t} value={t} />)}</datalist>
       {postCurso && (
         <PostulacionesModal cursoId={postCurso} puedeDecidir={puedeDecidir} onClose={() => setPostCurso(null)} onCambio={() => cargar(periodo)} />

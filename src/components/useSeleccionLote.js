@@ -14,6 +14,8 @@ export default function useSeleccionLote(filas, idDe = (f) => f.id) {
     return marcados.filter(id => presentes.has(id))
   }, [filas, marcados]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const elegidos = useMemo(() => new Set(ids), [ids])
+
   const toggle = (id) => setMarcados(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
   const todas = filas.length > 0 && ids.length === filas.length
   const toggleTodas = () => setMarcados(todas ? [] : filas.map(idDe))
@@ -23,11 +25,11 @@ export default function useSeleccionLote(filas, idDe = (f) => f.id) {
     cuantas: ids.length,
     hay: ids.length > 0,
     todas,
-    tiene: (id) => ids.includes(id),
+    tiene: (id) => elegidos.has(id),
     toggle,
     toggleTodas,
     limpiar: () => setMarcados([]),
     // Las filas marcadas, por si hace falta el registro completo (nombres, avisos).
-    filas: filas.filter(f => ids.includes(idDe(f))),
+    filas: filas.filter(f => elegidos.has(idDe(f))),
   }
 }

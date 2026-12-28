@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BookOpen, GraduationCap } from 'lucide-react'
 import { sincronizarSicau } from '../../../services/asignia/sincronizarSicau'
+import { confirmAccion } from '../../../services/alerts'
 
 const LOTE = 100
 const TITULO = { cursos: 'Cursos', profesores: 'Profesores' }
@@ -13,7 +14,7 @@ function ListaCursos({ items }) {
   )
 }
 
-// Envía a SICAU los cursos del periodo o sus docentes, por lotes. Mientras SICAU no
+// Envía a SICAU los cursos seleccionados en la tabla o sus docentes, por lotes. Mientras SICAU no
 // entregue los endpoints, la API devuelve los registros sin enviarlos y salen por consola.
 export default function SicauModal({ periodo, cursos, onClose, onFin }) {
   const [enviando, setEnviando] = useState(null) // 'cursos' | 'profesores'
@@ -26,6 +27,15 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
 
   const sincronizar = async (tipo) => {
     const lista = ids[tipo]
+    const que = tipo === 'cursos' ? `${lista.length} curso${lista.length !== 1 ? 's' : ''}`
+      : `los docentes de ${lista.length} curso${lista.length !== 1 ? 's' : ''}`
+    const ok = await confirmAccion({
+      title: `¿Enviar ${que} a SICAU?`,
+      text: `Periodo ${periodo}. Solo se envía lo que seleccionaste en la tabla.`,
+      icon: 'question',
+      confirmButtonText: 'Sí, enviar',
+    })
+    if (!ok) return
     const r = { tipo, registros: [], errores: [], avisos: [], fallos: [], sincronizados: 0, simulado: false }
     setRes(null)
     setEnviando(tipo)
@@ -61,7 +71,14 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
           <button type="button" className="modal-close" onClick={onClose} disabled={Boolean(enviando)} aria-label="Cerrar">✕</button>
         </div>
         <div className="modal-form">
-          <p className="asignia-ayuda">Se envía todo el periodo {periodo}, sin importar los filtros de la tabla. Sincroniza primero los cursos y después los profesores.</p>
+          {cursos.length ? (
+            <>
+              <p>Seleccionaste <strong>{cursos.length} curso{cursos.length !== 1 ? 's' : ''}</strong> del periodo {periodo}. Con profesor asignado o aceptado: <strong>{ids.profesores.length}</strong>.</p>
+              <p className="asignia-ayuda">Sincroniza primero los cursos y después los profesores.</p>
+            </>
+          ) : (
+            <p className="asignia-aviso">No hay cursos seleccionados. Cierra esta ventana y márcalos en la tabla; la casilla del encabezado los marca todos.</p>
+          )}
           <div className="sicau-opciones">
             <button type="button" className="btn-primary" onClick={() => sincronizar('cursos')} disabled={Boolean(enviando) || !ids.cursos.length}>
               <BookOpen size={15} /> Sincronizar cursos ({ids.cursos.length})
