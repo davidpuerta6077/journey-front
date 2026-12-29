@@ -1,11 +1,11 @@
 import { CloudAlert, CloudCheck, CloudOff } from 'lucide-react'
 
-// Si SICAU ya recibió el curso y su profesor (ver estadoSicau en AsigniaAdmin.jsx).
+// Estado del curso frente a SICAU; lo calcula la API (api/asignia/sicau.js).
 const ESTADOS = {
-  Sincronizado: [CloudCheck, 'aceptado', 'SICAU ya tiene este curso y su profesor'],
-  'Falta profesor': [CloudAlert, 'responder', 'SICAU ya tiene el curso, pero falta enviarle el profesor'],
-  'Con cambios': [CloudAlert, 'responder', 'El curso cambió después del último envío a SICAU'],
-  'Sin sincronizar': [CloudOff, 'neutro', 'Este curso todavía no se ha enviado a SICAU'],
+  Sincronizado: [CloudCheck, 'aceptado', 'SICAU ya tiene este curso'],
+  Modificado: [CloudAlert, 'responder', 'Cambió después de crearlo: elimínalo en SICAU antes de volver a enviarlo'],
+  'Por confirmar': [CloudAlert, 'responder', 'SICAU no respondió: revisa allá si el grupo se creó'],
+  'Sin sincronizar': [CloudOff, 'neutro', 'Este curso todavía no se ha creado en SICAU'],
 }
 
 export default function EstadoSicau({ estado }) {

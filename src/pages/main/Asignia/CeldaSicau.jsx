@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { guardarDatosSicau } from '../../../services/asignia/guardarDatosSicau'
 import { alertError, toastExito } from '../../../services/alerts'
 
-// Tipo de grupo (lista de SICAU: se muestra el nombre y se guarda el id) y tipo de
-// estudio de un curso. El gestor los llena en la misma fila.
+// Tipo de grupo (lista de SICAU; su id es el nombre), capacidad y tipo de estudio de un
+// curso. Sin capacidad propia se usa la máxima del tipo.
 export default function CeldaSicau({ curso, tiposGrupo, tiposEstudio, puedeEditar, onGuardado }) {
   const [guardando, setGuardando] = useState(false)
   const nombre = `${curso.codigo} grupo ${curso.grupo || '—'}`
   const actual = tiposGrupo.find(t => t.id === curso.tipo_grupo_id)
+  const capacidad = curso.capacidad ?? actual?.capacidad ?? ''
   const textoGrupo = actual?.nombre || (curso.tipo_grupo_id ? `ID ${curso.tipo_grupo_id}` : 'Sin tipo de grupo')
 
   const guardar = async (datos) => {
@@ -26,6 +27,7 @@ export default function CeldaSicau({ curso, tiposGrupo, tiposEstudio, puedeEdita
     return (
       <div className="pc-celda">
         <span className="pc-linea pc-principal">{textoGrupo}</span>
+        {capacidad !== '' && <span className="pc-linea pc-sec">Capacidad {capacidad}</span>}
         <span className="pc-linea pc-sec">{curso.tipo_estudio || 'Sin tipo de estudio'}</span>
       </div>
     )
@@ -38,6 +40,10 @@ export default function CeldaSicau({ curso, tiposGrupo, tiposEstudio, puedeEdita
         {curso.tipo_grupo_id && !actual && <option value={curso.tipo_grupo_id}>{textoGrupo}</option>}
         {tiposGrupo.map(t => <option key={t.id} value={t.id}>{t.nombre}</option>)}
       </select>
+      <input key={capacidad} type="number" min={1} max={1000} defaultValue={capacidad} placeholder="Capacidad" disabled={guardando || !curso.tipo_grupo_id}
+        aria-label={`Capacidad de ${nombre}`} title="Capacidad; vacía vuelve a la máxima del tipo de grupo"
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        onBlur={(e) => e.target.value !== String(capacidad) && guardar({ capacidad: e.target.value })} />
       <select value={curso.tipo_estudio || ''} disabled={guardando} aria-label={`Tipo de estudio de ${nombre}`} onChange={(e) => guardar({ tipo_estudio: e.target.value })}>
         <option value="">Sin tipo de estudio</option>
         {curso.tipo_estudio && !tiposEstudio.includes(curso.tipo_estudio) && <option value={curso.tipo_estudio}>{curso.tipo_estudio}</option>}

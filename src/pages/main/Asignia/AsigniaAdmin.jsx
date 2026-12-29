@@ -95,19 +95,11 @@ const COLUMNAS_EXPORT = [
   { label: 'Motivo de rechazo', get: c => c.motivo_rechazo || '' },
   { label: 'Tipo de grupo', get: c => c.tipo_grupo || '' },
   { label: 'Tipo de estudio', get: c => c.tipo_estudio },
+  { label: 'Capacidad', get: c => c.capacidad ?? '' },
   { label: 'SICAU', get: c => c.sicau },
 ]
 
-// Sincronizado = SICAU recibió el curso (y su profesor, si tiene) y nada cambió después.
 const TIPOS_ESTUDIO = ['TECNOLOGICO', 'PROFESIONAL']
-const alDia = (fecha, c) => Boolean(fecha) && fecha >= c.updated_at
-function estadoSicau(c) {
-  const curso = alDia(c.sicau_curso_at, c)
-  const conProfesor = CUENTA_HORAS.includes(c.verificacion)
-  if (curso && (!conProfesor || alDia(c.sicau_profesor_at, c))) return 'Sincronizado'
-  if (curso) return 'Falta profesor'
-  return c.sicau_curso_at ? 'Con cambios' : 'Sin sincronizar'
-}
 
 // Filtros por columna (estilo Excel), mismo texto que se ve en la celda.
 const COL_GETTERS = {
@@ -890,10 +882,10 @@ export default function AsigniaAdmin() {
     const horas = carga[k]?.horas || 0
     const nivel = nivelPorDoc[c.profesor_documento] || null
     return { ...c, horas_profesor: k ? fmtHoras(horas) : null, nivel_profesor: nivel, alerta_horas: k ? alertaHoras(horas, nivel) : null,
-      sicau: estadoSicau(c), tipo_grupo: tiposGrupo.find(t => t.id === c.tipo_grupo_id)?.nombre || (c.tipo_grupo_id && `ID ${c.tipo_grupo_id}`) }
+      sicau: c.sicau_estado || 'Sin sincronizar', tipo_grupo: tiposGrupo.find(t => t.id === c.tipo_grupo_id)?.nombre || (c.tipo_grupo_id && `ID ${c.tipo_grupo_id}`) }
   }), [data, carga, nivelPorDoc, tiposGrupo])
   const datosSicauGuardados = (c) => setData(d => ({ ...d, cursos: d.cursos.map(x => (x.id === c.id
-    ? { ...x, tipo_estudio: c.tipo_estudio, tipo_grupo_id: c.tipo_grupo_id, updated_at: c.updated_at } : x)) }))
+    ? { ...x, tipo_estudio: c.tipo_estudio, tipo_grupo_id: c.tipo_grupo_id, capacidad: c.capacidad, sicau_estado: c.sicau_estado, updated_at: c.updated_at } : x)) }))
   const conteo = useMemo(() => {
     const c = {}
     cursos.forEach(x => { const k = claveEstado(x); c[k] = (c[k] || 0) + 1 })
