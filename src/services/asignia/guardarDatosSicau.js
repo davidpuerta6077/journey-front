@@ -4,7 +4,7 @@ import awsAuth from '../AwsAuthService'
 
 const BASE = config.api_domain.url_base
 
-// datos: { tipo_estudio?, tipo_grupo_id?, capacidad? }
+// datos: { tipo_estudio?, tipo_grupo_id?, capacidad?, sicau_jornada?, sicau_vinculacion?, tipo_intensidad? }
 export const guardarDatosSicau = async (id, datos) => {
   try {
     const token = awsAuth.getToken()

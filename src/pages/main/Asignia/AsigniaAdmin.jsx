@@ -9,6 +9,9 @@ import ProgramacionModal from './ProgramacionModal'
 import CeldaProfesor from './CeldaProfesor'
 import SicauModal from './SicauModal'
 import CeldaSicau from './CeldaSicau'
+import CeldaSicauEnvio from './CeldaSicauEnvio'
+import SelectVinculacion from './SelectVinculacion'
+import { JORNADAS_SICAU, VINCULACIONES_SICAU, datosSicau, nombreDe } from './sicauCatalogos'
 import MotivoRechazo from './MotivoRechazo'
 import EstadoSicau from './EstadoSicau'
 import CatalogoProfesores from './CatalogoProfesores'
@@ -97,6 +100,9 @@ const COLUMNAS_EXPORT = [
   { label: 'Tipo de grupo', get: c => c.tipo_grupo || '' },
   { label: 'Tipo de estudio', get: c => c.tipo_estudio },
   { label: 'Capacidad', get: c => c.capacidad ?? '' },
+  { label: 'Jornada SICAU', get: c => nombreDe(JORNADAS_SICAU, c.datos_sicau.jornada) },
+  { label: 'Tipo de vinculación SICAU', get: c => nombreDe(VINCULACIONES_SICAU, c.datos_sicau.vinculacion) },
+  { label: 'Tipo de intensidad', get: c => c.datos_sicau.intensidad },
   { label: 'SICAU', get: c => c.sicau },
 ]
 
@@ -119,6 +125,9 @@ const COL_GETTERS = {
   verificacion: c => ESTADOS[claveEstado(c)]?.label || c.verificacion,
   tipoGrupo: c => c.tipo_grupo || 'Sin dato',
   tipoEstudio: c => c.tipo_estudio || 'Sin dato',
+  jornadaSicau: c => nombreDe(JORNADAS_SICAU, c.datos_sicau.jornada) || 'Sin dato',
+  vinculacionSicau: c => nombreDe(VINCULACIONES_SICAU, c.datos_sicau.vinculacion) || 'Sin dato',
+  intensidad: c => c.datos_sicau.intensidad,
   sicau: c => c.sicau,
 }
 
@@ -551,7 +560,7 @@ function ProfesorModal({ profesor, catalogos, onClose, onGuardado }) {
             </div>
             <div className="modal-field">
               <label htmlFor="prof-vin">Vinculación (opcional)</label>
-              <input id="prof-vin" type="text" maxLength={100} value={form.vinculacion} onChange={set('vinculacion')} placeholder="Ej. Cátedra, Planta" />
+              <SelectVinculacion id="prof-vin" value={form.vinculacion} onChange={set('vinculacion')} />
             </div>
           </div>
           <div className="modal-field">
@@ -883,11 +892,13 @@ export default function AsigniaAdmin() {
     const k = claveProfesor(c.profesor_documento, c.profesor_nombre)
     const horas = carga[k]?.horas || 0
     const nivel = nivelPorDoc[c.profesor_documento] || null
+    const tipo = tiposGrupo.find(t => t.id === c.tipo_grupo_id)
     return { ...c, horas_profesor: k ? fmtHoras(horas) : null, nivel_profesor: nivel, alerta_horas: k ? alertaHoras(horas, nivel) : null,
-      sicau: c.sicau_estado || 'Sin sincronizar', tipo_grupo: tiposGrupo.find(t => t.id === c.tipo_grupo_id)?.nombre || (c.tipo_grupo_id && `ID ${c.tipo_grupo_id}`) }
+      sicau: c.sicau_estado || 'Sin sincronizar', tipo_grupo: tipo?.nombre || (c.tipo_grupo_id && `ID ${c.tipo_grupo_id}`), datos_sicau: datosSicau(c, tipo) }
   }), [data, carga, nivelPorDoc, tiposGrupo])
   const datosSicauGuardados = (c) => setData(d => ({ ...d, cursos: d.cursos.map(x => (x.id === c.id
-    ? { ...x, tipo_estudio: c.tipo_estudio, tipo_grupo_id: c.tipo_grupo_id, capacidad: c.capacidad, sicau_estado: c.sicau_estado, updated_at: c.updated_at } : x)) }))
+    ? { ...x, tipo_estudio: c.tipo_estudio, tipo_grupo_id: c.tipo_grupo_id, capacidad: c.capacidad, sicau_jornada: c.sicau_jornada,
+        sicau_vinculacion: c.sicau_vinculacion, tipo_intensidad: c.tipo_intensidad, sicau_estado: c.sicau_estado, updated_at: c.updated_at } : x)) }))
   const conteo = useMemo(() => {
     const c = {}
     cursos.forEach(x => { const k = claveEstado(x); c[k] = (c[k] || 0) + 1 })
@@ -1176,7 +1187,7 @@ export default function AsigniaAdmin() {
             <table className="data-table asignia-tabla asignia-tabla-prog">
               <colgroup>
                 {puedeCargar && <col className="pc-check" />}
-                <col className="pc-curso" /><col className="pc-nivel" /><col className="pc-agrupamiento" /><col className="pc-sicau" /><col className="pc-sede" /><col className="pc-horario" />
+                <col className="pc-curso" /><col className="pc-nivel" /><col className="pc-agrupamiento" /><col className="pc-sicau" /><col className="pc-sicau" /><col className="pc-sede" /><col className="pc-horario" />
                 <col className="pc-col-profesor" /><col className="pc-horas" /><col className="pc-estado" /><col className="pc-acciones" />
               </colgroup>
               <thead>
@@ -1191,6 +1202,7 @@ export default function AsigniaAdmin() {
                   <th className="pc-num"><ColumnFilter label="Nivel" {...colProps('nivel')} /></th>
                   <th><ColumnFilter label="Agrupamiento" {...colProps('agrupamiento')} /></th>
                   <th><span className="pc-th-filtros"><ColumnFilter label="Tipo de grupo" {...colProps('tipoGrupo')} /><ColumnFilter label="Tipo de estudio" {...colProps('tipoEstudio')} /></span></th>
+                  <th><span className="pc-th-filtros"><ColumnFilter label="Jornada" {...colProps('jornadaSicau')} /><ColumnFilter label="Vinculación" {...colProps('vinculacionSicau')} /><ColumnFilter label="Intensidad" {...colProps('intensidad')} /></span></th>
                   <th><ColumnFilter label="Sede" {...colProps('sede')} /></th>
                   <th><ColumnFilter label="Horario" {...colProps('horario')} /></th>
                   <th><span className="pc-th-filtros"><ColumnFilter label="Profesor" {...colProps('profesor')} /><ColumnFilter label="Contratación" {...colProps('contratacion')} /></span></th>
@@ -1201,7 +1213,7 @@ export default function AsigniaAdmin() {
               </thead>
               <tbody>
                 {visibles.length === 0 ? (
-                  <tr><td colSpan={puedeCargar ? 11 : 10} className="asignia-sin-filas">No hay cursos con estos filtros.</td></tr>
+                  <tr><td colSpan={puedeCargar ? 12 : 11} className="asignia-sin-filas">No hay cursos con estos filtros.</td></tr>
                 ) : visibles.map(c => (
                   <tr key={c.id}>
                     {puedeCargar && (
@@ -1221,6 +1233,9 @@ export default function AsigniaAdmin() {
                     <td data-label="Agrupamiento">{c.agrupamiento || <span className="pc-sec">—</span>}</td>
                     <td data-label="Tipo de grupo y de estudio">
                       <CeldaSicau curso={c} tiposGrupo={tiposGrupo} tiposEstudio={TIPOS_ESTUDIO} puedeEditar={puedeCargar} onGuardado={datosSicauGuardados} />
+                    </td>
+                    <td data-label="Jornada, vinculación e intensidad">
+                      <CeldaSicauEnvio curso={c} puedeEditar={puedeCargar} onGuardado={datosSicauGuardados} />
                     </td>
                     <td data-label="Sede">
                       <div className="pc-celda">

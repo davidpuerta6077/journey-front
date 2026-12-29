@@ -1,27 +1,14 @@
-import { useState } from 'react'
-import { guardarDatosSicau } from '../../../services/asignia/guardarDatosSicau'
-import { alertError, toastExito } from '../../../services/alerts'
+import useGuardarSicau from './useGuardarSicau'
 
 // Tipo de grupo (lista de SICAU; su id es el nombre), capacidad y tipo de estudio de un
 // curso. Sin capacidad propia se usa la máxima del tipo.
 export default function CeldaSicau({ curso, tiposGrupo, tiposEstudio, puedeEditar, onGuardado }) {
-  const [guardando, setGuardando] = useState(false)
+  const { guardando, guardar } = useGuardarSicau(curso, onGuardado)
   const nombre = `${curso.codigo} grupo ${curso.grupo || '—'}`
   const actual = tiposGrupo.find(t => t.id === curso.tipo_grupo_id)
   const capacidad = curso.capacidad ?? actual?.capacidad ?? ''
   const textoGrupo = actual?.nombre || (curso.tipo_grupo_id ? `ID ${curso.tipo_grupo_id}` : 'Sin tipo de grupo')
 
-  const guardar = async (datos) => {
-    setGuardando(true)
-    try {
-      const c = await guardarDatosSicau(curso.id, datos)
-      onGuardado(c)
-      toastExito('Guardado')
-    } catch (e) {
-      alertError(e.message)
-    }
-    setGuardando(false)
-  }
 
   if (!puedeEditar) {
     return (

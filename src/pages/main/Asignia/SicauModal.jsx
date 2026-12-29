@@ -3,10 +3,11 @@ import { BookOpen, GraduationCap } from 'lucide-react'
 import { sincronizarSicau } from '../../../services/asignia/sincronizarSicau'
 import { previsualizarSicau } from '../../../services/asignia/previsualizarSicau'
 import { confirmAccion } from '../../../services/alerts'
+import { JORNADAS_SICAU, VINCULACIONES_SICAU, nombreDe } from './sicauCatalogos'
 
 const LOTE = 100
 const TITULO = { cursos: 'Cursos', profesores: 'Profesores' }
-const JORNADA = ['', 'Diurna', 'Nocturna', 'Fin de semana', 'Virtual', 'Única']
+
 const DIA = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 const RESULTADO = {
   creado: 'SICAU creó el curso.',
@@ -143,7 +144,9 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
                   <dl className="asignia-resumen-carga">
                     <div><dt>Periodo</dt><dd>{listo.datos.Periodo}</dd></div>
                     <div><dt>Tipo de grupo</dt><dd>{listo.datos.NombreDeTipoDeGrupo}</dd></div>
-                    <div><dt>Jornada</dt><dd>{JORNADA[listo.datos.Jornada] || listo.datos.Jornada}</dd></div>
+                    <div><dt>Tipo de intensidad</dt><dd>{listo.datos.NombreDeTipoDeIntensidad}</dd></div>
+                    <div><dt>Jornada</dt><dd>{nombreDe(JORNADAS_SICAU, listo.datos.Jornada) || listo.datos.Jornada}</dd></div>
+                    <div><dt>Vinculación</dt><dd>{nombreDe(VINCULACIONES_SICAU, listo.datos.Franjas[0].TipoDeVinculacion)}</dd></div>
                     <div><dt>Capacidad</dt><dd>{listo.datos.Capacidad}</dd></div>
                   </dl>
                   <p className="asignia-ayuda">{listo.datos.Franjas.map(f => `${DIA[f.Dia]} ${f.HoraInicial} a ${f.HoraFinal}`).join(', ')}</p>

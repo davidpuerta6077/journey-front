@@ -31,7 +31,7 @@ export const ESTADOS = {
 // journey-api ya lo impide con 403 (esCatedra en api/asignia/controller.js); esto es solo
 // para no mostrarles un "Por responder" que nunca van a poder responder.
 // Sin tildes ni mayúsculas, igual que en el backend, por si el dato llegó sin acento.
-const SIN_RESPUESTA = ['ocasional', 'carrera']
+const SIN_RESPUESTA = ['ocasional', 'carrera', 'de carrera']
 export const vincSinRespuesta = (v) => SIN_RESPUESTA.includes(
   String(v || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
 

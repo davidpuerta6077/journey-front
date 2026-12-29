@@ -13,6 +13,8 @@ import { TIPO_CRUCE } from './calendario/calendarioUtil'
 import { etiquetaBloque, mismaSede } from './aulasUtil'
 import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import SelectBuscable from '../../../components/SelectBuscable'
+import SelectVinculacion from './SelectVinculacion'
+import { JORNADAS_SICAU } from './sicauCatalogos'
 import '../../../styles/main/Asignia/Aulas.css'
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -32,9 +34,7 @@ const CAMPOS_CURSO = [
   ['jornada', 'Jornada'], ['creditos', 'Créditos'], ['horas_semana', 'H. semana'], ['espacio', 'Espacio'],
 ]
 // Campos con sugerencias de lo ya usado en el periodo, para no crear variantes ("Nocturna" / "nocturna").
-const CON_SUGERENCIAS = ['sede', 'plan', 'nivel', 'jornada']
-// Jornadas del desplegable; se suman las demás que ya tenga el periodo.
-const JORNADAS = ['Diurna', 'Nocturna', 'Virtual', 'Remoto']
+const CON_SUGERENCIAS = ['sede', 'plan', 'nivel']
 const clave = (s) => String(s || '').replace(/^\s*\d+\s*-?\s*/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
 const OTRA = '__otra'
 const franjaVacia = () => ({ dia: '', aula: '', aulaTexto: '', bloque: '', ini: '', fin: '', hora: '' })
@@ -94,7 +94,8 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
 
   const sugerencias = useMemo(() => Object.fromEntries(CON_SUGERENCIAS.map(k => [k,
     [...new Set(cursosPeriodo.map(c => String(c[k] || '').trim()).filter(Boolean))].sort()])), [cursosPeriodo])
-  const jornadas = [...new Set([...JORNADAS, ...sugerencias.jornada, form.jornada].filter(Boolean))]
+  // Las de SICAU, más la que ya tenga el curso si es otra (p. ej. Remoto).
+  const jornadas = [...new Set([...JORNADAS_SICAU.map(j => j.texto), form.jornada].filter(Boolean))]
   const programasDep = useMemo(() => (cat?.programas || []).filter(p => !depId || String(p.departamento_id) === depId), [cat, depId])
   const asignaturasProg = useMemo(() => (cat?.asignaturas || []).filter(a => a.programas.some(p => String(p.id) === progId)), [cat, progId])
   const asignatura = (cat?.asignaturas || []).find(a => String(a.id) === asigId)
@@ -392,7 +393,7 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
                 </div>
                 <div className="modal-field">
                   <label htmlFor="cur-pvin">Vinculación</label>
-                  <input id="cur-pvin" type="text" maxLength={100} value={form.vinculacion} onChange={set('vinculacion')} />
+                  <SelectVinculacion id="cur-pvin" value={form.vinculacion} onChange={set('vinculacion')} />
                 </div>
                 <div className="modal-field asignia-form-ancho">
                   <label htmlFor="cur-pcor">Correo institucional</label>
