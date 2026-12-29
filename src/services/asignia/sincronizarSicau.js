@@ -4,11 +4,12 @@ import awsAuth from '../AwsAuthService'
 
 const BASE = config.api_domain.url_base
 
-// tipo: 'cursos' | 'profesores'. Máximo 200 ids por llamada.
-export const sincronizarSicau = async (tipo, periodo, ids) => {
+// tipo: 'cursos' | 'profesores'. Máximo 200 ids por llamada. En 'cursos' solo se crea uno, el que
+// esté completo; extra = { eliminado: true } para reenviar uno modificado.
+export const sincronizarSicau = async (tipo, periodo, ids, extra = {}) => {
   try {
     const token = awsAuth.getToken()
-    const res = await axios.post(`${BASE}/asignia/sicau/${tipo}`, { periodo, ids }, { headers: { Authorization: `Bearer ${token}` } })
+    const res = await axios.post(`${BASE}/asignia/sicau/${tipo}`, { periodo, ids, ...extra }, { headers: { Authorization: `Bearer ${token}` } })
     return res.data?.body
   } catch (error) {
     console.error(error)

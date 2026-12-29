@@ -977,7 +977,7 @@ export default function AsigniaAdmin() {
   const borrar = async (c) => {
     const ok = await confirmAccion({
       title: '¿Borrar el curso?',
-      text: `${c.codigo} ${c.curso} (grupo ${c.grupo || '—'}) saldrá de la programación ${c.periodo}${c.profesor_nombre ? `, junto con la asignación a ${c.profesor_nombre}` : ''} y sus postulaciones. Si vuelve a venir en el Excel se creará de nuevo.`,
+      text: `${c.codigo} ${c.curso} (grupo ${c.grupo || '—'}) saldrá de la programación ${c.periodo}${c.profesor_nombre ? `, junto con la asignación a ${c.profesor_nombre}` : ''} y sus postulaciones. Si vuelve a venir en el Excel se creará de nuevo.${c.sicau !== 'Sin sincronizar' ? ' Ojo: este curso se envió a SICAU y borrarlo aquí NO lo elimina allá.' : ''}`,
       icon: 'warning',
       confirmButtonText: 'Sí, borrar',
     })
@@ -994,9 +994,10 @@ export default function AsigniaAdmin() {
   const borrarLote = async () => {
     const cuantos = sel.cuantas
     const conProfesor = sel.filas.filter(c => c.profesor_nombre).length
+    const enSicau = sel.filas.filter(c => c.sicau !== 'Sin sincronizar').length
     const ok = await confirmAccion({
       title: `¿Borrar ${cuantos} curso${cuantos !== 1 ? 's' : ''} de la programación?`,
-      text: `Sal${cuantos !== 1 ? 'en' : 'e'} de la programación ${periodo} junto con sus postulaciones${conProfesor ? ` (${conProfesor} con profesor asignado)` : ''}. Si vuelven a venir en el Excel se crean de nuevo.`,
+      text: `Sal${cuantos !== 1 ? 'en' : 'e'} de la programación ${periodo} junto con sus postulaciones${conProfesor ? ` (${conProfesor} con profesor asignado)` : ''}. Si vuelven a venir en el Excel se crean de nuevo.${enSicau ? ` Ojo: ${enSicau} se enviaron a SICAU y borrarlos aquí NO los elimina allá.` : ''}`,
       icon: 'warning',
       confirmButtonText: 'Sí, borrar',
     })
@@ -1257,7 +1258,7 @@ export default function AsigniaAdmin() {
                       <div className="pc-celda">
                         <span className="pc-linea"><EstadoBadge estado={claveEstado(c)} /></span>
                         {c.verificacion === 'rechazado' && <MotivoRechazo motivo={c.motivo_rechazo} profesor={c.profesor_nombre} />}
-                        <EstadoSicau estado={c.sicau} />
+                        <EstadoSicau curso={c} puedeEditar={puedeCargar} onResuelto={() => cargar(data.periodo)} />
                       </div>
                     </td>
                     <td data-label="Acciones">

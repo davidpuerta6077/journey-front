@@ -186,6 +186,7 @@
 .sicau-progreso-riel { height: 8px; background: var(--bg-surface-alt); border: 1px solid var(--border-soft); overflow: hidden; }
 .sicau-progreso-riel > div { height: 100%; background: linear-gradient(to right, #5b7cfa, #9b6cff); transition: width 0.3s ease; }
 .sicau-resultado summary { cursor: pointer; font-size: 0.88rem; }
+.sicau-respuesta { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
 
 /* Coincidencias: la etiqueta misma abre el detalle, sin el triángulo que la descuadraba. */
 .pc-linea-libre summary { list-style: none; cursor: pointer; width: fit-content; }

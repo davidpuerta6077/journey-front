@@ -1,10 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BookOpen, GraduationCap } from 'lucide-react'
 import { sincronizarSicau } from '../../../services/asignia/sincronizarSicau'
+import { previsualizarSicau } from '../../../services/asignia/previsualizarSicau'
 import { confirmAccion } from '../../../services/alerts'
 
 const LOTE = 100
 const TITULO = { cursos: 'Cursos', profesores: 'Profesores' }
+const JORNADA = ['', 'Diurna', 'Nocturna', 'Fin de semana', 'Virtual', 'Única']
+const DIA = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
+const RESULTADO = {
+  creado: 'SICAU creó el curso.',
+  rechazado: 'SICAU no creó el curso. Puedes corregirlo y volver a enviarlo.',
+  dudoso: 'El curso quedó "Por confirmar". Revisa en SICAU si el grupo se creó e indícalo en la columna Estado.',
+}
 
 function ListaCursos({ items }) {
   return (
@@ -14,21 +22,64 @@ function ListaCursos({ items }) {
   )
 }
 
-// Envía a SICAU los cursos seleccionados en la tabla o sus docentes, por lotes. Mientras SICAU no
-// entregue los endpoints, la API devuelve los registros sin enviarlos y salen por consola.
+// De los cursos marcados, crea en SICAU el que tenga la información completa (uno por envío, para
+// no duplicar grupos). Los docentes van aparte, aún con el formato de prueba.
 export default function SicauModal({ periodo, cursos, onClose, onFin }) {
   const [enviando, setEnviando] = useState(null) // 'cursos' | 'profesores'
+  const [previa, setPrevia] = useState(null) // { listos, errores } | { fallo }
+  const [creado, setCreado] = useState(null) // respuesta del envío del curso | { fallo }
+  const [eliminado, setEliminado] = useState(false)
   const [progreso, setProgreso] = useState({ hechos: 0, total: 0 })
   const [res, setRes] = useState(null)
   const ids = {
     cursos: cursos.map(c => c.id),
     profesores: cursos.filter(c => ['asignado', 'aceptado'].includes(c.verificacion)).map(c => c.id),
   }
+  const marcados = ids.cursos.join(',')
+
+  useEffect(() => {
+    let vigente = true
+    const revisar = async () => {
+      const lista = marcados ? marcados.split(',').map(Number) : []
+      const r = { listos: [], errores: [] }
+      try {
+        for (let i = 0; i < lista.length; i += LOTE) {
+          const x = await previsualizarSicau(periodo, lista.slice(i, i + LOTE))
+          r.listos.push(...x.listos)
+          r.errores.push(...x.errores)
+        }
+        if (vigente) setPrevia(r)
+      } catch (e) {
+        if (vigente) setPrevia({ fallo: e.message })
+      }
+    }
+    revisar()
+    return () => { vigente = false }
+  }, [periodo, marcados])
+
+  const listo = previa?.listos?.length === 1 ? previa.listos[0] : null
+
+  const crear = async () => {
+    const ok = await confirmAccion({
+      title: '¿Enviar 1 curso a SICAU?',
+      text: `${listo.curso}, periodo ${periodo}. Se creará un grupo nuevo en SICAU.`,
+      icon: 'question',
+      confirmButtonText: 'Sí, enviar',
+    })
+    if (!ok) return
+    setEnviando('cursos')
+    try {
+      setCreado(await sincronizarSicau('cursos', periodo, [listo.curso_id], listo.modificado ? { eliminado } : {}))
+    } catch (e) {
+      setCreado({ fallo: e.message })
+    }
+    setEnviando(null)
+    onFin()
+  }
 
   const sincronizar = async (tipo) => {
     const lista = ids[tipo]
-    const que = tipo === 'cursos' ? `${lista.length} curso${lista.length !== 1 ? 's' : ''}`
-      : `los docentes de ${lista.length} curso${lista.length !== 1 ? 's' : ''}`
+    const que = `los docentes de ${lista.length} curso${lista.length !== 1 ? 's' : ''}`
     const ok = await confirmAccion({
       title: `¿Enviar ${que} a SICAU?`,
       text: `Periodo ${periodo}. Solo se envía lo que seleccionaste en la tabla.`,
@@ -74,21 +125,61 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
           {cursos.length ? (
             <>
               <p>Seleccionaste <strong>{cursos.length} curso{cursos.length !== 1 ? 's' : ''}</strong> del periodo {periodo}. Con profesor asignado o aceptado: <strong>{ids.profesores.length}</strong>.</p>
-              <p className="asignia-ayuda">Sincroniza primero los cursos y después los profesores.</p>
+              {!previa && <p className="asignia-ayuda" role="status">Revisando cuáles están completos…</p>}
+              {previa?.fallo && <p className="asignia-aviso">{previa.fallo}</p>}
+              {previa?.listos && (
+                <p>Completos para enviar: <strong>{previa.listos.length}</strong>. No se envían: <strong>{previa.errores.length}</strong>.</p>
+              )}
+              {previa?.listos?.length > 1 && <p className="asignia-aviso">Por ahora se envía un curso a la vez: deja marcado solo uno de los completos.</p>}
+              {previa?.errores?.length > 0 && (
+                <details>
+                  <summary>Ver los que no se envían ({previa.errores.length})</summary>
+                  <ListaCursos items={previa.errores} />
+                </details>
+              )}
+              {listo && !creado && (
+                <>
+                  <h4 className="modal-section-title">Se enviará: {listo.curso}</h4>
+                  <dl className="asignia-resumen-carga">
+                    <div><dt>Periodo</dt><dd>{listo.datos.Periodo}</dd></div>
+                    <div><dt>Tipo de grupo</dt><dd>{listo.datos.NombreDeTipoDeGrupo}</dd></div>
+                    <div><dt>Jornada</dt><dd>{JORNADA[listo.datos.Jornada] || listo.datos.Jornada}</dd></div>
+                    <div><dt>Capacidad</dt><dd>{listo.datos.Capacidad}</dd></div>
+                  </dl>
+                  <p className="asignia-ayuda">{listo.datos.Franjas.map(f => `${DIA[f.Dia]} ${f.HoraInicial} a ${f.HoraFinal}`).join(', ')}</p>
+                  {listo.modificado && (
+                    <label className="asignia-aviso">
+                      <input type="checkbox" checked={eliminado} onChange={(e) => setEliminado(e.target.checked)} /> Este curso cambió después de crearse. Ya eliminé el grupo anterior en SICAU.
+                    </label>
+                  )}
+                </>
+              )}
+              {creado && (
+                <div role="status" className="sicau-resultado">
+                  <p className="asignia-aviso">{creado.fallo || `${RESULTADO[creado.resultado]}${creado.numero ? ` Grupo ${creado.numero}.` : ''}`}</p>
+                  {creado.mensaje && <p className="asignia-ayuda">{creado.mensaje}</p>}
+                  {creado.respuesta && (
+                    <details open={creado.resultado !== 'creado'}>
+                      <summary>Respuesta de SICAU</summary>
+                      <pre className="sicau-respuesta">{creado.respuesta}</pre>
+                    </details>
+                  )}
+                </div>
+              )}
             </>
           ) : (
             <p className="asignia-aviso">No hay cursos seleccionados. Cierra esta ventana y márcalos en la tabla; la casilla del encabezado los marca todos.</p>
           )}
           <div className="sicau-opciones">
-            <button type="button" className="btn-primary" onClick={() => sincronizar('cursos')} disabled={Boolean(enviando) || !ids.cursos.length}>
-              <BookOpen size={15} /> Sincronizar cursos ({ids.cursos.length})
+            <button type="button" className="btn-primary" onClick={crear} disabled={Boolean(enviando) || Boolean(creado) || !listo || (listo.modificado && !eliminado)}>
+              <BookOpen size={15} /> {enviando === 'cursos' ? 'Enviando…' : `Sincronizar curso (${listo ? 1 : 0})`}
             </button>
             <button type="button" className="btn-primary" onClick={() => sincronizar('profesores')} disabled={Boolean(enviando) || !ids.profesores.length}>
               <GraduationCap size={15} /> Sincronizar profesores ({ids.profesores.length})
             </button>
           </div>
 
-          {(enviando || res) && (
+          {(enviando === 'profesores' || res) && (
             <div className="sicau-progreso">
               <div className="sicau-progreso-riel" role="progressbar" aria-valuemin={0} aria-valuemax={progreso.total} aria-valuenow={progreso.hechos}
                 aria-label={`${progreso.hechos} de ${progreso.total} procesados`}>
@@ -111,7 +202,6 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
                 <>
                   <h4 className="modal-section-title">Lotes que no llegaron a SICAU</h4>
                   <ListaCursos items={res.fallos} />
-                  <p className="asignia-ayuda">Puedes volver a sincronizar: cada curso va con su id de Journey para que SICAU actualice el mismo registro.</p>
                 </>
               )}
               {res.errores.length > 0 && (
