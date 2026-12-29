@@ -74,6 +74,7 @@ const COLUMNAS_EXPORT = [
   { label: 'Sede', get: c => c.sede },
   { label: 'Programa', get: c => c.programa },
   { label: 'Plan', get: c => c.plan },
+  { label: 'Nivel', get: c => c.nivel || '' },
   { label: 'Código', get: c => c.codigo },
   { label: 'Curso', get: c => c.curso },
   { label: 'Grupo', get: c => c.grupo },
@@ -97,6 +98,7 @@ const COL_GETTERS = {
   codigo: c => c.codigo,
   curso: c => c.curso,
   grupo: c => c.grupo || '—',
+  nivel: c => c.nivel || '—',
   agrupamiento: c => c.agrupamiento || '—',
   jornada: c => c.jornada || '—',
   horario: c => [...new Set((c.horario || []).map(h => h.dia))].join(', ') || '—',
@@ -1149,7 +1151,7 @@ export default function AsigniaAdmin() {
             <table className="data-table asignia-tabla asignia-tabla-prog">
               <colgroup>
                 {puedeCargar && <col className="pc-check" />}
-                <col className="pc-curso" /><col className="pc-agrupamiento" /><col className="pc-sede" /><col className="pc-horario" />
+                <col className="pc-curso" /><col className="pc-nivel" /><col className="pc-agrupamiento" /><col className="pc-sede" /><col className="pc-horario" />
                 <col className="pc-col-profesor" /><col className="pc-horas" /><col className="pc-estado" /><col className="pc-acciones" />
               </colgroup>
               <thead>
@@ -1161,6 +1163,7 @@ export default function AsigniaAdmin() {
                     </th>
                   )}
                   <th><span className="pc-th-filtros"><ColumnFilter label="Curso" {...colProps('curso')} /><ColumnFilter label="Programa" {...colProps('programa')} /></span></th>
+                  <th className="pc-num"><ColumnFilter label="Nivel" {...colProps('nivel')} /></th>
                   <th><ColumnFilter label="Agrupamiento" {...colProps('agrupamiento')} /></th>
                   <th><ColumnFilter label="Sede" {...colProps('sede')} /></th>
                   <th><ColumnFilter label="Horario" {...colProps('horario')} /></th>
@@ -1172,7 +1175,7 @@ export default function AsigniaAdmin() {
               </thead>
               <tbody>
                 {visibles.length === 0 ? (
-                  <tr><td colSpan={puedeCargar ? 9 : 8} className="asignia-sin-filas">No hay cursos con estos filtros.</td></tr>
+                  <tr><td colSpan={puedeCargar ? 10 : 9} className="asignia-sin-filas">No hay cursos con estos filtros.</td></tr>
                 ) : visibles.map(c => (
                   <tr key={c.id}>
                     {puedeCargar && (
@@ -1188,6 +1191,7 @@ export default function AsigniaAdmin() {
                         <span className="pc-linea pc-sec" title={[c.programa, c.plan && `Plan ${c.plan}`, c.horas_semana && `${c.horas_semana} h/sem`, c.agrupamiento && `agrupamiento ${c.agrupamiento}`].filter(Boolean).join(', ')}>{c.programa || '—'}</span>
                       </div>
                     </td>
+                    <td data-label="Nivel" className="pc-num">{c.nivel || <span className="pc-sec">—</span>}</td>
                     <td data-label="Agrupamiento">{c.agrupamiento || <span className="pc-sec">—</span>}</td>
                     <td data-label="Sede">
                       <div className="pc-celda">

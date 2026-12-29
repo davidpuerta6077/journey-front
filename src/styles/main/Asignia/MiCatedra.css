@@ -121,8 +121,9 @@
 @media (min-width: 769px) {
   .asignia-page table.asignia-tabla-prog { table-layout: fixed; width: 100%; }
   .asignia-tabla-prog col.pc-check { width: 40px; }
-  .asignia-tabla-prog col.pc-curso { width: 19%; }
-  .asignia-tabla-prog col.pc-agrupamiento { width: 136px; }
+  .asignia-tabla-prog col.pc-curso { width: 16%; }
+  .asignia-tabla-prog col.pc-nivel { width: 62px; }
+  .asignia-tabla-prog col.pc-agrupamiento { width: 112px; }
   .asignia-tabla-prog col.pc-sede { width: 8%; }
   .asignia-tabla-prog col.pc-horario { width: 15%; }
   /* Profesor sin ancho: toma lo que dejan las demás (nunca queda en 0). */
