@@ -1224,7 +1224,7 @@ export default function AsigniaAdmin() {
                     </td>
                     <td data-label="Agrupamiento">{c.agrupamiento || <span className="pc-sec">—</span>}</td>
                     <td data-label="Tipo de grupo y de estudio">
-                      <CeldaSicau curso={c} tiposGrupo={tiposGrupo} puedeEditar={puedeCargar} onGuardado={datosSicauGuardados} />
+                      <CeldaSicau curso={c} tiposGrupo={tiposGrupo} tiposEstudio={tiposEstudio} puedeEditar={puedeCargar} onGuardado={datosSicauGuardados} />
                     </td>
                     <td data-label="Sede">
                       <div className="pc-celda">
@@ -1330,7 +1330,6 @@ export default function AsigniaAdmin() {
           onClose={() => setCursoEdit(null)} onGuardado={(p) => { cargar(p || periodo); cargarCatalogos(); setCalRecarga(n => n + 1) }} />
       )}
       {sicauAbierto && <SicauModal periodo={data.periodo} cursos={sel.filas} onClose={() => setSicauAbierto(false)} onFin={() => cargar(data.periodo)} />}
-      <datalist id="sicau-tipos-estudio">{tiposEstudio.map(t => <option key={t} value={t} />)}</datalist>
       {postCurso && (
         <PostulacionesModal cursoId={postCurso} puedeDecidir={puedeDecidir} onClose={() => setPostCurso(null)} onCambio={() => cargar(periodo)} />
       )}
