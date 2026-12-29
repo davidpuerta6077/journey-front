@@ -40,6 +40,7 @@ export default function CeldaSicau({ curso, tiposGrupo, tiposEstudio, puedeEdita
       </select>
       <select value={curso.tipo_estudio || ''} disabled={guardando} aria-label={`Tipo de estudio de ${nombre}`} onChange={(e) => guardar({ tipo_estudio: e.target.value })}>
         <option value="">Sin tipo de estudio</option>
+        {curso.tipo_estudio && !tiposEstudio.includes(curso.tipo_estudio) && <option value={curso.tipo_estudio}>{curso.tipo_estudio}</option>}
         {tiposEstudio.map(t => <option key={t} value={t}>{t}</option>)}
       </select>
     </div>

@@ -892,7 +892,6 @@ export default function AsigniaAdmin() {
     return { ...c, horas_profesor: k ? fmtHoras(horas) : null, nivel_profesor: nivel, alerta_horas: k ? alertaHoras(horas, nivel) : null,
       sicau: estadoSicau(c), tipo_grupo: tiposGrupo.find(t => t.id === c.tipo_grupo_id)?.nombre || (c.tipo_grupo_id && `ID ${c.tipo_grupo_id}`) }
   }), [data, carga, nivelPorDoc, tiposGrupo])
-  const tiposEstudio = useMemo(() => [...new Set([...TIPOS_ESTUDIO, ...cursos.map(c => c.tipo_estudio).filter(Boolean)])].sort(), [cursos])
   const datosSicauGuardados = (c) => setData(d => ({ ...d, cursos: d.cursos.map(x => (x.id === c.id
     ? { ...x, tipo_estudio: c.tipo_estudio, tipo_grupo_id: c.tipo_grupo_id, updated_at: c.updated_at } : x)) }))
   const conteo = useMemo(() => {
@@ -1224,7 +1223,7 @@ export default function AsigniaAdmin() {
                     </td>
                     <td data-label="Agrupamiento">{c.agrupamiento || <span className="pc-sec">—</span>}</td>
                     <td data-label="Tipo de grupo y de estudio">
-                      <CeldaSicau curso={c} tiposGrupo={tiposGrupo} tiposEstudio={tiposEstudio} puedeEditar={puedeCargar} onGuardado={datosSicauGuardados} />
+                      <CeldaSicau curso={c} tiposGrupo={tiposGrupo} tiposEstudio={TIPOS_ESTUDIO} puedeEditar={puedeCargar} onGuardado={datosSicauGuardados} />
                     </td>
                     <td data-label="Sede">
                       <div className="pc-celda">
