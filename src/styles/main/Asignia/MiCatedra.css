@@ -137,9 +137,10 @@
 .pc-th-filtros { display: inline-flex; gap: 12px; flex-wrap: wrap; }
 
 @media (min-width: 769px) {
-  .asignia-page table.asignia-tabla-prog { table-layout: fixed; width: 100%; min-width: 1100px; }
+  .asignia-page table.asignia-tabla-prog { table-layout: fixed; width: 100%; min-width: 1160px; }
   .asignia-tabla-prog col.pc-check { width: 36px; }
   .asignia-tabla-prog col.pc-curso { width: 13.5%; }
+  .asignia-tabla-prog col.pc-nivel { width: 62px; }
   .asignia-tabla-prog col.pc-agrupamiento { width: 112px; }
   .asignia-tabla-prog col.pc-sicau { width: 122px; }
   .asignia-tabla-prog col.pc-sede { width: 6.5%; }

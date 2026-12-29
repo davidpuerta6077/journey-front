@@ -14,7 +14,7 @@ export default function useColumnFilters(rows, getters, onFilterChange) {
 
   const values = useMemo(() => {
     const m = {}
-    for (const k of keys) m[k] = [...new Set(rows.map(r => str(k, r)))].sort((a, b) => a.localeCompare(b, 'es'))
+    for (const k of keys) m[k] = [...new Set(rows.map(r => str(k, r)))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }))
     return m
   }, [rows]) // eslint-disable-line react-hooks/exhaustive-deps
 
