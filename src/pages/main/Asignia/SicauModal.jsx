@@ -89,22 +89,30 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
       confirmButtonText: 'Sí, enviar',
     })
     if (!ok) return
-    const r = { resultados: [], errores: [], fallos: [], enviados: 0 }
+    const r = { resultados: [], errores: [], fallos: [], enviados: 0, sinEnviar: 0 }
     setRes(null)
     setEnviando('profesores')
     setProgreso({ hechos: 0, total: lista.length })
     // Un docente por solicitud: SICAU puede tardar 15 s y el API Gateway corta a los 30 s; además la barra avanza con cada uno.
+    // Se detiene en el primero sin respuesta clara: con SICAU caído, todos quedarían "Por confirmar".
     for (const [i, id] of lista.entries()) {
+      let sinRespuesta
       try {
         const x = await asignarDocentesSicau(periodo, [id], corregido ? { corregido } : {})
         r.resultados.push(...x.resultados)
         r.errores.push(...x.errores)
         r.enviados += x.enviados
+        sinRespuesta = x.resultados.some(y => y.resultado === 'dudoso' || !y.respuesta)
       } catch (e) {
+        sinRespuesta = true
         const c = cursos.find(x => x.id === id)
         r.fallos.push({ curso: `${c.codigo} ${c.curso} (grupo ${c.grupo || '—'})`, motivo: e.message })
       }
       setProgreso({ hechos: i + 1, total: lista.length })
+      if (sinRespuesta) {
+        r.sinEnviar = lista.length - i - 1
+        break
+      }
     }
     setEnviando(null)
     setRes(r)
@@ -200,6 +208,9 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
                 <div><dt>No asignados</dt><dd>{res.resultados.length - res.enviados}</dd></div>
                 <div><dt>No se enviaron</dt><dd>{res.errores.length}</dd></div>
               </dl>
+              {res.sinEnviar > 0 && (
+                <p className="asignia-aviso">El envío se detuvo porque SICAU no respondió con claridad. Quedaron {res.sinEnviar} sin enviar; puedes reintentar cuando responda.</p>
+              )}
               {res.fallos.length > 0 && (
                 <>
                   <h4 className="modal-section-title">Sin respuesta del servidor: revisa su estado en la tabla</h4>
