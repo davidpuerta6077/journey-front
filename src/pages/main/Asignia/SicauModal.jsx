@@ -24,12 +24,12 @@ function ListaCursos({ items }) {
   )
 }
 
-// De los cursos marcados, crea en SICAU el que tenga la información completa (uno por envío, para
-// no duplicar grupos). Los docentes van aparte: uno por llamada, solo de cursos ya creados en SICAU.
+// De los cursos marcados, crea en SICAU los que tengan la información completa. Cursos y docentes van
+// de a uno por solicitud (para no duplicar grupos); los docentes, solo de cursos ya creados en SICAU.
 export default function SicauModal({ periodo, cursos, onClose, onFin }) {
   const [enviando, setEnviando] = useState(null) // 'cursos' | 'profesores'
   const [previa, setPrevia] = useState(null) // { listos, errores } | { fallo }
-  const [creado, setCreado] = useState(null) // respuesta del envío del curso | { fallo }
+  const [creado, setCreado] = useState(null) // { resultados, fallos, sinEnviar } del envío de cursos
   const [eliminado, setEliminado] = useState(false)
   const [corregido, setCorregido] = useState(false)
   const [progreso, setProgreso] = useState({ hechos: 0, total: 0 })
@@ -60,23 +60,47 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
     return () => { vigente = false }
   }, [periodo, marcados])
 
-  const listo = previa?.listos?.length === 1 ? previa.listos[0] : null
+  const listos = previa?.listos ?? []
+  const modificados = listos.filter(x => x.modificado).length
+  // Los que cambiaron después de crearse solo van si se confirma que ya se eliminó el grupo anterior.
+  const porEnviar = eliminado ? listos : listos.filter(x => !x.modificado)
+  const listo = listos.length === 1 ? listos[0] : null
 
   const crear = async () => {
+    const lista = porEnviar
+    const uno = lista.length === 1
     const ok = await confirmAccion({
-      title: '¿Enviar 1 curso a SICAU?',
-      text: `${listo.curso}, periodo ${periodo}. Se creará un grupo nuevo en SICAU.`,
+      title: `¿Enviar ${lista.length} curso${uno ? '' : 's'} a SICAU?`,
+      text: uno ? `${lista[0].curso}, periodo ${periodo}. Se creará un grupo nuevo en SICAU.`
+        : `Periodo ${periodo}. Se creará un grupo nuevo en SICAU por cada curso; se envían de a uno.`,
       icon: 'question',
       confirmButtonText: 'Sí, enviar',
     })
     if (!ok) return
+    const r = { resultados: [], fallos: [], sinEnviar: 0 }
+    setRes(null)
+    setCreado(null)
     setEnviando('cursos')
-    try {
-      setCreado(await sincronizarSicau('cursos', periodo, [listo.curso_id], listo.modificado ? { eliminado } : {}))
-    } catch (e) {
-      setCreado({ fallo: e.message })
+    setProgreso({ hechos: 0, total: lista.length })
+    // Se detiene en el primero sin respuesta clara, igual que con los docentes.
+    for (const [i, x] of lista.entries()) {
+      let sinRespuesta
+      try {
+        const y = await sincronizarSicau('cursos', periodo, [x.curso_id], x.modificado ? { eliminado } : {})
+        r.resultados.push(y)
+        sinRespuesta = y.resultado === 'dudoso' || !y.respuesta
+      } catch (e) {
+        sinRespuesta = true
+        r.fallos.push({ curso: x.curso, motivo: e.message })
+      }
+      setProgreso({ hechos: i + 1, total: lista.length })
+      if (sinRespuesta) {
+        r.sinEnviar = lista.length - i - 1
+        break
+      }
     }
     setEnviando(null)
+    setCreado(r)
     onFin()
   }
 
@@ -91,6 +115,7 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
     if (!ok) return
     const r = { resultados: [], errores: [], fallos: [], enviados: 0, sinEnviar: 0 }
     setRes(null)
+    setCreado(null)
     setEnviando('profesores')
     setProgreso({ hechos: 0, total: lista.length })
     // Un docente por solicitud: SICAU puede tardar 15 s y el API Gateway corta a los 30 s; además la barra avanza con cada uno.
@@ -136,7 +161,6 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
               {previa?.listos && (
                 <p>Completos para enviar: <strong>{previa.listos.length}</strong>. No se envían: <strong>{previa.errores.length}</strong>.</p>
               )}
-              {previa?.listos?.length > 1 && <p className="asignia-aviso">Por ahora se envía un curso a la vez: deja marcado solo uno de los completos.</p>}
               {previa?.errores?.length > 0 && (
                 <details>
                   <summary>Ver los que no se envían ({previa.errores.length})</summary>
@@ -155,45 +179,64 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
                     <div><dt>Capacidad</dt><dd>{listo.datos.Capacidad}</dd></div>
                   </dl>
                   <p className="asignia-ayuda">{listo.datos.Franjas.map(f => `${DIA[f.Dia]} ${f.HoraInicial} a ${f.HoraFinal}`).join(', ')}</p>
-                  {listo.modificado && (
-                    <label className="asignia-aviso">
-                      <input type="checkbox" checked={eliminado} onChange={(e) => setEliminado(e.target.checked)} /> Este curso cambió después de crearse. Ya eliminé el grupo anterior en SICAU.
-                    </label>
-                  )}
                 </>
               )}
-              {creado && (
-                <div role="status" className="sicau-resultado">
-                  <p className="asignia-aviso">{creado.fallo || `${RESULTADO[creado.resultado]}${creado.numero ? ` Grupo ${creado.numero}.` : ''}`}</p>
-                  {creado.mensaje && <p className="asignia-ayuda">{creado.mensaje}</p>}
-                  {creado.respuesta && (
-                    <details open={creado.resultado !== 'creado'}>
-                      <summary>Respuesta de SICAU</summary>
-                      <pre className="sicau-respuesta">{creado.respuesta}</pre>
-                    </details>
-                  )}
-                </div>
+              {modificados > 0 && !creado && (
+                <label className="asignia-aviso">
+                  <input type="checkbox" checked={eliminado} disabled={Boolean(enviando)} onChange={(e) => setEliminado(e.target.checked)} /> {modificados === 1 ? '1 curso cambió' : `${modificados} cursos cambiaron`} después de crearse. Ya eliminé en SICAU el grupo anterior.
+                </label>
               )}
             </>
           ) : (
             <p className="asignia-aviso">No hay cursos seleccionados. Cierra esta ventana y márcalos en la tabla; la casilla del encabezado los marca todos.</p>
           )}
           <div className="sicau-opciones">
-            <button type="button" className="btn-primary" onClick={crear} disabled={Boolean(enviando) || Boolean(creado) || !listo || (listo.modificado && !eliminado)}>
-              <BookOpen size={15} /> {enviando === 'cursos' ? 'Enviando…' : `Sincronizar curso (${listo ? 1 : 0})`}
+            <button type="button" className="btn-primary" onClick={crear} disabled={Boolean(enviando) || Boolean(creado) || !porEnviar.length}>
+              <BookOpen size={15} /> {enviando === 'cursos' ? 'Enviando…' : `Sincronizar cursos (${porEnviar.length})`}
             </button>
             <button type="button" className="btn-primary" onClick={sincronizarDocentes} disabled={Boolean(enviando) || !ids.profesores.length}>
               <GraduationCap size={15} /> Sincronizar profesores ({ids.profesores.length})
             </button>
           </div>
 
-          {(enviando === 'profesores' || res) && (
+          {(enviando || res || creado) && (
             <div className="sicau-progreso">
               <div className="sicau-progreso-riel" role="progressbar" aria-valuemin={0} aria-valuemax={progreso.total} aria-valuenow={progreso.hechos}
                 aria-label={`${progreso.hechos} de ${progreso.total} procesados`}>
                 <div style={{ width: `${pct}%` }} />
               </div>
               <span className="asignia-ayuda">{enviando ? 'Procesando' : 'Procesados'} {progreso.hechos} de {progreso.total} ({pct}%)</span>
+            </div>
+          )}
+
+          {creado && (
+            <div role="status" className="sicau-resultado">
+              <dl className="asignia-resumen-carga">
+                <div><dt>Creados</dt><dd>{creado.resultados.filter(x => x.resultado === 'creado').length}</dd></div>
+                <div><dt>Rechazados</dt><dd>{creado.resultados.filter(x => x.resultado === 'rechazado').length}</dd></div>
+                <div><dt>Por confirmar</dt><dd>{creado.resultados.filter(x => x.resultado === 'dudoso').length}</dd></div>
+              </dl>
+              {creado.sinEnviar > 0 && (
+                <p className="asignia-aviso">El envío se detuvo porque SICAU no respondió con claridad. Quedaron {creado.sinEnviar} sin enviar; puedes reintentar cuando responda.</p>
+              )}
+              {creado.fallos.length > 0 && (
+                <>
+                  <h4 className="modal-section-title">Sin respuesta del servidor: revisa su estado en la tabla</h4>
+                  <ListaCursos items={creado.fallos} />
+                </>
+              )}
+              {creado.resultados.length > 0 && (
+                <details open={creado.resultados.some(x => x.resultado !== 'creado')}>
+                  <summary>Resultado por curso ({creado.resultados.length})</summary>
+                  <ListaCursos items={creado.resultados.map(x => ({ curso: x.curso, motivo: `${RESULTADO[x.resultado]}${x.numero ? ` Grupo ${x.numero}.` : ''}${x.mensaje ? ` ${x.mensaje}` : ''}` }))} />
+                </details>
+              )}
+              {creado.resultados.length === 1 && creado.resultados[0].respuesta && (
+                <details>
+                  <summary>Respuesta de SICAU</summary>
+                  <pre className="sicau-respuesta">{creado.resultados[0].respuesta}</pre>
+                </details>
+              )}
             </div>
           )}
 

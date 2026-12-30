@@ -4,7 +4,7 @@ import awsAuth from '../AwsAuthService'
 
 const BASE = config.api_domain.url_base
 
-// tipo: 'cursos' (los docentes van por asignarDocentesSicau). Solo se crea un curso, el que
+// tipo: 'cursos' (los docentes van por asignarDocentesSicau). La API crea uno por llamada, el que
 // esté completo; extra = { eliminado: true } para reenviar uno modificado.
 export const sincronizarSicau = async (tipo, periodo, ids, extra = {}) => {
   try {
