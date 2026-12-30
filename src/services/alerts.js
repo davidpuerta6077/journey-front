@@ -78,6 +78,7 @@ export async function pedirTexto({
   inputValue = '',
   confirmButtonText = 'Guardar',
   maxLength = 150,
+  vacio = 'Escribe un nombre',
 } = {}) {
   const result = await conEstiloApp.fire({
     title,
@@ -88,7 +89,7 @@ export async function pedirTexto({
     showCancelButton: true,
     confirmButtonText,
     cancelButtonText: 'Cancelar',
-    inputValidator: (v) => (!v || !v.trim() ? 'Escribe un nombre' : undefined),
+    inputValidator: (v) => (!v || !v.trim() ? vacio : undefined),
   })
   return result.isConfirmed ? result.value.trim() : null
 }

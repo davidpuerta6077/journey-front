@@ -622,6 +622,7 @@ button.asignia-avatar-btn:focus-visible { outline: 2px solid #5b7cfa; outline-of
   border: 1px solid var(--border-soft); background: var(--bg-surface, #fff);
 }
 .prof-tarjeta-editar { position: absolute; top: 10px; right: 10px; }
+.prof-tarjeta-estado { position: absolute; top: 10px; left: 10px; }
 .prof-tarjeta-nombre { margin: 4px 0 0; font-size: 1rem; line-height: 1.3; text-align: center; color: var(--text-primary); }
 .prof-tarjeta-estudio { margin: 0; font-size: 0.84rem; text-align: center; color: var(--text-secondary); overflow-wrap: anywhere; }
 .prof-tarjeta-datos { display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 6px 0 0; padding: 0; list-style: none; font-size: 0.84rem; color: var(--text-primary); }

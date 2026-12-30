@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Upload, Link2, Search, Users, Lock, LockOpen, UserMinus, CheckCircle2, XCircle, Download, CalendarDays, GraduationCap, UserPlus, Pencil, Trash2, Save, Plus, Table2, Settings, Inbox, RefreshCw, BookOpen, DoorOpen, BadgeCheck, SlidersHorizontal, List, LayoutGrid, CloudUpload } from 'lucide-react'
+import { Upload, Link2, Search, Users, Lock, LockOpen, UserMinus, CheckCircle2, XCircle, Download, CalendarDays, GraduationCap, UserPlus, Pencil, Trash2, Save, Plus, Table2, Settings, Inbox, RefreshCw, BookOpen, DoorOpen, BadgeCheck, SlidersHorizontal, List, LayoutGrid, CloudUpload, UserX, UserCheck } from 'lucide-react'
 import AsigniaCalendario from './AsigniaCalendario'
 import AsigniaConfiguracion from './AsigniaConfiguracion'
 import CursosCatalogo from './CursosCatalogo'
@@ -31,6 +31,7 @@ import { listarProfesores } from '../../../services/asignia/listarProfesores'
 import { crearProfesor } from '../../../services/asignia/crearProfesor'
 import { actualizarProfesor } from '../../../services/asignia/actualizarProfesor'
 import { borrarProfesor } from '../../../services/asignia/borrarProfesor'
+import { cambiarEstadoProfesor } from '../../../services/asignia/cambiarEstadoProfesor'
 import { borrarCurso } from '../../../services/asignia/borrarCurso'
 import { borrarCursosLote } from '../../../services/asignia/borrarCursosLote'
 import { listarPostulaciones } from '../../../services/asignia/listarPostulaciones'
@@ -40,7 +41,7 @@ import AsigniaPostulaciones from './AsigniaPostulaciones'
 import { VerCalificacion } from './CalificacionSidem'
 import { VerInduccion } from './InduccionDocente'
 import { liberarCurso } from '../../../services/asignia/liberarCurso'
-import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
+import { alertError, confirmAccion, pedirTexto, toastExito } from '../../../services/alerts'
 import { usePermissions } from '../../../services/PermissionsContext'
 import { ESTADOS, ESTADO_POST, TONOS, claveEstado, horarioTexto, DIAS_SEMANA, FRANJAS, cumpleHorario, horasDistintas, alertaHoras, maxHoras } from './asigniaUtil'
 import { MarcaEstado, MarcaAlerta, CoincidenciaDetalle, AvatarProfesor, RequerimientosChecks, AlertaHoras, CopiarDato, BarraCarga } from './PerfilProfesor'
@@ -168,6 +169,7 @@ const COL_GETTERS_PROF = {
 
 // Filtros rápidos de la pestaña Profesores (lo que el líder revisa a diario).
 const RAPIDOS = [
+  { v: 'inactivos', label: 'Inactivos', cumple: p => p.activo === false },
   { v: 'excede', label: 'Pasan el máximo de horas', cumple: p => p.horasNum > maxHoras(p.nivel) },
   { v: 'minimo', label: 'Bajo el mínimo de horas', cumple: p => p.alerta === 'minimo' },
   { v: 'induccion', label: 'Sin certificado Tutor Virtual', cumple: p => !p.induccion_realizada },
@@ -339,6 +341,15 @@ function CargaModal({ tipo = 'programacion', onClose, onCargado }) {
             </dl>
             {resumen.sinDocumento > 0 && (
               <p className="asignia-aviso">{resumen.sinDocumento} curso(s) tienen profesor pero sin documento o correo: ese profesor no podrá verlos hasta corregir el archivo y volver a cargarlo.</p>
+            )}
+            {resumen.inactivos?.length > 0 && (
+              <div className="asignia-aviso" role="alert">
+                <strong>{resumen.inactivos.length} curso(s) traen un profesor inactivo</strong> y no se le asignaron:
+                <ul className="asignia-cruces-carga">
+                  {resumen.inactivos.slice(0, 30).map((c, i) => <li key={i}>{c.codigo} {c.curso} (grupo {c.grupo || '—'}): {c.profesor}</li>)}
+                </ul>
+                {resumen.inactivos.length > 30 && <span>… y {resumen.inactivos.length - 30} más.</span>}
+              </div>
             )}
             {resumen.noEnArchivo > 0 && <SobrantesCarga resumen={resumen} onBorrado={() => { onCargado(resumen.periodo); setResumen({ ...resumen, noEnArchivo: 0, sobrantes: [] }) }} />}
             {resumen.cruces?.total > 0 && (
@@ -700,6 +711,20 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
     } catch (e) { alertError(e.message) }
   }
 
+  // Desactivar no borra nada: solo bloquea el acceso y las asignaciones nuevas.
+  const alternarActivo = async (p) => {
+    const activar = p.activo === false
+    const motivo = activar
+      ? (await confirmAccion({ title: '¿Activar al profesor?', text: `${p.nombre} podrá volver a entrar, postularse y recibir cursos.`, icon: 'question', confirmButtonText: 'Sí, activar' })) && ''
+      : await pedirTexto({ title: `Motivo para desactivar a ${p.nombre}`, confirmButtonText: 'Desactivar', maxLength: 300, vacio: 'Escribe el motivo' })
+    if (motivo === false || motivo === null) return
+    try {
+      await cambiarEstadoProfesor(p.id, activar, motivo)
+      toastExito(activar ? 'Profesor activado' : 'Profesor desactivado')
+      onCambio()
+    } catch (e) { alertError(e.message) }
+  }
+
   const modal = (editando || nuevo) && (
     <ProfesorModal profesor={editando || null} catalogos={catalogos} onClose={() => { setEditando(null); onNuevoCerrado() }} onGuardado={onCambio} />
   )
@@ -756,7 +781,7 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
         ))}
       </div>
       {catalogo ? (
-        <CatalogoProfesores profesores={visibles} colProps={colProps} periodo={periodo} puedeEditar={puedeEditar} onEditar={setEditando} />
+        <CatalogoProfesores profesores={visibles} colProps={colProps} periodo={periodo} puedeEditar={puedeEditar} onEditar={setEditando} onAlternar={alternarActivo} />
       ) : (
       <div className="table-wrapper">
         <table className="data-table asignia-tabla asignia-tabla-prof">
@@ -779,6 +804,7 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
                 <td data-label="Profesor">
                   <CeldaProfesor nombre={p.nombre} documento={p.documento} correo={p.correo} vinculacion={p.vinculacion}
                     avatar={<AvatarProfesor url={p.url_imagen_perfil} nombre={p.nombre} tamano={32} ampliable />}>
+                    {p.activo === false && <span className="pc-linea-libre"><MarcaAlerta grave texto="Inactivo" title={p.inactivo_motivo || undefined} /></span>}
                     <span className="pc-linea pc-sec pc-contacto"><CopiarDato texto={p.documento} etiqueta="Documento" /></span>
                     {p.celular && <span className="pc-linea pc-sec pc-contacto"><CopiarDato texto={p.celular} etiqueta="Celular" /></span>}
                   </CeldaProfesor>
@@ -807,6 +833,11 @@ function ProfesoresTab({ profesores, carga, periodo, puedeEditar, onCambio, nuev
                       <>
                         <button className="btn-icon asignia-accion asignia-tip" onClick={() => setEditando(p)}
                           data-tip="Editar profesor" aria-label={`Editar a ${p.nombre}`}><Pencil size={15} /></button>
+                        <button className="btn-icon asignia-accion asignia-tip" onClick={() => alternarActivo(p)}
+                          data-tip={p.activo === false ? 'Activar profesor' : 'Desactivar profesor: no podrá entrar ni recibir cursos'}
+                          aria-label={`${p.activo === false ? 'Activar' : 'Desactivar'} a ${p.nombre}`}>
+                          {p.activo === false ? <UserCheck size={15} /> : <UserX size={15} />}
+                        </button>
                         <button className="btn-icon asignia-accion asignia-btn-peligro asignia-tip" onClick={() => quitar(p)}
                           data-tip="Quitar de la base de profesores" aria-label={`Quitar a ${p.nombre}`}><Trash2 size={15} /></button>
                       </>
@@ -1257,6 +1288,7 @@ export default function AsigniaAdmin() {
                     </td>
                     <td data-label="Profesor">
                       <CeldaProfesor nombre={c.profesor_nombre} documento={c.profesor_documento} correo={c.profesor_correo} vinculacion={c.profesor_vinculacion} coincidencia={c.coincidencia}>
+                        {c.profesor_inactivo && <span className="pc-linea-libre"><MarcaAlerta grave texto="Profesor inactivo" title="Libera el curso o actívalo en Profesores" /></span>}
                         {datoFaltante(c) && <span className="pc-linea-libre"><MarcaAlerta grave texto={`Falta ${datoFaltante(c)}: no lo ve en su enlace`} title="Edita el curso y elige al profesor en «Elegir de la base de profesores»" /></span>}
                       </CeldaProfesor>
                     </td>

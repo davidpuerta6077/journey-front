@@ -378,7 +378,7 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
                   <label htmlFor="cur-base">Elegir de la base de profesores</label>
                   <SelectBuscable id="cur-base" value="" onChange={elegirProfesor}>
                     <option value="">Selecciona para llenar los datos...</option>
-                    {profesores.map(p => <option key={p.id} value={p.id}>{p.nombre} · {p.documento}</option>)}
+                    {profesores.map(p => <option key={p.id} value={p.id} disabled={p.activo === false}>{p.nombre} · {p.documento}{p.activo === false ? ' (inactivo)' : ''}</option>)}
                   </SelectBuscable>
                 </div>
               )}

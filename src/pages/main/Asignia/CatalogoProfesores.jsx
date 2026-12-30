@@ -1,6 +1,6 @@
-import { Mail, Phone, IdCard, GraduationCap, BookOpen, Pencil } from 'lucide-react'
+import { Mail, Phone, IdCard, GraduationCap, BookOpen, Pencil, UserX, UserCheck } from 'lucide-react'
 import ColumnFilter from '../../../components/ColumnFilter'
-import { AvatarProfesor, CopiarDato } from './PerfilProfesor'
+import { AvatarProfesor, CopiarDato, MarcaAlerta } from './PerfilProfesor'
 
 // Mismos filtros de la lista: comparten estado, así se conservan al cambiar de vista.
 const FILTROS = [
@@ -10,7 +10,7 @@ const FILTROS = [
 ]
 
 // Catálogo de profesores: una tarjeta por profesor con foto, cédula, contacto y formación.
-export default function CatalogoProfesores({ profesores, colProps, periodo, puedeEditar, onEditar }) {
+export default function CatalogoProfesores({ profesores, colProps, periodo, puedeEditar, onEditar, onAlternar }) {
   return (
     <>
       <div className="prof-filtros" role="group" aria-label="Filtros del catálogo">
@@ -23,8 +23,15 @@ export default function CatalogoProfesores({ profesores, colProps, periodo, pued
               {puedeEditar && (
                 <button type="button" className="btn-icon prof-tarjeta-editar" onClick={() => onEditar(p)} title="Editar profesor" aria-label={`Editar a ${p.nombre}`}><Pencil size={15} /></button>
               )}
+              {puedeEditar && (
+                <button type="button" className="btn-icon prof-tarjeta-estado" onClick={() => onAlternar(p)}
+                  title={p.activo === false ? 'Activar profesor' : 'Desactivar profesor'} aria-label={`${p.activo === false ? 'Activar' : 'Desactivar'} a ${p.nombre}`}>
+                  {p.activo === false ? <UserCheck size={15} /> : <UserX size={15} />}
+                </button>
+              )}
               <AvatarProfesor url={p.url_imagen_perfil} nombre={p.nombre} tamano={112} ampliable />
               <h4 className="prof-tarjeta-nombre">{p.nombre}</h4>
+              {p.activo === false && <MarcaAlerta grave texto="Inactivo" title={p.inactivo_motivo || undefined} />}
               <p className="prof-tarjeta-estudio">{p.tipo_estudio || 'Tipo de estudio sin registrar'}</p>
               <ul className="prof-tarjeta-datos">
                 <li><IdCard size={15} aria-label="Cédula" /><CopiarDato texto={p.documento} etiqueta="Documento" /></li>

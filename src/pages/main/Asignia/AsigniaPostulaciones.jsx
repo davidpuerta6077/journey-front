@@ -12,7 +12,7 @@ import useSeleccionLote from '../../../components/useSeleccionLote'
 import RechazoPostulacion from './RechazoPostulacion'
 import { ESTADO_POST, horarioTexto } from './asigniaUtil'
 import { VerCalificacion } from './CalificacionSidem'
-import { MarcaEstado, BarraCarga } from './PerfilProfesor'
+import { MarcaEstado, MarcaAlerta, BarraCarga } from './PerfilProfesor'
 import CeldaProfesor from './CeldaProfesor'
 import SelectBuscable from '../../../components/SelectBuscable'
 
@@ -262,6 +262,7 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
                     </td>
                     <td data-label="Postulante">
                       <CeldaProfesor nombre={p.nombre} documento={p.documento} correo={p.correo} coincidencia={p.coincidencia}>
+                        {p.profesor_inactivo && <span className="pc-linea-libre"><MarcaAlerta grave texto="Profesor inactivo" title="No se le puede asignar: actívalo en Profesores" /></span>}
                         <span className="pc-linea pc-sec">Evaluación <strong className="pc-principal">{p.calificacion_sicau ?? 'sin registrar'}</strong></span>
                         {/* Con permiso de decidir, "Ver seguimiento" va en Acciones (la celda ya trae mucho). */}
                         {!puedeDecidir && <span className="pc-linea-libre"><VerCalificacion profesor={p} periodo={periodo} /></span>}
@@ -284,7 +285,7 @@ export default function AsigniaPostulaciones({ periodo, puedeDecidir, onCambio }
                           <VerCalificacion profesor={p} periodo={periodo} />
                           {p.estado === 'pendiente' && abierto && rechazoId !== p.id ? (
                             <>
-                              <button type="button" className="btn-primary asignia-btn-fila" onClick={() => aprobar(p)}><CheckCircle2 size={15} /> Asignar</button>
+                              <button type="button" className="btn-primary asignia-btn-fila" onClick={() => aprobar(p)} disabled={p.profesor_inactivo}><CheckCircle2 size={15} /> Asignar</button>
                               <button type="button" className="btn-secondary asignia-btn-fila asignia-btn-peligro" onClick={() => setRechazoId(p.id)}><XCircle size={15} /> Rechazar</button>
                             </>
                           ) : p.estado !== 'pendiente' ? (
