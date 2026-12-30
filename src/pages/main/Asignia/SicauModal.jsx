@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { BookOpen, GraduationCap } from 'lucide-react'
 import { sincronizarSicau } from '../../../services/asignia/sincronizarSicau'
+import { asignarDocentesSicau } from '../../../services/asignia/asignarDocentesSicau'
 import { previsualizarSicau } from '../../../services/asignia/previsualizarSicau'
 import { confirmAccion } from '../../../services/alerts'
 import { JORNADAS_SICAU, VINCULACIONES_SICAU, nombreDe } from './sicauCatalogos'
 
 const LOTE = 100
-const TITULO = { cursos: 'Cursos', profesores: 'Profesores' }
+const LOTE_DOCENTES = 10 // la API envía un POST por docente: lotes cortos para no pasar el tiempo del servidor
 
 const DIA = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 const RESULTADO = {
@@ -14,6 +15,7 @@ const RESULTADO = {
   rechazado: 'SICAU no creó el curso. Puedes corregirlo y volver a enviarlo.',
   dudoso: 'El curso quedó "Por confirmar". Revisa en SICAU si el grupo se creó e indícalo en la columna Estado.',
 }
+const RESULTADO_DOCENTE = { enviado: 'Asignado', rechazado: 'SICAU lo rechazó', dudoso: 'Por confirmar: revisa en SICAU' }
 
 function ListaCursos({ items }) {
   return (
@@ -24,12 +26,13 @@ function ListaCursos({ items }) {
 }
 
 // De los cursos marcados, crea en SICAU el que tenga la información completa (uno por envío, para
-// no duplicar grupos). Los docentes van aparte, aún con el formato de prueba.
+// no duplicar grupos). Los docentes van aparte: uno por llamada, solo de cursos ya creados en SICAU.
 export default function SicauModal({ periodo, cursos, onClose, onFin }) {
   const [enviando, setEnviando] = useState(null) // 'cursos' | 'profesores'
   const [previa, setPrevia] = useState(null) // { listos, errores } | { fallo }
   const [creado, setCreado] = useState(null) // respuesta del envío del curso | { fallo }
   const [eliminado, setEliminado] = useState(false)
+  const [corregido, setCorregido] = useState(false)
   const [progreso, setProgreso] = useState({ hechos: 0, total: 0 })
   const [res, setRes] = useState(null)
   const ids = {
@@ -78,40 +81,34 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
     onFin()
   }
 
-  const sincronizar = async (tipo) => {
-    const lista = ids[tipo]
-    const que = `los docentes de ${lista.length} curso${lista.length !== 1 ? 's' : ''}`
+  const sincronizarDocentes = async () => {
+    const lista = ids.profesores
     const ok = await confirmAccion({
-      title: `¿Enviar ${que} a SICAU?`,
-      text: `Periodo ${periodo}. Solo se envía lo que seleccionaste en la tabla.`,
+      title: `¿Enviar los docentes de ${lista.length} curso${lista.length !== 1 ? 's' : ''} a SICAU?`,
+      text: `Periodo ${periodo}. Solo se asignan los de cursos ya creados en SICAU; se envía un docente por llamada.`,
       icon: 'question',
       confirmButtonText: 'Sí, enviar',
     })
     if (!ok) return
-    const r = { tipo, registros: [], errores: [], avisos: [], fallos: [], sincronizados: 0, simulado: false }
+    const r = { resultados: [], errores: [], fallos: [], enviados: 0 }
     setRes(null)
-    setEnviando(tipo)
+    setEnviando('profesores')
     setProgreso({ hechos: 0, total: lista.length })
-    for (let i = 0; i < lista.length; i += LOTE) {
-      const lote = lista.slice(i, i + LOTE)
-      const rango = `${TITULO[tipo]} ${i + 1} a ${i + lote.length}`
+    for (let i = 0; i < lista.length; i += LOTE_DOCENTES) {
+      const lote = lista.slice(i, i + LOTE_DOCENTES)
       try {
-        const x = await sincronizarSicau(tipo, periodo, lote)
-        r.registros.push(...x.registros)
+        const x = await asignarDocentesSicau(periodo, lote, corregido ? { corregido } : {})
+        r.resultados.push(...x.resultados)
         r.errores.push(...x.errores)
-        r.avisos.push(...x.avisos)
-        r.sincronizados += x.sincronizados
-        r.simulado = r.simulado || x.simulado
-        if (x.error) r.fallos.push({ curso: rango, motivo: x.error })
+        r.enviados += x.enviados
       } catch (e) {
-        r.fallos.push({ curso: rango, motivo: e.message })
+        r.fallos.push({ curso: `Cursos ${i + 1} a ${i + lote.length}`, motivo: e.message })
       }
       setProgreso({ hechos: i + lote.length, total: lista.length })
     }
-    console.log(`[SICAU] ${TITULO[tipo]} ${periodo} (${r.registros.length})`, r.registros)
     setEnviando(null)
     setRes(r)
-    if (r.sincronizados) onFin()
+    onFin()
   }
 
   const pct = progreso.total ? Math.round((progreso.hechos / progreso.total) * 100) : 0
@@ -177,7 +174,7 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
             <button type="button" className="btn-primary" onClick={crear} disabled={Boolean(enviando) || Boolean(creado) || !listo || (listo.modificado && !eliminado)}>
               <BookOpen size={15} /> {enviando === 'cursos' ? 'Enviando…' : `Sincronizar curso (${listo ? 1 : 0})`}
             </button>
-            <button type="button" className="btn-primary" onClick={() => sincronizar('profesores')} disabled={Boolean(enviando) || !ids.profesores.length}>
+            <button type="button" className="btn-primary" onClick={sincronizarDocentes} disabled={Boolean(enviando) || !ids.profesores.length}>
               <GraduationCap size={15} /> Sincronizar profesores ({ids.profesores.length})
             </button>
           </div>
@@ -192,14 +189,16 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
             </div>
           )}
 
+          <label className="asignia-ayuda">
+            <input type="checkbox" checked={corregido} disabled={Boolean(enviando)} onChange={(e) => setCorregido(e.target.checked)} /> Ya corregí en SICAU la asignación anterior de los docentes que cambiaron (amarillo en la tabla).
+          </label>
+
           {res && (
             <div role="status" className="sicau-resultado">
-              {res.simulado && <p className="asignia-aviso">Prueba: no se envió nada a SICAU porque aún no está configurado su endpoint. Los {res.registros.length} registros están en la consola del navegador (F12) y ningún estado cambió.</p>}
               <dl className="asignia-resumen-carga">
-                <div><dt>Generados</dt><dd>{res.registros.length}</dd></div>
-                <div><dt>Sincronizados</dt><dd>{res.sincronizados}</dd></div>
-                <div><dt>Con error</dt><dd>{res.errores.length}</dd></div>
-                <div><dt>Incompletos</dt><dd>{res.avisos.length}</dd></div>
+                <div><dt>Asignados</dt><dd>{res.enviados}</dd></div>
+                <div><dt>No asignados</dt><dd>{res.resultados.length - res.enviados}</dd></div>
+                <div><dt>No se enviaron</dt><dd>{res.errores.length}</dd></div>
               </dl>
               {res.fallos.length > 0 && (
                 <>
@@ -207,17 +206,17 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
                   <ListaCursos items={res.fallos} />
                 </>
               )}
+              {res.resultados.length > 0 && (
+                <details open={res.resultados.some(x => x.resultado !== 'enviado')}>
+                  <summary>Respuesta de SICAU ({res.resultados.length})</summary>
+                  <ListaCursos items={res.resultados.map(x => ({ curso: x.curso, motivo: `${RESULTADO_DOCENTE[x.resultado]}${x.mensaje ? `: ${x.mensaje}` : ''}` }))} />
+                </details>
+              )}
               {res.errores.length > 0 && (
                 <>
-                  <h4 className="modal-section-title">No se incluyeron ({res.errores.length})</h4>
+                  <h4 className="modal-section-title">No se enviaron ({res.errores.length})</h4>
                   <ListaCursos items={res.errores} />
                 </>
-              )}
-              {res.avisos.length > 0 && (
-                <details>
-                  <summary>Ver incompletos ({res.avisos.length})</summary>
-                  <ListaCursos items={res.avisos} />
-                </details>
               )}
             </div>
           )}
