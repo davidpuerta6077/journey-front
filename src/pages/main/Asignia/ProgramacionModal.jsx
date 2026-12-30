@@ -15,6 +15,7 @@ import { alertError, confirmAccion, toastExito } from '../../../services/alerts'
 import SelectBuscable from '../../../components/SelectBuscable'
 import SelectVinculacion from './SelectVinculacion'
 import { JORNADAS_SICAU } from './sicauCatalogos'
+import { variantesPrograma, programaSugerido } from './programaCodigo'
 import '../../../styles/main/Asignia/Aulas.css'
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -64,6 +65,7 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
   const [cat, setCat] = useState(null) // { departamentos, programas, asignaturas, aulas }
   const [depId, setDepId] = useState('')
   const [progId, setProgId] = useState('')
+  const [variante, setVariante] = useState('') // nombre con código elegido a mano ('' = el sugerido)
   const [asigId, setAsigId] = useState('') // '' | id | 'actual' (lo que se edita no está en el catálogo)
   const [grupos, setGrupos] = useState(() => [{ grupo: curso?.grupo || '1', horario: [] }])
   const [ocupacion, setOcupacion] = useState({ periodo: null, datos: {} })
@@ -105,11 +107,13 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
   const aulaDe = (cod) => aulasDep.find(a => a.codigo === cod) || (cat?.aulas || []).find(a => a.codigo === cod && mismaSede(a.sede, form.sede))
   const ocupadas = ocupacion.periodo === periodo ? ocupacion.datos : {}
 
+  const variantes = variantesPrograma(cursosPeriodo, form.programa)
+  const programaFinal = variante || programaSugerido(cursosPeriodo, form.programa, form.jornada, form.plan)
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
-  const elegirDep = (e) => { setDepId(e.target.value); setProgId(''); setAsigId(''); setForm(f => ({ ...f, programa: '', curso: '', codigo: '' })) }
+  const elegirDep = (e) => { setDepId(e.target.value); setProgId(''); setAsigId(''); setVariante(''); setForm(f => ({ ...f, programa: '', curso: '', codigo: '' })) }
   const elegirProg = (e) => {
     const p = (cat?.programas || []).find(x => String(x.id) === e.target.value)
-    setProgId(e.target.value); setAsigId('')
+    setProgId(e.target.value); setAsigId(''); setVariante('')
     if (p && !depId) setDepId(String(p.departamento_id))
     setForm(f => ({ ...f, programa: p?.nombre || '', curso: '', codigo: '' }))
   }
@@ -213,7 +217,7 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
     let creados = 0
     try {
       for (const g of grupos) {
-        const datos = { ...base, grupo: String(g.grupo).trim(), horario: horarioDe(g) }
+        const datos = { ...base, programa: programaFinal, grupo: String(g.grupo).trim(), horario: horarioDe(g) }
         if (!(await revisarCruces(datos, curso?.id))) break
         const r = curso ? await actualizarCurso(curso.id, datos) : await crearCurso(datos)
         creados++
@@ -261,6 +265,15 @@ export default function ProgramacionModal({ curso, periodoPorDefecto, profesores
                 {programasDep.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
               </SelectBuscable>
             </div>
+            {variantes.length > 0 && (
+              <div className="modal-field asignia-form-ancho">
+                <label htmlFor="cur-prog-codigo">Se guardará como</label>
+                <SelectBuscable id="cur-prog-codigo" aria-label="Programa con código" value={programaFinal} onChange={(e) => setVariante(e.target.value)}>
+                  {!variantes.includes(programaFinal) && <option value={programaFinal}>{programaFinal} (sin código: elige la jornada)</option>}
+                  {variantes.map(v => <option key={v} value={v}>{v}</option>)}
+                </SelectBuscable>
+              </div>
+            )}
             <div className="modal-field asignia-form-ancho">
               <label htmlFor="cur-curso">Asignatura *</label>
               <SelectBuscable id="cur-curso" aria-label="Asignatura" required value={asigId} onChange={elegirAsig} disabled={!progId && asigId !== 'actual'}>
