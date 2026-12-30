@@ -7,7 +7,6 @@ import { confirmAccion } from '../../../services/alerts'
 import { JORNADAS_SICAU, VINCULACIONES_SICAU, nombreDe } from './sicauCatalogos'
 
 const LOTE = 100
-const LOTE_DOCENTES = 10 // la API envía un POST por docente: lotes cortos para no pasar el tiempo del servidor
 
 const DIA = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 const RESULTADO = {
@@ -94,17 +93,18 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
     setRes(null)
     setEnviando('profesores')
     setProgreso({ hechos: 0, total: lista.length })
-    for (let i = 0; i < lista.length; i += LOTE_DOCENTES) {
-      const lote = lista.slice(i, i + LOTE_DOCENTES)
+    // Un docente por solicitud: SICAU puede tardar 15 s y el API Gateway corta a los 30 s; además la barra avanza con cada uno.
+    for (const [i, id] of lista.entries()) {
       try {
-        const x = await asignarDocentesSicau(periodo, lote, corregido ? { corregido } : {})
+        const x = await asignarDocentesSicau(periodo, [id], corregido ? { corregido } : {})
         r.resultados.push(...x.resultados)
         r.errores.push(...x.errores)
         r.enviados += x.enviados
       } catch (e) {
-        r.fallos.push({ curso: `Cursos ${i + 1} a ${i + lote.length}`, motivo: e.message })
+        const c = cursos.find(x => x.id === id)
+        r.fallos.push({ curso: `${c.codigo} ${c.curso} (grupo ${c.grupo || '—'})`, motivo: e.message })
       }
-      setProgreso({ hechos: i + lote.length, total: lista.length })
+      setProgreso({ hechos: i + 1, total: lista.length })
     }
     setEnviando(null)
     setRes(r)
@@ -202,7 +202,7 @@ export default function SicauModal({ periodo, cursos, onClose, onFin }) {
               </dl>
               {res.fallos.length > 0 && (
                 <>
-                  <h4 className="modal-section-title">Lotes que no llegaron a SICAU</h4>
+                  <h4 className="modal-section-title">Sin respuesta del servidor: revisa su estado en la tabla</h4>
                   <ListaCursos items={res.fallos} />
                 </>
               )}
